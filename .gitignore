@@ -1,16 +1,3 @@
-# Built objects
-*.pyc
-*.obj
-*.o
-*.a
-*.lib
-*.so
-*.dll
-*.exe
-*.out
-*.app
-
-# Android-specific
 *.iml
 .gradle
 /local.properties
@@ -20,44 +7,9 @@
 /.idea/workspace.xml
 /.idea/navEditor.xml
 /.idea/assetWizardSettings.xml
-/.idea/runConfigurations.xml
-/.idea/deploymentTargetSelector.xml
-/.idea/deviceManager.xml
-/.idea/appInsightsSettings.xml
-/.idea/studiobot.xml
 .DS_Store
 /build
 /captures
 .externalNativeBuild
 .cxx
 local.properties
-
-# Gradle
-.gradle/
-build/
-
-# IDEs
-.idea/
-*.iml
-*.ipr
-*.iws
-
-# User-specific
-*.swp
-*~
-.DS_Store
-
-# Output APKs/AABs
-*.apk
-*.aab
-app/release/
-
-# Gemini CLI / AI Agents
-.kilo/
-.kotlin/
-.claude/
-AGENTS.md
-GEMINI.md
-
-# Optional: keep GEMINI.md as it is intended for the team
-# !GEMINI.md
