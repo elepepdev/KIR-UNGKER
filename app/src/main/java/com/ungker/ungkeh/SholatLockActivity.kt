@@ -1,5 +1,9 @@
 package com.ungker.ungkeh
 
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.filled.Mosque
+import androidx.compose.material.icons.Icons
 import android.annotation.SuppressLint
 import android.app.ActivityManager
 import android.app.KeyguardManager
@@ -202,6 +206,13 @@ class SholatLockActivity : ComponentActivity() {
                 rootView.systemGestureExclusionRects = rects
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        intent.getStringExtra("target_package")?.let { targetPackage = it }
+        intent.getStringExtra("active_prayer")?.let { activePrayerFromIntent = it }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -429,9 +440,9 @@ private fun CrescentMoonOrb(prayerName: String, remainingSec: Long) {
             contentAlignment = Alignment.Center
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("🕌", fontSize = 42.sp)
+                Icon(Icons.Default.Mosque, null, tint = accentColor, modifier = Modifier.size(48.dp))
                 Text(
-                    prayerName.ifEmpty { LocaleManager.L("sholat_label") }.uppercase(),
+                    LocaleManager.prayerLabel(prayerName).uppercase(),
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Black,
                     color = accentColor,
@@ -450,12 +461,16 @@ private fun CrescentMoonOrb(prayerName: String, remainingSec: Long) {
         ) {
             val mnt = (remainingSec / 60).coerceAtLeast(0)
             val det = (remainingSec % 60).coerceAtLeast(0)
-            Text(
-                "⏱ Sisa ${if (mnt > 0) "${mnt}m " else ""}${det}d",
-                fontSize = 12.sp,
-                color = accentColor,
-                fontWeight = FontWeight.Bold
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.Timer, null, tint = accentColor, modifier = Modifier.size(14.dp))
+                Spacer(Modifier.width(4.dp))
+                Text(
+                    LocaleManager.LF("sholat_remaining", mnt, det),
+                    fontSize = 12.sp,
+                    color = accentColor,
+                    fontWeight = FontWeight.Bold
+                )
+            }
         }
     }
 }
@@ -517,7 +532,7 @@ fun SholatPledgeScreen(initialPrayerName: String, onUnlocked: () -> Unit) {
         ) {
             Spacer(Modifier.height(40.dp))
             Text(
-                "WAKTU ${activePrayerName.uppercase().ifEmpty { "SHOLAT" }}",
+                LocaleManager.LF("sholat_time_of", LocaleManager.prayerLabel(activePrayerName)).uppercase(),
                 fontSize = 12.sp,
                 letterSpacing = 4.sp,
                 color = textSecondary,
@@ -640,6 +655,7 @@ fun ParentPasswordInputField(savedPassword: String, onUnlocked: () -> Unit) {
                 imeAction = ImeAction.Done,
                 keyboardType = KeyboardType.Password
             ),
+            keyboardActions = KeyboardActions(onDone = { if (!success) isError = input != savedPassword }),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedTextColor = textPrimary,
                 unfocusedTextColor = textPrimary,
@@ -712,12 +728,12 @@ fun SholatFinalLockScreen() {
                         .border(2.dp, accentColor, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("🕌", fontSize = 56.sp)
+                    Icon(Icons.Default.Mosque, null, tint = accentColor, modifier = Modifier.size(64.dp))
                 }
             }
             Spacer(Modifier.height(40.dp))
             Text(
-                "WAKTU SHOLAT",
+                LocaleManager.L("sholat_lock_title").uppercase(),
                 fontSize = 12.sp,
                 letterSpacing = 6.sp,
                 color = accentColor,
@@ -725,7 +741,7 @@ fun SholatFinalLockScreen() {
             )
             Spacer(Modifier.height(12.dp))
             Text(
-                LocaleManager.L("sholat_lock_title"),
+                LocaleManager.L("sholat_lock_desc"),
                 fontSize = 28.sp,
                 fontWeight = FontWeight.Black,
                 color = textPrimary,
@@ -734,7 +750,7 @@ fun SholatFinalLockScreen() {
             )
             Spacer(Modifier.height(24.dp))
             Text(
-                LocaleManager.L("sholat_lock_desc"),
+                LocaleManager.L("sholat_final_desc"),
                 fontSize = 14.sp,
                 color = textSecondary,
                 textAlign = TextAlign.Center
@@ -791,7 +807,7 @@ fun PledgeInputField(onUnlocked: () -> Unit) {
             modifier = Modifier
                 .fillMaxWidth()
                 .focusRequester(focus),
-            placeholder = { Text(LocaleManager.L("sholat_lock_pledge_placeholder"), color = textMutC(), fontSize = 14.sp) },
+            placeholder = { Text(LocaleManager.L("sholat_pledge_placeholder"), color = textMutC(), fontSize = 14.sp) },
             minLines = 3,
             enabled = !success,
             shape = RoundedCornerShape(16.dp),

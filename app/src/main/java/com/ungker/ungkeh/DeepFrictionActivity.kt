@@ -20,7 +20,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Cancel
-import androidx.compose.material.icons.filled.Send
+import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -81,6 +81,7 @@ class DeepFrictionActivity : ComponentActivity() {
         setContent {
             val sp = remember { getSharedPreferences("UNGKER_PREF", Context.MODE_PRIVATE) }
             val isDarkMode = remember { sp.getBoolean("dark_mode", false) }
+            SideEffect { setStatusBarIcons(isDarkMode) }
             val colorScheme = if (isDarkMode) {
                 darkColorScheme(
                     background = Color(0xFF0F172A),
@@ -182,7 +183,7 @@ fun DeepFrictionScreen(
         if (trimmed.all { it.isDigit() }) return@remember false
         
         // Cek lazy patterns
-        val lazyPatterns = listOf("gak tau", "gatau", "bosen", "gabut", "iseng", "hehe", "aaa", "zzz", "...', '---")
+        val lazyPatterns = listOf("gak tau", "gatau", "bosen", "gabut", "iseng", "hehe", "aaa", "zzz", "...", "---", "idk", "dunno", "don't know", "bored", "no reason", "nothing")
         if (lazyPatterns.any { trimmed.lowercase().contains(it) }) return@remember false
         
         // Cek karakter berulang
@@ -271,7 +272,7 @@ fun DeepFrictionScreen(
                 if (isLoading) {
                     CircularProgressIndicator(modifier = Modifier.size(24.dp), color = Color.White)
                 } else {
-                    Icon(Icons.Default.Send, contentDescription = null)
+                    Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null)
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(LocaleManager.L("df_submit"), fontWeight = FontWeight.Bold)
                 }

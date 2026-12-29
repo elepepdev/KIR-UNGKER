@@ -46,20 +46,19 @@ object UnlockManager {
     fun resetDailyUnlockStates(prefs: com.ungker.ungkeh.data.PreferenceManager) {
         val todayStr = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
 
-        // Reset challenge state if hard lock date is not today, meaning it's a new day
-        if (prefs.isHardLockedUntilTomorrow() && prefs.getHardLockDate() != todayStr) {
+        // Hard lock dari hari sebelumnya sudah berakhir
+        if (prefs.getHardLockDate() != todayStr) {
             prefs.setHardLockedUntilTomorrow(false)
-            prefs.setHardLockDate(todayStr)
-            prefs.setHardLockReason("") // Reset hard lock reason each new day
+            prefs.setHardLockDate("")
+            prefs.setHardLockReason("")
         }
 
-        // Reset social media daily stats if date has changed
-        if (prefs.getSocialMediaDate() != todayStr) {
-            prefs.setSocialMediaTimeUsedMs(0L)
-            prefs.setSocialMediaDate(todayStr)
-            prefs.setHasTakenTempUnlockToday(false) // This allows one 30-min bonus per day
-        }
+        // Dipanggil berulang oleh service: progres dan bonus hari ini tidak boleh ikut terhapus
+        if (prefs.getSocialMediaDate() == todayStr) return
 
+        prefs.setSocialMediaTimeUsedMs(0L)
+        prefs.setSocialMediaDate(todayStr)
+        prefs.setHasTakenTempUnlockToday(false) // This allows one 30-min bonus per day
         // Reset all daily flags
         prefs.setQuranPagesReadForUnlock(0)
         prefs.setHasChosenIkhlasToday(false)

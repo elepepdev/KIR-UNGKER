@@ -1,5 +1,12 @@
 package com.ungker.ungkeh
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.SearchOff
+import androidx.compose.material.icons.filled.School
+import androidx.compose.material.icons.filled.Lightbulb
+import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
@@ -191,6 +198,8 @@ fun SambungAyatScreen(
         onDispose { onHideNavBar(false) }
     }
 
+    BackHandler { if (quizState != null) quizState = null else onBack() }
+
     if (quizState == null) {
         QuizSetup(dbHelper, onBack = onBack, isMushafTab = isMushafTab) { quizState = it }
     } else {
@@ -208,6 +217,7 @@ fun QuizSetup(
     var surahs by remember { mutableStateOf(emptyList<ChapterMeta>()) }
     var searchQuery by remember { mutableStateOf("") }
     var selectedSurah by remember { mutableStateOf<ChapterMeta?>(null) }
+    BackHandler(enabled = selectedSurah != null) { selectedSurah = null }
 
     LaunchedEffect(Unit) {
         withContext(Dispatchers.IO) {
@@ -340,7 +350,7 @@ fun SurahQuizCard(surah: ChapterMeta, onClick: () -> Unit) {
                     color = textPrimC()
                 )
                 Text(
-                    text = "${surah.verseCount} Ayat",
+                    text = LocaleManager.LF("quiz_verse_count", surah.verseCount),
                     style = MaterialTheme.typography.bodySmall,
                     color = textSecC()
                 )
@@ -382,13 +392,13 @@ fun QuizConfig(
 
     LaunchedEffect(currentFrom, currentTo, jumlahSoal) {
         if (currentFrom < 1 || currentFrom > rangeMax) {
-            errorMsg = "Rentang ayat tidak valid (1-$rangeMax)"
+            errorMsg = LocaleManager.LF("quiz_error_range", rangeMax)
         } else if (currentTo < currentFrom) {
-            errorMsg = "Ayat 'Sampai' tidak boleh lebih kecil dari 'Dari'"
+            errorMsg = LocaleManager.L("quiz_error_order")
         } else if (currentTo > rangeMax) {
-            errorMsg = "Ayat 'Sampai' maksimal $rangeMax"
+            errorMsg = LocaleManager.LF("quiz_error_max", rangeMax)
         } else if (jumlahSoal > availableAyahCount) {
-            errorMsg = "Hanya tersedia $availableAyahCount ayat. Kurangi jumlah soal."
+            errorMsg = LocaleManager.LF("quiz_error_count", availableAyahCount)
         } else {
             errorMsg = null
         }
@@ -420,7 +430,7 @@ fun QuizConfig(
         ) {
             Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(48.dp).background(cardBg(), CircleShape), contentAlignment = Alignment.Center) {
-                    Text("💡", fontSize = 24.sp)
+                    Icon(Icons.Default.Lightbulb, null, tint = greenAccent(), modifier = Modifier.size(24.dp))
                 }
                 Spacer(Modifier.width(16.dp))
                 Text(
@@ -484,7 +494,7 @@ fun QuizConfig(
                 FilterChip(
                     selected = sel,
                     onClick = { jumlahSoal = num },
-                    label = { Text("$num Soal", fontWeight = FontWeight.Bold) },
+                    label = { Text(LocaleManager.LF("quiz_question_option", num), fontWeight = FontWeight.Bold) },
                     shape = RoundedCornerShape(12.dp),
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = greenAccent(),
@@ -604,7 +614,7 @@ fun SambungQuizPlay(
     if (verses.isEmpty()) {
         Box(Modifier.fillMaxSize().background(pageBg()), Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(32.dp)) {
-                Text("😔", fontSize = 64.sp)
+                Icon(Icons.Default.SearchOff, null, tint = textMutC(), modifier = Modifier.size(64.dp))
                 Spacer(Modifier.height(16.dp))
                 Text(LocaleManager.L("quiz_no_verses"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = textPrimC())
                 Text(LocaleManager.L("quiz_no_verses_desc"), color = textSecC(), textAlign = TextAlign.Center)
@@ -632,7 +642,7 @@ fun SambungQuizPlay(
                 verticalArrangement = Arrangement.spacedBy(16.dp),
                 modifier = Modifier.padding(32.dp)
             ) {
-                Text(if (score >= verses.size * 0.7) "🌟" else "📚", fontSize = 72.sp)
+                Icon(if (score >= verses.size * 0.7) Icons.Default.EmojiEvents else Icons.Default.School, null, tint = Color.White, modifier = Modifier.size(72.dp))
                 Text(
                     if (score >= verses.size * 0.7) LocaleManager.L("quiz_amazing") else LocaleManager.L("quiz_keep_practicing"),
                     style = MaterialTheme.typography.headlineLarge,
@@ -737,9 +747,11 @@ fun SambungQuizPlay(
                             style = MaterialTheme.typography.bodySmall, color = textSecC())
                     }
                     Surface(color = greenBgC(), shape = RoundedCornerShape(12.dp)) {
-                        Text("⭐ $score",
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                            fontWeight = FontWeight.Bold, color = greenAccent())
+                        Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.Star, null, tint = greenAccent(), modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("$score", fontWeight = FontWeight.Bold, color = greenAccent())
+                        }
                     }
                 }
 
@@ -855,7 +867,7 @@ fun SambungQuizPlay(
             Box(Modifier.fillMaxSize().background(Color.White.copy(0.3f)), contentAlignment = Alignment.Center) {
                 Surface(color = greenAccent(), shape = CircleShape, modifier = Modifier.size(80.dp), shadowElevation = 8.dp) {
                     Box(contentAlignment = Alignment.Center) {
-                        Text("✔", color = Color.White, fontSize = 44.sp, fontWeight = FontWeight.Black)
+                        Icon(Icons.Default.Check, null, tint = Color.White, modifier = Modifier.size(48.dp))
                     }
                 }
             }

@@ -1,5 +1,17 @@
 package com.ungker.ungkeh
 
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.activity.compose.BackHandler
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.filled.LocalFireDepartment
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Extension
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.ChevronLeft
+import androidx.compose.material.icons.filled.BookmarkBorder
+import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import android.content.Context
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
@@ -48,7 +60,7 @@ import com.ungker.ungkeh.UnlockManager
 
 val JUZ_PAGE_START = intArrayOf(
     1, 22, 42, 62, 82, 102, 121, 142, 162, 182,
-    202, 222, 242, 262, 282, 302, 322, 342, 362, 382,
+    201, 222, 242, 262, 282, 302, 322, 342, 362, 382,
     402, 422, 442, 462, 482, 502, 522, 542, 562, 582
 )
 
@@ -96,7 +108,7 @@ fun QuranHubScreen(onMushaf: () -> Unit, onSambungAyat: () -> Unit) {
             Row(modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(modifier = Modifier.size(52.dp).background(if (readingStreak > 0) Color(0xFFFFE0B2) else greenBgC(), RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(if (readingStreak > 0) "🔥" else "📖", fontSize = 18.sp)
+                        Icon(if (readingStreak > 0) Icons.Default.LocalFireDepartment else Icons.AutoMirrored.Filled.MenuBook, null, tint = if (readingStreak > 0) Color(0xFFE65100) else greenAccent(), modifier = Modifier.size(20.dp))
                         if (readingStreak > 0) Text("$readingStreak", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.ExtraBold, color = Color(0xFFE65100))
                     }
                 }
@@ -112,13 +124,13 @@ fun QuranHubScreen(onMushaf: () -> Unit, onSambungAyat: () -> Unit) {
 
         Card(modifier = Modifier.fillMaxWidth().clickable { onMushaf() }, colors = CardDefaults.cardColors(containerColor = cardBg()), shape = RoundedCornerShape(24.dp), elevation = CardDefaults.cardElevation(2.dp)) {
             Row(modifier = Modifier.padding(24.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(modifier = Modifier.size(64.dp).background(greenBgC(), RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) { Text("📖", fontSize = 32.sp) }
+                Box(modifier = Modifier.size(64.dp).background(greenBgC(), RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) { Icon(Icons.AutoMirrored.Filled.MenuBook, null, tint = greenAccent(), modifier = Modifier.size(32.dp)) }
                 Spacer(modifier = Modifier.width(20.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(LocaleManager.L("mushaf_read"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = textPrimC())
+                    Text(LocaleManager.L("mushaf_page_title"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = textPrimC())
                     Text(LocaleManager.L("mushaf_read_desc"), style = MaterialTheme.typography.bodySmall, color = textSecC())
                 }
-                Text("›", fontSize = 28.sp, color = greenAccent(), fontWeight = FontWeight.Bold)
+                Icon(Icons.Default.ChevronRight, null, tint = greenAccent())
             }
         }
 
@@ -126,13 +138,13 @@ fun QuranHubScreen(onMushaf: () -> Unit, onSambungAyat: () -> Unit) {
 
         Card(modifier = Modifier.fillMaxWidth().clickable { onSambungAyat() }, colors = CardDefaults.cardColors(containerColor = cardBg()), shape = RoundedCornerShape(24.dp), elevation = CardDefaults.cardElevation(2.dp)) {
             Row(modifier = Modifier.padding(24.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(modifier = Modifier.size(64.dp).background(Color(0xFFFFF3E0), RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) { Text("🧩", fontSize = 32.sp) }
+                Box(modifier = Modifier.size(64.dp).background(Color(0xFFFFF3E0), RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) { Icon(Icons.Default.Extension, null, tint = Color(0xFFE65100), modifier = Modifier.size(32.dp)) }
                 Spacer(modifier = Modifier.width(20.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(LocaleManager.L("mushaf_puzzle"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = textPrimC())
                     Text(LocaleManager.L("mushaf_puzzle_desc"), style = MaterialTheme.typography.bodySmall, color = textSecC())
                 }
-                Text("›", fontSize = 28.sp, color = Color(0xFFE65100), fontWeight = FontWeight.Bold)
+                Icon(Icons.Default.ChevronRight, null, tint = Color(0xFFE65100))
             }
         }
     }
@@ -146,6 +158,9 @@ fun MushafScreen(dbHelper: QuranDatabaseHelper, onBack: () -> Unit, onHideNavBar
     LaunchedEffect(selectedPage) {
         onHideNavBar(selectedPage != -1)
     }
+
+    // Tanpa ini tombol Back menutup aplikasi
+    BackHandler { if (selectedPage != -1) selectedPage = -1 else onBack() }
 
     if (selectedPage != -1) {
         AnimatedContent(targetState = selectedPage, transitionSpec = {
@@ -161,6 +176,15 @@ fun MushafScreen(dbHelper: QuranDatabaseHelper, onBack: () -> Unit, onHideNavBar
         }
     } else {
         MushafPagePicker(onBack = onBack, onOpenPage = { selectedPage = it })
+    }
+}
+
+@Composable
+private fun PillLabel(icon: ImageVector, text: String, color: Color) {
+    Row(modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(icon, null, tint = color, modifier = Modifier.size(14.dp))
+        Spacer(Modifier.width(4.dp))
+        Text(text, style = MaterialTheme.typography.labelMedium, color = color, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -186,12 +210,12 @@ fun MushafPagePicker(onBack: () -> Unit, onOpenPage: (Int) -> Unit) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (lastPage != -1) {
                     Surface(onClick = { onOpenPage(lastPage) }, shape = RoundedCornerShape(10.dp), color = Color(0xFFFFF3E0)) {
-                        Text(LocaleManager.LF("mushaf_continue_page_btn", lastPage), modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp), style = MaterialTheme.typography.labelMedium, color = Color(0xFFE65100), fontWeight = FontWeight.Bold)
+                        PillLabel(Icons.Default.History, LocaleManager.LF("mushaf_continue_page_btn", lastPage), Color(0xFFE65100))
                     }
                 }
                 if (bookmarks.isNotEmpty()) {
                     Surface(onClick = { onOpenPage(bookmarks.max()) }, shape = RoundedCornerShape(10.dp), color = greenBgC()) {
-                        Text(LocaleManager.L("mushaf_bookmark"), modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp), style = MaterialTheme.typography.labelMedium, color = greenAccent(), fontWeight = FontWeight.Bold)
+                        PillLabel(Icons.Default.Bookmark, LocaleManager.L("mushaf_bookmark"), greenAccent())
                     }
                 }
             }
@@ -207,7 +231,7 @@ fun MushafPagePicker(onBack: () -> Unit, onOpenPage: (Int) -> Unit) {
                         Row(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                             HorizontalDivider(modifier = Modifier.weight(1f), color = dividerC())
                             Surface(color = greenAccent(), shape = RoundedCornerShape(20.dp), modifier = Modifier.padding(horizontal = 10.dp)) {
-                                Text(text = " Juz $pageJuz ", modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                Text(text = LocaleManager.LF("mushaf_juz_of", pageJuz), modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                             }
                             HorizontalDivider(modifier = Modifier.weight(1f), color = dividerC())
                         }
@@ -218,7 +242,7 @@ fun MushafPagePicker(onBack: () -> Unit, onOpenPage: (Int) -> Unit) {
                     Card(modifier = Modifier.fillMaxWidth().aspectRatio(1f).clickable { onOpenPage(pageNum) }, colors = CardDefaults.cardColors(containerColor = if (isBookmarked) greenBgC() else cardBg()), shape = RoundedCornerShape(12.dp), border = BorderStroke(if (isBookmarked) 2.dp else 1.dp, if (isBookmarked) greenAccent() else borderC())) {
                         Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                if (isBookmarked) Text("🔖", fontSize = 10.sp)
+                                if (isBookmarked) Icon(Icons.Default.Bookmark, null, tint = greenAccent(), modifier = Modifier.size(12.dp))
                                 Text(LocaleManager.L("mushaf_page_label"), fontSize = 10.sp, color = if (isBookmarked) greenAccent() else textSecC())
                                 Text(pageNum.toString(), fontWeight = FontWeight.Bold, color = if (isBookmarked) greenAccent() else textPrimC())
                             }
@@ -262,7 +286,7 @@ fun MushafPageReader(page: Int, dbHelper: QuranDatabaseHelper, onBack: () -> Uni
                 val list = dbHelper.getVersesByPage(page)
                 if (list.isEmpty()) {
                     withContext(Dispatchers.Main) { 
-                        errorMessage = "Halaman tidak ditemukan atau database kosong."
+                        errorMessage = LocaleManager.L("mushaf_error_empty")
                         isPageLoading = false 
                     }
                 } else {
@@ -273,7 +297,7 @@ fun MushafPageReader(page: Int, dbHelper: QuranDatabaseHelper, onBack: () -> Uni
                 }
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) {
-                    errorMessage = "Gagal memuat Al-Qur'an: ${e.message}"
+                    errorMessage = LocaleManager.LF("mushaf_error_load", e.message.orEmpty())
                     isPageLoading = false
                 }
             }
@@ -302,9 +326,9 @@ fun MushafPageReader(page: Int, dbHelper: QuranDatabaseHelper, onBack: () -> Uni
                     Text(LocaleManager.LF("mushaf_page_number", page), fontWeight = FontWeight.Bold, color = textPrimC())
                     Text(LocaleManager.LF("mushaf_juz_of", getJuzOfPage(page)), style = MaterialTheme.typography.bodySmall, color = greenAccent())
                 }
-                IconButton(onClick = { if (page > 1) onNav(page - 1) }, enabled = page > 1) { Text("◀", color = if (page > 1) greenAccent() else textMutC()) }
-                IconButton(onClick = { if (page < 604) onNav(page + 1) }, enabled = page < 604) { Text("▶", color = if (page < 604) greenAccent() else textMutC()) }
-                IconButton(onClick = { toggleBookmark() }) { Icon(Icons.Filled.Star, null, tint = if (isBookmarked) greenAccent() else textSecC().copy(0.35f)) }
+                IconButton(onClick = { if (page > 1) onNav(page - 1) }, enabled = page > 1) { Icon(Icons.Default.ChevronLeft, LocaleManager.L("mushaf_prev_page"), tint = if (page > 1) greenAccent() else textMutC()) }
+                IconButton(onClick = { if (page < 604) onNav(page + 1) }, enabled = page < 604) { Icon(Icons.Default.ChevronRight, LocaleManager.L("mushaf_next_page"), tint = if (page < 604) greenAccent() else textMutC()) }
+                IconButton(onClick = { toggleBookmark() }) { Icon(if (isBookmarked) Icons.Default.Bookmark else Icons.Default.BookmarkBorder, LocaleManager.L("mushaf_bookmark"), tint = if (isBookmarked) greenAccent() else textSecC()) }
             }
         },
         bottomBar = {
@@ -370,7 +394,7 @@ fun MushafPageReader(page: Int, dbHelper: QuranDatabaseHelper, onBack: () -> Uni
                 },
                 containerColor = if (hasAwardedCredit) greenAccent() else if (secondsRemaining == 0 && isNearBottom) greenAccent() else textMutC(),
                 contentColor = Color.White,
-                icon = { Icon(if (hasAwardedCredit) Icons.Default.Check else Icons.Default.Star, null) },
+                icon = { Icon(if (hasAwardedCredit) Icons.Default.Check else if (!isNearBottom) Icons.Default.KeyboardArrowDown else Icons.Default.Star, null) },
                 text = {
                     Text(
                         if (hasAwardedCredit) LocaleManager.L("mushaf_finish")
@@ -391,7 +415,7 @@ fun MushafPageReader(page: Int, dbHelper: QuranDatabaseHelper, onBack: () -> Uni
         } else if (errorMessage != null) {
             Box(Modifier.fillMaxSize().padding(innerPadding).padding(24.dp), Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("⚠️", fontSize = 48.sp)
+                    Icon(Icons.Default.Warning, null, tint = Color.Red, modifier = Modifier.size(48.dp))
                     Spacer(Modifier.height(16.dp))
                     Text(
                         errorMessage!!,

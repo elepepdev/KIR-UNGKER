@@ -13,3 +13,11 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# Release signing keystore - JANGAN commit ke git
+/keystore/
+*.jks
+*.keystore
+.idea/
+.kotlin/
+.kilo/

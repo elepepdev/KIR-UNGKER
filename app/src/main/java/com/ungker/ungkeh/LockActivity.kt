@@ -1,5 +1,10 @@
 package com.ungker.ungkeh
 
+import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.HourglassEmpty
+import androidx.compose.material.icons.filled.Extension
+import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.Check
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -104,7 +109,7 @@ val PHONETIC_SUBSTITUTIONS: Map<Char, Set<Char>> = mapOf(
 
 class LockActivity : ComponentActivity() {
 
-    private var targetPackage: String? = null
+    private var targetPackage by mutableStateOf<String?>(null)
     private var creditOverrideMs: Long = -1L
     private var startCooldownKey: String? = null
     private val serviceScope = CoroutineScope(Dispatchers.Main + Job())
@@ -119,12 +124,23 @@ class LockActivity : ComponentActivity() {
         UngkerService.isLockActivityVisible = false
     }
 
+    // singleInstance: peluncuran berikutnya datang lewat onNewIntent, bukan onCreate
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        readIntent()
+    }
+
+    private fun readIntent() {
+        targetPackage    = intent.getStringExtra("target_package")
+        creditOverrideMs = intent.getLongExtra("credit_override_ms", -1L)
+        startCooldownKey = intent.getStringExtra("start_cooldown_key")
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        targetPackage   = intent.getStringExtra("target_package")
-        creditOverrideMs = intent.getLongExtra("credit_override_ms", -1L)
-        startCooldownKey = intent.getStringExtra("start_cooldown_key")
+        readIntent()
 
         setupLockScreenFlags()
 
@@ -143,6 +159,7 @@ class LockActivity : ComponentActivity() {
         setContent {
             val sp = remember { getSharedPreferences("UNGKER_PREF", Context.MODE_PRIVATE) }
             val isDarkMode = remember { sp.getBoolean("dark_mode", false) }
+            SideEffect { setStatusBarIcons(isDarkMode) }
             val colorScheme = if (isDarkMode) {
                 darkColorScheme(
                     background   = Color(0xFF0F172A),
@@ -252,7 +269,7 @@ class LockActivity : ComponentActivity() {
                     }
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(LocaleManager.L("lock_game_cooldown_title"), fontSize = 60.sp)
+                    Icon(Icons.Default.HourglassEmpty, null, tint = Color(0xFF1CB0F6), modifier = Modifier.size(64.dp))
                     Spacer(modifier = Modifier.height(16.dp))
                     Text(LocaleManager.L("lock_game_cooldown_heading"), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, color = textPrim)
                     Spacer(modifier = Modifier.height(8.dp))
@@ -359,11 +376,13 @@ Toast.makeText(context, LocaleManager.L("lock_puzzle_error"), Toast.LENGTH_SHORT
                             trackColor = trackColor
                         )
                         Spacer(modifier = Modifier.width(12.dp))
-                        Text(LocaleManager.L("lock_puzzle_progress").replace("{0}", (targetIdx + 1).toString()).replace("{1}", daftarAyatTarget.size.toString()), fontSize = 16.sp, fontWeight = FontWeight.Bold, color = textPrim)
+                        Icon(Icons.Default.Extension, null, tint = textPrim, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("${targetIdx + 1}/${daftarAyatTarget.size}", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = textPrim)
                     }
                     Spacer(modifier = Modifier.height(32.dp))
                     Surface(color = pillBg, shape = CircleShape) {
-                        Text(text = "سورة ${currentTarget.first}", modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp), style = MaterialTheme.typography.titleMedium, color = pillText, fontWeight = FontWeight.Bold)
+                        Text(text = LocaleManager.LF("lock_surah_label", currentTarget.first), modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp), style = MaterialTheme.typography.titleMedium, color = pillText, fontWeight = FontWeight.Bold)
                     }
                     Spacer(modifier = Modifier.height(24.dp))
                     Text(LocaleManager.L("lock_puzzle_instruction"), style = MaterialTheme.typography.bodyLarge, color = textSub, textAlign = TextAlign.Center)
@@ -434,9 +453,9 @@ Toast.makeText(context, LocaleManager.L("lock_puzzle_error"), Toast.LENGTH_SHORT
         AnimatedVisibility(visible = isSuccess, enter = fadeIn() + scaleIn(animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy))) {
             Box(modifier = Modifier.fillMaxSize().background(Color(0xFF58CC02).copy(alpha = 0.9f)), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(LocaleManager.L("lock_success_emoji"), fontSize = 80.sp)
+                    Icon(Icons.Default.EmojiEvents, null, tint = Color.White, modifier = Modifier.size(80.dp))
                     Text(LocaleManager.L("lock_success_title"), color = Color.White, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Black)
-                    Text(LocaleManager.L("lock_success_reward"), color = Color.White, style = MaterialTheme.typography.titleMedium)
+                    Text(LocaleManager.LF("lock_success_reward", (if (creditOverrideMs > 0) creditOverrideMs else TimerConstants.GAME_CREDIT_MS) / 60_000L), color = Color.White, style = MaterialTheme.typography.titleMedium)
                 }
             }
         }
@@ -702,7 +721,7 @@ Toast.makeText(context, LocaleManager.L("lock_puzzle_error"), Toast.LENGTH_SHORT
             val newAttempts = percobaan + 1
             val mercyKick = isShortVerse && newAttempts >= 3 && matchedWordCount >= 1
             if (lulus || mercyKick) {
-                if (mercyKick && !lulus) teksHasilSuara = "💚 Semangat! Terus berlatih ya."
+                if (mercyKick && !lulus) teksHasilSuara = LocaleManager.L("lock_mercy")
                 percobaan = 0
                 if (indexAyatSekarang < daftarAyatTarget.size - 1) { indexAyatSekarang++ }
                 else { teksHasilSuara = LocaleManager.L("lock_all_done"); handleGameSuccess(context, isGameMode = false, verseCount = daftarAyatTarget.size) }
@@ -836,7 +855,7 @@ Toast.makeText(context, LocaleManager.L("lock_puzzle_error"), Toast.LENGTH_SHORT
                 ) { targetIndex ->
                     if (targetIndex < daftarAyatTarget.size) {
                         val currentVerse = daftarAyatTarget[targetIndex]
-                        SideEffect { ayatAktif = currentVerse; charStatusMap = emptyMap(); confirmedTranscript = ""; percobaan = 0; partialDebounceJob?.cancel(); autoCheckJob?.cancel() }
+                        LaunchedEffect(targetIndex) { ayatAktif = currentVerse; charStatusMap = emptyMap(); confirmedTranscript = ""; percobaan = 0; partialDebounceJob?.cancel(); autoCheckJob?.cancel() }
                         Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = cardBg), shape = RoundedCornerShape(24.dp), elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)) {
                             Column(modifier = Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                                 Surface(color = pillBg, shape = CircleShape) { Text(text = LocaleManager.LF("lock_surah_label", namaSurah), modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp), style = MaterialTheme.typography.labelLarge, color = pillText, fontWeight = FontWeight.Bold) }
@@ -873,11 +892,12 @@ Toast.makeText(context, LocaleManager.L("lock_puzzle_error"), Toast.LENGTH_SHORT
                     Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = transcriptBg), shape = RoundedCornerShape(16.dp)) { Text(text = teksHasilSuara, modifier = Modifier.padding(16.dp).fillMaxWidth().heightIn(min = 20.dp, max = 100.dp).verticalScroll(rememberScrollState()), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium, color = transcriptText) }
                     if (sttUnavailable) {
                         Text(LocaleManager.L("lock_voice_unsupported"), color = Color(0xFFE53935), style = MaterialTheme.typography.bodyMedium)
-                        Text(LocaleManager.L("lock_voice_alternative"), color = textSecC(), style = MaterialTheme.typography.bodySmall)
-                    } else {
-                        Text(text = LocaleManager.L("lock_cannot_speak"), modifier = Modifier.clickable { onSwitchToGame() }, style = MaterialTheme.typography.bodyMedium.copy(color = Color(0xFF1CB0F6), fontWeight = FontWeight.Bold, textDecoration = TextDecoration.Underline))
                     }
-                    Button(onClick = { if (!sedangMerekam) { if (sttUnavailable) { return@Button }; if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) { confirmedTranscript = ""; charStatusMap = emptyMap(); partialDebounceJob?.cancel(); autoCheckJob?.cancel(); sedangMerekam = true; speechRecognizer?.startListening(recIntent) } else { permissionLauncher.launch(Manifest.permission.RECORD_AUDIO) } } else { sedangMerekam = false; partialDebounceJob?.cancel(); autoCheckJob?.cancel(); speechRecognizer?.stopListening(); performCheck() } }, enabled = !sttUnavailable, colors = ButtonDefaults.buttonColors(containerColor = if (sedangMerekam) Color(0xFFFFA000) else Color(0xFF00C853), disabledContainerColor = Color.Gray), modifier = Modifier.fillMaxWidth().height(60.dp), shape = RoundedCornerShape(16.dp)) { Text(if (sttUnavailable) LocaleManager.L("lock_stt_unavailable") else if (sedangMerekam) LocaleManager.L("lock_finish_check") else LocaleManager.L("lock_start_reading"), fontWeight = FontWeight.Bold, fontSize = 18.sp) }
+                    // Selalu tampil: tanpa pengenal suara, game adalah satu-satunya jalan keluar
+                    TextButton(onClick = onSwitchToGame) {
+                        Text(text = LocaleManager.L(if (sttUnavailable) "lock_voice_alternative" else "lock_cannot_speak"), style = MaterialTheme.typography.bodyMedium.copy(color = Color(0xFF1CB0F6), fontWeight = FontWeight.Bold, textDecoration = TextDecoration.Underline))
+                    }
+                    Button(onClick = { if (!sedangMerekam) { if (sttUnavailable) { return@Button }; if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) { confirmedTranscript = ""; charStatusMap = emptyMap(); partialDebounceJob?.cancel(); autoCheckJob?.cancel(); sedangMerekam = true; speechRecognizer?.startListening(recIntent) } else { permissionLauncher.launch(Manifest.permission.RECORD_AUDIO) } } else { sedangMerekam = false; partialDebounceJob?.cancel(); autoCheckJob?.cancel(); speechRecognizer?.stopListening(); performCheck() } }, enabled = !sttUnavailable, colors = ButtonDefaults.buttonColors(containerColor = if (sedangMerekam) Color(0xFFFFA000) else Color(0xFF00C853), disabledContainerColor = Color.Gray), modifier = Modifier.fillMaxWidth().height(60.dp), shape = RoundedCornerShape(16.dp)) { if (!sttUnavailable) { Icon(if (sedangMerekam) Icons.Default.Check else Icons.Default.Mic, null); Spacer(Modifier.width(8.dp)) }; Text(if (sttUnavailable) LocaleManager.L("lock_stt_unavailable") else if (sedangMerekam) LocaleManager.L("lock_finish_check") else LocaleManager.L("lock_start_reading"), fontWeight = FontWeight.Bold, fontSize = 18.sp) }
                     Spacer(modifier = Modifier.height(10.dp))
                 }
             }

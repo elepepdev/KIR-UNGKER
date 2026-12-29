@@ -284,7 +284,7 @@ class QuranDatabaseHelper(context: Context) : SQLiteOpenHelper(context.applicati
             attempts++
         }
         
-        if (filteredVerses.isEmpty()) return@withContext Pair(surahName, "Tidak ada ayat pendek.")
+        if (filteredVerses.isEmpty()) return@withContext Pair("Al-Fatihah", "الحمد لله رب العالمين")
         return@withContext Pair(surahName, filteredVerses.random())
     }
 }

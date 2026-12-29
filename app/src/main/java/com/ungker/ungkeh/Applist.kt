@@ -1,5 +1,6 @@
 package com.ungker.ungkeh
 
+import androidx.compose.material.icons.filled.Shield
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
@@ -78,26 +79,26 @@ fun DaftarAplikasiScreen(isDarkMode: Boolean = false, highlightPackage: String? 
     }
 
     // Confirmation Logic States
-    var appToUnblock by remember { mutableStateOf<AppInfo?>(null) }
+    var appsToUnblock by remember { mutableStateOf<List<AppInfo>>(emptyList()) }
     var showConfirm1 by remember { mutableStateOf(false) }
     var showConfirm2 by remember { mutableStateOf(false) }
     var showConfirm3 by remember { mutableStateOf(false) }
     var promiseInput by remember { mutableStateOf("") }
-    val correctPromise = "Aku menonaktifkan pengaturan ini dengan kesadaranku sendiri"
+    val correctPromise = LocaleManager.L("profile_promise_confirm")
 
     // Dialogs
     if (showConfirm1) {
         PremiumAlertDialog(
-            onDismiss = { showConfirm1 = false; appToUnblock = null },
+            onDismiss = { showConfirm1 = false; appsToUnblock = emptyList() },
             title = LocaleManager.L("confirm_title"),
-            text = LocaleManager.L("confirm_unblock"),
+            text = if (appsToUnblock.size > 1) LocaleManager.LF("confirm_unblock_many", appsToUnblock.size) else LocaleManager.L("confirm_unblock"),
             confirmLabel = LocaleManager.L("confirm_yes"),
             onConfirm = { showConfirm1 = false; showConfirm2 = true }
         )
     }
     if (showConfirm2) {
         PremiumAlertDialog(
-            onDismiss = { showConfirm2 = false; appToUnblock = null },
+            onDismiss = { showConfirm2 = false; appsToUnblock = emptyList() },
             title = LocaleManager.L("dialog_warning_title"),
             text = LocaleManager.L("confirm_warning"),
             confirmLabel = LocaleManager.L("confirm_still"),
@@ -108,13 +109,11 @@ fun DaftarAplikasiScreen(isDarkMode: Boolean = false, highlightPackage: String? 
         if (userRole == "parent") {
             ParentPasswordConfirmDialog(
                 savedPassword = parentPassword,
-                onDismiss = { showConfirm3 = false; appToUnblock = null; promiseInput = "" },
+                onDismiss = { showConfirm3 = false; appsToUnblock = emptyList(); promiseInput = "" },
                 onConfirm = {
-                    appToUnblock?.let {
-                        blockedApps.remove(it.packageName)
-                        sharedPref.edit { putStringSet("blocked_apps", blockedApps.toSet()) }
-                    }
-                    showConfirm3 = false; appToUnblock = null; promiseInput = ""
+                    appsToUnblock.forEach { blockedApps.remove(it.packageName) }
+                    sharedPref.edit { putStringSet("blocked_apps", blockedApps.toSet()) }
+                    showConfirm3 = false; appsToUnblock = emptyList(); promiseInput = ""
                 }
             )
         } else {
@@ -122,13 +121,11 @@ fun DaftarAplikasiScreen(isDarkMode: Boolean = false, highlightPackage: String? 
                 promiseInput = promiseInput,
                 onValueChange = { promiseInput = it },
                 correctPromise = correctPromise,
-                onDismiss = { showConfirm3 = false; appToUnblock = null; promiseInput = "" },
+                onDismiss = { showConfirm3 = false; appsToUnblock = emptyList(); promiseInput = "" },
                 onConfirm = {
-                    appToUnblock?.let {
-                        blockedApps.remove(it.packageName)
-                        sharedPref.edit { putStringSet("blocked_apps", blockedApps.toSet()) }
-                    }
-                    showConfirm3 = false; appToUnblock = null; promiseInput = ""
+                    appsToUnblock.forEach { blockedApps.remove(it.packageName) }
+                    sharedPref.edit { putStringSet("blocked_apps", blockedApps.toSet()) }
+                    showConfirm3 = false; appsToUnblock = emptyList(); promiseInput = ""
                 }
             )
         }
@@ -147,14 +144,15 @@ fun DaftarAplikasiScreen(isDarkMode: Boolean = false, highlightPackage: String? 
                 val app = resolveInfo.activityInfo.applicationInfo
                 val name = resolveInfo.loadLabel(pm).toString()
                 val packageName = app.packageName
-                var categoryStr = "Lainnya"
-                var isTarget = false
+                val others = LocaleManager.L("category_others")
+                var categoryStr = others
+                var isTarget = packageName in blockedApps // tetap tampil agar bisa dibuka blokirnya
 
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                     when (app.category) {
-                        ApplicationInfo.CATEGORY_SOCIAL -> { categoryStr = LocaleManager.L("app_category_social"); isTarget = true }
-                        ApplicationInfo.CATEGORY_GAME -> { categoryStr = LocaleManager.L("app_category_game"); isTarget = true }
-                        ApplicationInfo.CATEGORY_VIDEO -> { categoryStr = LocaleManager.L("app_category_entertainment"); isTarget = true }
+                        ApplicationInfo.CATEGORY_SOCIAL -> { categoryStr = LocaleManager.L("category_social"); isTarget = true }
+                        ApplicationInfo.CATEGORY_GAME -> { categoryStr = LocaleManager.L("category_game"); isTarget = true }
+                        ApplicationInfo.CATEGORY_VIDEO -> { categoryStr = LocaleManager.L("category_entertainment"); isTarget = true }
                         else -> {}
                     }
                 }
@@ -164,7 +162,7 @@ fun DaftarAplikasiScreen(isDarkMode: Boolean = false, highlightPackage: String? 
                     lowerPackage.contains("twitter") || lowerPackage.contains("game") ||
                     lowerPackage.contains("mobile.legends")) {
                     isTarget = true
-                    if (categoryStr == "Lainnya") categoryStr = if (lowerPackage.contains("game")) LocaleManager.L("app_category_game") else LocaleManager.L("app_category_entertainment")
+                    if (categoryStr == others) categoryStr = if (lowerPackage.contains("game")) LocaleManager.L("category_game") else LocaleManager.L("category_entertainment")
                 }
 
                 if (isTarget) AppInfo(name, packageName, categoryStr) else null
@@ -215,9 +213,13 @@ fun DaftarAplikasiScreen(isDarkMode: Boolean = false, highlightPackage: String? 
                 blockedCount = blockedApps.size,
                 isAllSelected = isAllSelected,
                 onToggleAll = {
-                    if (isAllSelected) filteredApps.forEach { blockedApps.remove(it.packageName) }
-                    else filteredApps.forEach { if (!blockedApps.contains(it.packageName)) blockedApps.add(it.packageName) }
-                    sharedPref.edit { putStringSet("blocked_apps", blockedApps.toSet()) }
+                    if (isAllSelected) {
+                        appsToUnblock = filteredApps
+                        showConfirm1 = true
+                    } else {
+                        filteredApps.forEach { if (!blockedApps.contains(it.packageName)) blockedApps.add(it.packageName) }
+                        sharedPref.edit { putStringSet("blocked_apps", blockedApps.toSet()) }
+                    }
                 }
             )
 
@@ -238,7 +240,7 @@ fun DaftarAplikasiScreen(isDarkMode: Boolean = false, highlightPackage: String? 
                     if (highlightPackage != null && apps.isNotEmpty()) {
                         val index = apps.indexOfFirst { it.packageName == highlightPackage }
                         if (index >= 0) {
-                            lazyListState.animateScrollToItem(index, scrollOffset = -100)
+                            lazyListState.animateScrollToItem(index + 1, scrollOffset = -100)
                         }
                     }
                 }
@@ -266,7 +268,7 @@ fun DaftarAplikasiScreen(isDarkMode: Boolean = false, highlightPackage: String? 
                                     blockedApps.add(app.packageName)
                                     sharedPref.edit { putStringSet("blocked_apps", blockedApps.toSet()) }
                                 } else {
-                                    appToUnblock = app
+                                    appsToUnblock = listOf(app)
                                     showConfirm1 = true
                                 }
                             }
@@ -299,7 +301,7 @@ private fun GlassSummaryCard(blockedCount: Int, isAllSelected: Boolean, onToggle
                 border = BorderStroke(1.dp, greenAccent().copy(0.2f))
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Text(LocaleManager.L("app_shield"), fontSize = 26.sp)
+                    Icon(Icons.Default.Shield, null, tint = greenAccent(), modifier = Modifier.size(28.dp))
                 }
             }
             
@@ -578,7 +580,7 @@ private fun PremiumPromiseDialog(promiseInput: String, onValueChange: (String) -
                 onClick = onConfirm,
                 colors = ButtonDefaults.buttonColors(containerColor = greenAccent(), disabledContainerColor = textMutC().copy(0.05f)),
                 shape = RoundedCornerShape(14.dp)
-            ) { Text(LocaleManager.L("promise_confirm"), color = if (promiseInput.trim() == correctPromise) cardBg() else textMutC(), fontWeight = FontWeight.Bold) }
+            ) { Text(LocaleManager.L("promise_confirm"), color = if (promiseInput.trim().equals(correctPromise, ignoreCase = true)) cardBg() else textMutC(), fontWeight = FontWeight.Bold) }
         },
         modifier = Modifier.border(1.dp, borderC().copy(0.1f), RoundedCornerShape(28.dp))
     )

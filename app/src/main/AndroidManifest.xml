@@ -22,6 +22,7 @@
     <uses-permission android:name="android.permission.DISABLE_KEYGUARD" />
 
     <application
+        android:name=".UngkerApp"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
@@ -98,7 +99,11 @@
         <service
             android:name=".UngkerService"
             android:foregroundServiceType="specialUse"
-            android:exported="false" />
+            android:exported="false">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="@string/special_use_fgs_subtype" />
+        </service>
 
         <receiver android:name=".BootReceiver" android:enabled="true" android:exported="true"
             tools:ignore="ExportedReceiver">

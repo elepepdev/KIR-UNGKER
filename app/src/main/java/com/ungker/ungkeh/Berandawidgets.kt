@@ -6,7 +6,6 @@ import android.os.Build
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.annotation.RequiresApi
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.BorderStroke
@@ -56,12 +55,9 @@ fun getDistractionTimeToday(context: Context): String {
     val totalMillis = usageMap.entries
         .filter { isDistractingApp(context, it.key) }
         .sumOf { it.value }
-    val hours = TimeUnit.MILLISECONDS.toHours(totalMillis)
-    val minutes = TimeUnit.MILLISECONDS.toMinutes(totalMillis) % 60
-    return if (hours > 0) "${hours}j ${minutes}m" else "${minutes}m"
+    return totalMillis.toHhMm()
 }
 
-@RequiresApi(Build.VERSION_CODES.O)
 @Composable
 fun BerandaScreen(
     remainingTimeMillis: Long,
@@ -79,7 +75,7 @@ fun BerandaScreen(
         val name = sharedPref.getString("user_name", null)
         if (name != null) name else {
             val uid = sharedPref.getString("user_uid", "00000")
-            "Fulan#$uid"
+            LocaleManager.LF("onboarding_default_username", uid.orEmpty())
         }
     }
 
@@ -316,7 +312,7 @@ fun HeaderDashboard(userName: String, isDarkMode: Boolean, onToggleDarkMode: () 
     ) {
         Column {
             Text(LocaleManager.L("home_greeting"), style = MaterialTheme.typography.bodyLarge, color = textSecC())
-            Text("$userName! 👋", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = textPrimC())
+            Text("$userName!", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = textPrimC())
         }
         IconButton(
             onClick = onToggleDarkMode,
@@ -486,7 +482,7 @@ fun CompatibilityCard() {
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("⚠️", fontSize = 20.sp)
+                Icon(Icons.Default.Warning, null, tint = Color(0xFFE53935), modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(12.dp))
                 Text(LocaleManager.L("home_compatibility_detected"), fontWeight = FontWeight.Bold, color = textPrimC())
             }
@@ -596,7 +592,7 @@ fun CompatibilityItem(label: String, isDone: Boolean, onClick: () -> Unit) {
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(if (isDone) "✅" else "🔘", fontSize = 14.sp)
+        Icon(if (isDone) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked, null, tint = if (isDone) Color(0xFF2E7D32) else textMutC(), modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(12.dp))
         Text(label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = if (isDone) Color(0xFF2E7D32) else textPrimC())
         if (!isDone) {
@@ -663,7 +659,6 @@ fun AyatReadCard(totalVerses: Int, dailyVerses: Int, readingStreak: Int) {
     }
 }
 
-@RequiresApi(Build.VERSION_CODES.O)
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun JadwalSholatCard() {

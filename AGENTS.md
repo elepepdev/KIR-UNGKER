@@ -1,0 +1,93 @@
+# AGENTS.md
+
+## Build Commands
+
+- `./gradlew assembleDebug` - Build debug APK
+- `./gradlew assembleRelease` - Build release APK
+- `./gradlew copyApkToRoot` - Build debug APK and copy to root as `UNGKER.apk`
+- `./gradlew test` - Run unit tests
+
+## Architecture
+
+- **Single-module** Android app (root project includes only `:app`)
+- **Package**: `com.ungker.ungkeh`
+- **Compile/Target SDK**: 36, **Min SDK**: 24
+- **Java**: 11
+
+## Toolchain
+
+- **Gradle**: 9.4.1 (wrapper in `gradle/wrapper/`)
+- **Kotlin**: 2.2.10 with Compose compiler plugin
+- **AGP**: 9.2.1
+- Dependencies in `gradle/libs.versions.toml`
+
+## File Summary
+
+### Activities (Entry Points)
+| File | Fungsi |
+|------|--------|
+| `MainActivity.kt` | Main screen UI, dashboard stats, navigation to features |
+| `OnboardingActivity.kt` | First-run setup wizard (permissions, language, blocked apps selection) |
+| `LockActivity.kt` | Generic lock screen with Quran reading challenge |
+| `SholatLockActivity.kt` | Forced lock screen during prayer times |
+| `SocialMediaLockActivity.kt` | Lock screen for social media/time limit exceeded |
+| `DeepFrictionActivity.kt` | Extra friction overlay for categories (game, video) |
+
+### Services
+| File | Fungsi |
+|------|--------|
+| `UngkerService.kt` | Background foreground service - monitors app usage, manages locks |
+| `UngkerAccessibilityService.kt` | Accessibility service - detects blocked apps, shows lock overlay |
+| `BootReceiver.kt` | Starts UngkerService on device boot |
+
+### Managers (Business Logic)
+| File | Fungsi |
+|------|--------|
+| `UnlockManager.kt` | Quran unlock logic (5 pages = 30 min unlock) |
+| `DeepFrictionManager.kt` | Deep friction logic for categories (social media, game, video) |
+| `CreditUtils.kt` | Credit/time management (max 1 hour, daily reset) |
+| `CompatibilityUtils.kt` | Device-specific checks (Xiaomi, Oppo, Vivo, Huawei) |
+
+### Data Layer
+| File | Fungsi |
+|------|--------|
+| `data/PreferenceManager.kt` | SharedPreferences wrapper (credit, blocked apps, settings) |
+| `data/QuranRepository.kt` | Quran data access abstraction |
+| `QuranDatabaseHelper.kt` | SQLite helper for Quran database |
+
+### UI Components
+| File | Fungsi |
+|------|--------|
+| `ui/MainViewModel.kt` | ViewModel for MainActivity |
+| `ui/theme/Theme.kt` | Dark/Light theme colors |
+| `ui/theme/Color.kt` | Color definitions |
+| `ui/theme/Type.kt` | Typography styles |
+
+### Feature Screens
+| File | Fungsi |
+|------|--------|
+| `Mushaf.kt` | Quran reader (browse chapters/verses) |
+| `Profile.kt` | User profile & settings |
+| `Statistic.kt` | Usage statistics |
+| `Quizzes.kt` | Islamic quizzes |
+| `Applist.kt` | App list & blocker selection |
+| `Berandawidgets.kt` | Dashboard widgets |
+
+### Utilities
+| File | Fungsi |
+|------|--------|
+| `Prayerutils.kt` | Prayer time calculation |
+| `LocaleManager.kt` | i18n (English/Indonesian) |
+| `Theme.kt` | Theme constants |
+| `PrayerNotificationReceiver.kt` | Prayer time notification receiver |
+| `SplashScreen.kt` | Splash screen composable |
+| `ClaudeApiClient.kt` | Claude API client (unused?) |
+
+### Models
+- `data/Verse.kt`, `ChapterMeta.kt` - Quran data classes
+
+## Testing
+
+- Unit tests in `app/src/test/java/`
+- Example: `ExampleUnitTest.kt`
+- Run: `./gradlew test`

@@ -3,7 +3,8 @@ package com.ungker.ungkeh
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.os.Build
+import android.util.Log
+import androidx.core.content.ContextCompat
 
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -12,19 +13,16 @@ class BootReceiver : BroadcastReceiver() {
             action == Intent.ACTION_USER_PRESENT || 
             action == "UNGKER_KEEP_ALIVE") {
             
-            val isRunning = UngkerService.isServiceRunning(context)
-            if (!isRunning) {
-                val serviceIntent = Intent(context, UngkerService::class.java)
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    context.startForegroundService(serviceIntent)
-                } else {
-                    context.startService(serviceIntent)
+            // Jadwalkan dulu, supaya tetap ada percobaan berikutnya kalau start di bawah ditolak
+            UngkerService.scheduleKeepAlive(context)
+
+            if (!UngkerService.isServiceRunning(context)) {
+                try {
+                    ContextCompat.startForegroundService(context, Intent(context, UngkerService::class.java))
+                } catch (e: Exception) {
+                    // Android 12+ bisa menolak start foreground service dari background
+                    Log.w("BootReceiver", "Gagal memulai UngkerService: ${e.message}")
                 }
-            }
-            
-            // Re-schedule alarm jika berasal dari keep-alive
-            if (action == "UNGKER_KEEP_ALIVE") {
-                UngkerService.scheduleKeepAlive(context)
             }
         }
     }

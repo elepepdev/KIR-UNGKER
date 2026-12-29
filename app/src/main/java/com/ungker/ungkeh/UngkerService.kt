@@ -46,10 +46,8 @@ class UngkerService : Service() {
 
     private var cachedPrayerTimes: Map<String, Double>? = null
     private var lastPrayerUpdateDay = -1
-    
-    // Prayer Notification Settings
-    private var prayerNotificationEnabled = true
-    private var prayerNotificationMinutesBefore = 10
+    private var lastGpsUpdateMs = 0L
+    private val GPS_UPDATE_INTERVAL = 4 * 3600 * 1000L // 4 jam sekali
 
     // Caching untuk stabilitas foreground app detection
     @Volatile private var cachedForegroundApp: String? = null
@@ -98,6 +96,13 @@ class UngkerService : Service() {
             "hard_lock_date" -> cachedHardLockDate = prefs.getString("hard_lock_date", "") ?: ""
             "sholat_lat", "sholat_lng", "sholat_tz" -> {
                 updatePrayerTimesCache()
+                schedulePrayerNotifications()
+            }
+            "feature_prayer_notification_enabled", "prayer_notification_minutes_before" -> schedulePrayerNotifications()
+            "app_language" -> {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) setupNotificationChannels()
+                (getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
+                    .notify(NOTIF_ID_GUARDIAN, buildGuardianNotification())
             }
         }
     }
@@ -156,14 +161,6 @@ class UngkerService : Service() {
         return mode == AppOpsManager.MODE_ALLOWED
     }
 
-    private fun checkAndRequestUsageStatsPermission(): Boolean {
-        if (!hasUsageStatsPermission()) {
-            showPermissionRequiredNotification()
-            return false
-        }
-        return true
-    }
-
     private fun showPermissionRequiredNotification() {
         val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val settingsIntent = Intent(android.provider.Settings.ACTION_USAGE_ACCESS_SETTINGS).apply {
@@ -176,8 +173,8 @@ class UngkerService : Service() {
         val pendingIntent = PendingIntent.getActivity(this, 0, settingsIntent, pendingFlags)
         val notification = NotificationCompat.Builder(this, CHANNEL_PERMISSION)
             .setSmallIcon(android.R.drawable.ic_lock_idle_lock)
-            .setContentTitle(LocaleManager.safeL("service_permission_required"))
-            .setContentText(LocaleManager.safeL("service_usage_perm_click"))
+            .setContentTitle(LocaleManager.L("service_permission_required"))
+            .setContentText(LocaleManager.L("service_usage_perm_click"))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)
@@ -202,21 +199,10 @@ class UngkerService : Service() {
         cachedSocialMediaLimitMinutes = prefs.getLong("social_media_limit_minutes", 60L)
         tempSocialMediaUnlockExpiryMs = prefs.getLong("social_media_temp_unlock_expiry_ms", 0L)
         
-        // Load prayer notification settings
-        prayerNotificationEnabled = prefs.getBoolean("feature_prayer_notification_enabled", true)
-        prayerNotificationMinutesBefore = prefs.getInt("prayer_notification_minutes_before", 10)
-
         // Initialize social media tracking for today
-        val todayStr = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
-        val lastSocialMediaDate = prefManager.getSocialMediaDate()
-
-        // Reset harian terpusat via UnlockManager
-        if (lastSocialMediaDate != todayStr || cachedHardLockDate != todayStr) {
-            UnlockManager.resetDailyUnlockStates(prefManager)
-            // Refresh cached values after reset
-            cachedIsHardLocked = prefManager.isHardLockedUntilTomorrow()
-            cachedHardLockDate = prefManager.getHardLockDate()
-        }
+        UnlockManager.resetDailyUnlockStates(prefManager)
+        cachedIsHardLocked = prefManager.isHardLockedUntilTomorrow()
+        cachedHardLockDate = prefManager.getHardLockDate()
 
         // Load the current usage time from preferences
         socialMediaTimeUsedMs = prefManager.getSocialMediaTimeUsedMs()
@@ -233,21 +219,23 @@ class UngkerService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val notification = NotificationCompat.Builder(this, CHANNEL_GUARDIAN)
-            .setContentTitle(LocaleManager.safeL("service_active"))
-            .setContentText(LocaleManager.safeL("service_protecting"))
-            .setSmallIcon(android.R.drawable.ic_lock_idle_lock)
-            .setPriority(NotificationCompat.PRIORITY_LOW)
-            .setOngoing(true)
-            .build()
-        startForeground(NOTIF_ID_GUARDIAN, notification)
+        startForeground(NOTIF_ID_GUARDIAN, buildGuardianNotification())
 
         scheduleKeepAlive(this)
-        if (!checkAndRequestUsageStatsPermission()) return START_STICKY
+        // Loop tetap jalan tanpa izin, supaya langsung bekerja begitu izinnya diberikan
+        if (!hasUsageStatsPermission()) showPermissionRequiredNotification()
 
         startMonitorLoop()
         return START_STICKY
     }
+
+    private fun buildGuardianNotification() = NotificationCompat.Builder(this, CHANNEL_GUARDIAN)
+        .setContentTitle(LocaleManager.L("service_active"))
+        .setContentText(LocaleManager.L("service_protecting"))
+        .setSmallIcon(android.R.drawable.ic_lock_idle_lock)
+        .setPriority(NotificationCompat.PRIORITY_LOW)
+        .setOngoing(true)
+        .build()
 
     private fun startMonitorLoop() {
         monitorJob?.cancel()
@@ -258,6 +246,7 @@ class UngkerService : Service() {
             var deepFrictionShownAt = 0L
             var iterations          = 0
             var isFirstIteration    = true
+            var lastUsageCalcMs     = 0L
             var distractionExitStartTime = 0L // Timer untuk mendeteksi kapan user benar-benar keluar
             val POST_LOCK_GRACE_MS  = 5_000L
             val launcherPkg         = getLauncherPackageName()
@@ -278,16 +267,32 @@ class UngkerService : Service() {
                     UnlockManager.resetDailyUnlockStates(prefManager)
                     cachedIsHardLocked = prefManager.isHardLockedUntilTomorrow()
                     cachedHardLockDate = prefManager.getHardLockDate()
+                    lastUsageCalcMs = 0L // total kemarin tidak boleh mengunci hari ini
                 }
 
                 val today = java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_YEAR)
+                val shouldUpdateGps = (today != lastPrayerUpdateDay || currentTime - lastGpsUpdateMs > GPS_UPDATE_INTERVAL) && 
+                                      prefs.getBoolean("sholat_gps_mode", false)
+
+                if (shouldUpdateGps) {
+                    lastGpsUpdateMs = currentTime
+                    getGpsLocation(this@UngkerService, onSuccess = { lat, lng, tz, label ->
+                        prefs.edit {
+                            putFloat("sholat_lat", lat.toFloat())
+                            putFloat("sholat_lng", lng.toFloat())
+                            putInt("sholat_tz", tz)
+                            putString("sholat_city_name", label)
+                        }
+                        updatePrayerTimesCache()
+                    }, onFail = {
+                        // Silent fail
+                    })
+                }
+
                 if (today != lastPrayerUpdateDay) { 
                     updatePrayerTimesCache(); 
                     lastPrayerUpdateDay = today 
-                    // Schedule prayer notifications for the new day
-                    if (prayerNotificationEnabled && cachedPrayerTimes != null) {
-                        scheduleAllPrayerNotifications(cachedPrayerTimes!!, prayerNotificationMinutesBefore)
-                    }
+                    schedulePrayerNotifications()
                 }
 
                 val lockDismissedAt = prefs.getLong("lock_dismissed_at", 0L)
@@ -310,7 +315,7 @@ class UngkerService : Service() {
                     if (inPrayerWindow && !checkHasPledgeCredit() && !inGracePeriod && !isLockActivityVisible) {
                         if (currentTime - sozalatLockShownAt > LOCK_SHOW_COOLDOWN) {
                             val target = if (foregroundApp != null && foregroundApp != packageName && foregroundApp != launcherPkg) foregroundApp else packageName
-                            showLockScreen(SholatLockActivity::class.java, target, "Waktu Sholat ${activePrayer}", "Saatnya menunaikan sholat ${activePrayer} 🕌", NOTIF_ID_LOCK, activePrayer)
+                            showLockScreen(SholatLockActivity::class.java, target, LocaleManager.LF("sholat_time_of", LocaleManager.prayerLabel(activePrayer)), LocaleManager.L("sholat_lock_desc"), NOTIF_ID_LOCK, activePrayer)
                             sozalatLockShownAt = currentTime
                             lastKnownForeground = ""
                         }
@@ -350,7 +355,7 @@ class UngkerService : Service() {
                                     isDeepFrictionPending = false
                                     pendingTargetPackage = null
                                 }
-                                showLockScreen(DeepFrictionActivity::class.java, foregroundApp, "Deep Friction 🧠", "Wajib isi alasan sebelum membuka $foregroundApp", NOTIF_ID_LOCK)
+                                showLockScreen(DeepFrictionActivity::class.java, foregroundApp, LocaleManager.L("settings_deep_friction_title"), LocaleManager.LF("notif_friction_text", appLabel(foregroundApp)), NOTIF_ID_LOCK)
                                 isDeepFrictionPending = true
                                 pendingTargetPackage = foregroundApp
                                 deepFrictionPendingStartTime = currentTime
@@ -377,12 +382,12 @@ class UngkerService : Service() {
                             val limitMs = cachedSocialMediaLimitMinutes * 60 * 1000L
                             val hardLockThresholdMs = limitMs + (30 * 60 * 1000L)
                             
-                            val startOfDay = Calendar.getInstance().apply { set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0) }.timeInMillis
-                            val usageMap = calcUsageFromEvents(this@UngkerService, startOfDay, currentTime)
-                            var totalUsageAllDistractions = 0L
-                            for ((pkgName, usageMs) in usageMap) { if (isDistractingApp(this@UngkerService, pkgName)) totalUsageAllDistractions += usageMs }
-
-                            socialMediaTimeUsedMs = totalUsageAllDistractions
+                            // Membaca ulang event sehari penuh itu mahal, cukup tiap 5 detik
+                            if (currentTime - lastUsageCalcMs >= 5_000L) {
+                                socialMediaTimeUsedMs = getDistractionTodayMs(this@UngkerService)
+                                lastUsageCalcMs = currentTime
+                            }
+                            val totalUsageAllDistractions = socialMediaTimeUsedMs
                             val isTempUnlockActive = currentTime < tempSocialMediaUnlockExpiryMs
                             if (totalUsageAllDistractions >= hardLockThresholdMs && !cachedIsHardLocked && !isTempUnlockActive) {
                                 UnlockManager.activateHardLockUntilTomorrow(prefManager, "limit_exceeded")
@@ -393,7 +398,7 @@ class UngkerService : Service() {
                             val isExceeded = (totalUsageAllDistractions >= limitMs && !isTempUnlockActive) || cachedIsHardLocked
                             if (!inGracePeriod && isExceeded && cachedBlockedApps.contains(foregroundApp) && currentTime - socialMediaLockShownAt > LOCK_SHOW_COOLDOWN) {
                                 prefManager.setSocialMediaTimeUsedMs(totalUsageAllDistractions)
-                                showLockScreen(SocialMediaLockActivity::class.java, foregroundApp, if (cachedIsHardLocked) "Batas Harian Terlampaui 🚫" else "Batas Waktu Medsos 📱", if (cachedIsHardLocked) "Sudah melewati batas bonus 30 menit. Sampai jumpa besok!" else "Waktunya Istirahat & Mengaji 5 Halaman", NOTIF_ID_LOCK, null)
+                                showLockScreen(SocialMediaLockActivity::class.java, foregroundApp, LocaleManager.L(if (cachedIsHardLocked) "social_lock_hard" else "social_lock_title"), LocaleManager.L(if (cachedIsHardLocked) "social_lock_hard_desc" else "social_lock_desc"), NOTIF_ID_LOCK, null)
                                 socialMediaLockShownAt = currentTime
                             }
 
@@ -473,57 +478,20 @@ class UngkerService : Service() {
         } catch (e: Exception) { cachedPrayerTimes = null }
     }
     
-    private fun scheduleAllPrayerNotifications(prayerTimes: Map<String, Double>, minutesBefore: Int) {
-        val prayers = listOf(
-            "Subuh" to (prayerTimes["Subuh"] ?: 0.0),
-            "Dzuhur" to (prayerTimes["Dzuhur"] ?: 0.0),
-            "Ashar" to (prayerTimes["Ashar"] ?: 0.0),
-            "Maghrib" to (prayerTimes["Maghrib"] ?: 0.0),
-            "Isya" to (prayerTimes["Isya"] ?: 0.0)
-        )
-        
-        val today = Calendar.getInstance().get(Calendar.DAY_OF_YEAR)
-        val lastScheduled = prefs.getInt("last_scheduled_prayer_day", -1)
-        
-        // Only schedule once per day
-        if (lastScheduled != today) {
-            val alarmManager = getSystemService(Context.ALARM_SERVICE) as android.app.AlarmManager
-            
-            for ((prayerName, prayerTimeSec) in prayers) {
-                // Calculate notification time (prayer time - minutes before + ihtiyat 2 min)
-                // Ihtiyat already included in prayerTimeSec, so we just subtract minutesBefore
-                val notifyTimeSec = prayerTimeSec - (minutesBefore * 60)
-                
-                // Convert to millis for today at that time
-                val notifyMillis = convertSecToMillisToday(notifyTimeSec)
-                
-                // Skip if already passed today
-                if (notifyMillis > System.currentTimeMillis()) {
-                    scheduleExactAlarm(prayerName, notifyMillis, minutesBefore, alarmManager)
-                }
-            }
-            
-            // Save the day last scheduled
-            prefs.edit().putInt("last_scheduled_prayer_day", today).apply()
+    private fun schedulePrayerNotifications() {
+        if (!prefs.getBoolean("feature_prayer_notification_enabled", true)) return
+        val prayerTimes = cachedPrayerTimes ?: return
+        val minutesBefore = prefs.getInt("prayer_notification_minutes_before", 10)
+        val nowMs = System.currentTimeMillis()
+        val nowSec = getNowSecInTz(prefs.getInt("sholat_tz", 7))
+        val alarmManager = getSystemService(Context.ALARM_SERVICE) as android.app.AlarmManager
+
+        for ((prayerName, prayerSec) in prayerTimes) {
+            val delaySec = prayerSec - minutesBefore * 60 - nowSec
+            if (delaySec > 0) scheduleExactAlarm(prayerName, nowMs + (delaySec * 1000).toLong(), minutesBefore, alarmManager)
         }
     }
-    
-    private fun convertSecToMillisToday(secOfDay: Double): Long {
-        val now = Calendar.getInstance()
-        val hours = (secOfDay / 3600).toInt()
-        val minutes = ((secOfDay % 3600) / 60).toInt()
-        val seconds = (secOfDay % 60).toInt()
-        
-        val notifyCal = Calendar.getInstance().apply {
-            set(Calendar.HOUR_OF_DAY, hours)
-            set(Calendar.MINUTE, minutes)
-            set(Calendar.SECOND, seconds)
-            set(Calendar.MILLISECOND, 0)
-        }
-        
-        return notifyCal.timeInMillis
-    }
-    
+
     private fun scheduleExactAlarm(prayerName: String, triggerAtMillis: Long, minutesBefore: Int, alarmManager: android.app.AlarmManager) {
         val intent = Intent(this, PrayerNotificationReceiver::class.java).apply {
             putExtra(PrayerNotificationReceiver.EXTRA_PRAYER_NAME, prayerName)
@@ -537,33 +505,11 @@ class UngkerService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         
-        try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                if (alarmManager.canScheduleExactAlarms()) {
-                    alarmManager.setExactAndAllowWhileIdle(
-                        android.app.AlarmManager.RTC_WAKEUP,
-                        triggerAtMillis,
-                        pendingIntent
-                    )
-                }
-            } else {
-                alarmManager.setExactAndAllowWhileIdle(
-                    android.app.AlarmManager.RTC_WAKEUP,
-                    triggerAtMillis,
-                    pendingIntent
-                )
-            }
-        } catch (e: Exception) {
-            // Fallback: use inexact alarm if exact alarm fails
-            try {
-                alarmManager.setAndAllowWhileIdle(
-                    android.app.AlarmManager.RTC_WAKEUP,
-                    triggerAtMillis,
-                    pendingIntent
-                )
-            } catch (e2: Exception) {
-                e2.printStackTrace()
-            }
+        // Android 14+ tidak memberi izin alarm tepat secara default: pakai alarm biasa
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !alarmManager.canScheduleExactAlarms()) {
+            alarmManager.setAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, triggerAtMillis, pendingIntent)
+        } else {
+            alarmManager.setExactAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, triggerAtMillis, pendingIntent)
         }
     }
 
@@ -602,7 +548,7 @@ class UngkerService : Service() {
             if (currentTime - regularLockShownAt > 3_000L || regularLockShownAt == 0L) {
                 showLockScreen(
                     LockActivity::class.java, foregroundApp,
-                    "Waktu Istirahat 📵", "Baca Al-Qur'an dulu untuk melanjutkan",
+                    LocaleManager.L("lock_title"), LocaleManager.L("lock_desc"),
                     NOTIF_ID_LOCK, null
                 )
                 return true
@@ -690,15 +636,17 @@ class UngkerService : Service() {
         } catch (_: Exception) {}
     }
 
+    private fun appLabel(pkg: String): String = try {
+        packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)).toString()
+    } catch (_: Exception) { pkg }
+
     private fun showUnblockedSocialMediaNotification(packageName: String) {
         val currentTime = System.currentTimeMillis()
         if (currentTime - lastUnblockedWarnShownAt < UNBLOCKED_NOTIF_COOLDOWN) return
         lastUnblockedWarnShownAt = currentTime
 
         try {
-            val appName = packageManager.getApplicationLabel(
-                packageManager.getApplicationInfo(packageName, 0)
-            ).toString()
+            val appName = appLabel(packageName)
 
             // Intent untuk Activity yang akan muncul di depan (Lock Screen)
             val lockIntent = Intent(this, SocialMediaLockActivity::class.java).apply {
@@ -707,13 +655,13 @@ class UngkerService : Service() {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
             }
 
-            val pendingFlags = PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0)
+            val pendingFlags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             val fullScreenPendingIntent = PendingIntent.getActivity(this, NOTIF_ID_UNBLOCKED_WARN, lockIntent, pendingFlags)
 
             val notification = NotificationCompat.Builder(this, CHANNEL_WARNING)
                 .setSmallIcon(android.R.drawable.ic_dialog_alert)
-                .setContentTitle(LocaleManager.safeLF("service_not_secured", appName))
-                .setContentText(LocaleManager.safeL("service_app_not_enabled"))
+                .setContentTitle(LocaleManager.LF("service_not_secured", appName))
+                .setContentText(LocaleManager.L("service_app_not_enabled"))
                 .setPriority(NotificationCompat.PRIORITY_MAX)
                 .setCategory(NotificationCompat.CATEGORY_ALARM)
                 .setFullScreenIntent(fullScreenPendingIntent, true) // Muncul di depan layar
@@ -749,103 +697,48 @@ class UngkerService : Service() {
         val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
         // Channel Guardian: low importance, cukup untuk foreground service
-        if (nm.getNotificationChannel(CHANNEL_GUARDIAN) == null) {
-            NotificationChannel(CHANNEL_GUARDIAN, "Ungker Guardian", NotificationManager.IMPORTANCE_LOW).also {
-                nm.createNotificationChannel(it)
-            }
-        }
+        // (membuat ulang channel yang sudah ada hanya memperbarui nama & deskripsinya sesuai bahasa)
+        nm.createNotificationChannel(NotificationChannel(CHANNEL_GUARDIAN, LocaleManager.L("channel_guardian"), NotificationManager.IMPORTANCE_LOW))
 
         // Channel Warning: IMPORTANCE_HIGH agar popup di layar dan berdering
-        val existingWarningChannel = nm.getNotificationChannel(CHANNEL_WARNING)
-        if (existingWarningChannel == null || existingWarningChannel.importance < NotificationManager.IMPORTANCE_HIGH) {
-            // Hapus channel lama jika ada tapi tidak MAX, untuk memaksa update
-            if (existingWarningChannel != null) {
-                nm.deleteNotificationChannel(CHANNEL_WARNING)
-            }
-            
-            NotificationChannel(CHANNEL_WARNING, "Peringatan", NotificationManager.IMPORTANCE_HIGH).apply {
-                description = "Peringatan keamanan - tampil di layar tanpa suara (hanya getar)"
-                setShowBadge(true)
-                enableLights(true)
-                lightColor = Color.RED
-                enableVibration(true)
-                vibrationPattern = longArrayOf(0, 500, 200, 500)
-                lockscreenVisibility = Notification.VISIBILITY_PUBLIC
-                setBypassDnd(true)
-                // Hapus suara (hanya getar)
-                setSound(null, null)
-            }.also { nm.createNotificationChannel(it) }
-        }
+        NotificationChannel(CHANNEL_WARNING, LocaleManager.L("channel_warning"), NotificationManager.IMPORTANCE_HIGH).apply {
+            description = LocaleManager.L("channel_warning_desc")
+            setShowBadge(true)
+            enableLights(true)
+            lightColor = Color.RED
+            enableVibration(true)
+            vibrationPattern = longArrayOf(0, 500, 200, 500)
+            lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+            setBypassDnd(true)
+            // Hapus suara (hanya getar)
+            setSound(null, null)
+        }.also { nm.createNotificationChannel(it) }
 
         // Channel Lock: IMPORTANCE_HIGH wajib agar fullScreenIntent bisa ditrigger
-        // ⚠️ Jika channel sudah ada dengan importance berbeda, user perlu clear app data
-        if (nm.getNotificationChannel(CHANNEL_LOCK) == null) {
-            NotificationChannel(CHANNEL_LOCK, "Ungker Lock Screen", NotificationManager.IMPORTANCE_HIGH).apply {
-                description = "Layar pengunci aplikasi — Jangan dinonaktifkan"
-                setShowBadge(true)
-                enableLights(true)
-                enableVibration(true)
-                vibrationPattern = longArrayOf(0, 400, 200, 400)
-                lockscreenVisibility = Notification.VISIBILITY_PUBLIC
-                setBypassDnd(true)   // Bypass Do Not Disturb agar lock selalu tampil
-            }.also { nm.createNotificationChannel(it) }
-        }
+        // Jika channel sudah ada dengan importance berbeda, user perlu clear app data
+        NotificationChannel(CHANNEL_LOCK, LocaleManager.L("channel_lock"), NotificationManager.IMPORTANCE_HIGH).apply {
+            description = LocaleManager.L("channel_lock_desc")
+            setShowBadge(true)
+            enableLights(true)
+            enableVibration(true)
+            vibrationPattern = longArrayOf(0, 400, 200, 400)
+            lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+            setBypassDnd(true)   // Bypass Do Not Disturb agar lock selalu tampil
+        }.also { nm.createNotificationChannel(it) }
 
         // Channel Permission
-        if (nm.getNotificationChannel(CHANNEL_PERMISSION) == null) {
-            NotificationChannel(CHANNEL_PERMISSION, "Izin Diperlukan", NotificationManager.IMPORTANCE_HIGH).also {
-                nm.createNotificationChannel(it)
-            }
+        NotificationChannel(CHANNEL_PERMISSION, LocaleManager.L("service_permission_required"), NotificationManager.IMPORTANCE_HIGH).also {
+            nm.createNotificationChannel(it)
         }
         
         // Channel Prayer Reminder - Vibration only, no sound
-        if (nm.getNotificationChannel(CHANNEL_PRAYER_REMINDER) == null) {
-            NotificationChannel(CHANNEL_PRAYER_REMINDER, "Jadwal Sholat", NotificationManager.IMPORTANCE_HIGH).apply {
-                description = "Pengingat waktu sholat - 10 menit sebelum adzan"
-                enableVibration(true)
-                vibrationPattern = longArrayOf(0, 500, 200, 500, 200, 500, 200, 500, 200, 500)
-                setShowBadge(false)
-                setSound(null, null)
-            }.also { nm.createNotificationChannel(it) }
-        }
-    }
-
-    private fun getDailyUsageForPackage(context: Context, targetPkg: String): Long {
-        return try {
-            val usm = context.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
-            val now = System.currentTimeMillis()
-
-            // Tentukan awal hari (tengah malam)
-            val calendar = Calendar.getInstance().apply {
-                set(Calendar.HOUR_OF_DAY, 0)
-                set(Calendar.MINUTE, 0)
-                set(Calendar.SECOND, 0)
-                set(Calendar.MILLISECOND, 0)
-            }
-            val startOfDay = calendar.timeInMillis
-
-            // 1. Ambil data agregat harian dari sistem (Sangat Stabil)
-            val stats = usm.queryUsageStats(UsageStatsManager.INTERVAL_DAILY, startOfDay, now)
-            val packageStats = stats.find { it.packageName == targetPkg }
-
-            // Ambil waktu penggunaan yang dicatat sistem hari ini
-            var totalTime = packageStats?.totalTimeInForeground ?: 0L
-
-            // 2. Koreksi presisi (Sistem UsageStats kadang telat update jika aplikasi masih terbuka)
-            // Kita cek jika aplikasi sedang terbuka SEKARANG, kita tambahkan selisihnya secara manual.
-            if (packageStats != null) {
-                val lastTimeUsed = packageStats.lastTimeUsed
-                // Jika terakhir digunakan adalah dalam 1 menit terakhir dan aplikasi di foreground
-                if (now - lastTimeUsed < 60_000 && getForegroundApp(context) == targetPkg) {
-                    // Berikan estimasi tambahan berdasarkan selisih waktu terakhir dicatat sistem
-                    // (Sistem biasanya update UsageStats setiap 1-5 detik atau saat app pindah)
-                }
-            }
-
-            totalTime
-        } catch (e: Exception) {
-            0L
-        }
+        NotificationChannel(CHANNEL_PRAYER_REMINDER, LocaleManager.L("sholat_card_title"), NotificationManager.IMPORTANCE_HIGH).apply {
+            description = LocaleManager.L("settings_prayer_notif_desc")
+            enableVibration(true)
+            vibrationPattern = longArrayOf(0, 500, 200, 500, 200, 500, 200, 500, 200, 500)
+            setShowBadge(false)
+            setSound(null, null)
+        }.also { nm.createNotificationChannel(it) }
     }
 
     private fun getForegroundApp(context: Context): String? {
@@ -898,35 +791,6 @@ class UngkerService : Service() {
         return try {
             pm.isInteractive
         } catch (e: Exception) { true }
-    }
-
-    private fun getRecentlyUsedBlockedApp(context: Context, timeWindowMs: Long): String? {
-        return try {
-            val usm = context.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
-            val now = System.currentTimeMillis()
-            val since = now - timeWindowMs
-
-            val events = usm.queryEvents(since, now)
-            val event = android.app.usage.UsageEvents.Event()
-            var lastBlockedApp: String? = null
-
-            while (events.hasNextEvent()) {
-                events.getNextEvent(event)
-                if (event.eventType == android.app.usage.UsageEvents.Event.ACTIVITY_RESUMED) {
-                    val pkg = event.packageName ?: continue
-                    if (pkg != context.packageName && cachedBlockedApps.contains(pkg)) {
-                        lastBlockedApp = pkg
-                    }
-                }
-            }
-            lastBlockedApp
-        } catch (e: Exception) { null }
-    }
-
-    private fun isDeviceUnlocked(): Boolean {
-        val km = getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
-        val pm = getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
-        return try { pm.isInteractive && !km.isKeyguardLocked } catch (e: Exception) { true }
     }
 
     override fun onDestroy() {

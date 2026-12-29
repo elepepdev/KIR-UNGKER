@@ -74,7 +74,8 @@ import java.util.Locale
 
 class SocialMediaLockActivity : ComponentActivity() {
 
-    private var targetPackage: String? = null
+    private var targetPackage by mutableStateOf<String?>(null)
+    private var isWarning by mutableStateOf(false)
     private val serviceScope = CoroutineScope(Dispatchers.Main + Job())
 
     override fun onRestart() {
@@ -87,12 +88,19 @@ class SocialMediaLockActivity : ComponentActivity() {
         UngkerService.isLockActivityVisible = false
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        targetPackage = intent.getStringExtra("target_package")
+        isWarning = intent.getBooleanExtra("is_warning", false)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         androidx.core.view.WindowCompat.setDecorFitsSystemWindows(window, false)
 
         targetPackage = intent.getStringExtra("target_package")
-        val isWarning = intent.getBooleanExtra("is_warning", false)
+        isWarning = intent.getBooleanExtra("is_warning", false)
 
         setupLockScreenFlags()
 
@@ -121,6 +129,7 @@ class SocialMediaLockActivity : ComponentActivity() {
         setContent {
             val sp = remember { getSharedPreferences("UNGKER_PREF", Context.MODE_PRIVATE) }
             val isDarkMode = remember { sp.getBoolean("dark_mode", false) }
+            SideEffect { setStatusBarIcons(isDarkMode) }
             val colorScheme = if (isDarkMode) {
                 darkColorScheme(
                     background   = Color(0xFF0F172A),
@@ -139,11 +148,13 @@ class SocialMediaLockActivity : ComponentActivity() {
                         modifier = Modifier.fillMaxSize().systemBarsPadding(),
                         color = if (isDarkMode) Color(0xFF0F172A) else Color(0xFFF8F9FA)
                     ) {
-                        SocialMediaLockScreen(
-                            targetPackage = targetPackage,
-                            isWarning = isWarning,
-                            onDismiss = { finish() }
-                        )
+                        key(targetPackage, isWarning) {
+                            SocialMediaLockScreen(
+                                targetPackage = targetPackage,
+                                isWarning = isWarning,
+                                onDismiss = { finish() }
+                            )
+                        }
                     }
                 }
             }
@@ -278,8 +289,8 @@ fun SocialMediaLockScreen(targetPackage: String?, isWarning: Boolean = false, on
                 onReadMushaf = {
                     // Open mushaf
                     val intent = Intent(context, MainActivity::class.java).apply {
-                        putExtra("open_mushaf", true)
-                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        putExtra("initial_tab", 2)
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
                     }
                     context.startActivity(intent)
                 },
@@ -385,12 +396,12 @@ fun WarningScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Text(text = "⚠️", fontSize = 80.sp)
+        Icon(Icons.Default.Warning, contentDescription = null, tint = Color.White, modifier = Modifier.size(80.dp))
         
         Spacer(modifier = Modifier.height(24.dp))
         
         Text(
-            text = "Pembatasan Belum Aktif!",
+            text = LocaleManager.L("social_warn_title"),
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.ExtraBold,
             color = Color.White,
@@ -400,7 +411,7 @@ fun WarningScreen(
         Spacer(modifier = Modifier.height(16.dp))
         
         Text(
-            text = "$appName terdeteksi belum masuk dalam daftar blokir Ungker. Kamu tidak bisa membypass sistem!",
+            text = LocaleManager.LF("social_warn_desc", appName),
             style = MaterialTheme.typography.bodyLarge,
             color = Color(0xFFFECACA),
             textAlign = TextAlign.Center
@@ -449,10 +460,7 @@ fun IntroductionScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Text(
-            text = "📱",
-            fontSize = 80.sp
-        )
+        Icon(Icons.Default.Smartphone, contentDescription = null, tint = greenAccent, modifier = Modifier.size(80.dp))
         
         Spacer(modifier = Modifier.height(24.dp))
         
@@ -492,7 +500,7 @@ fun IntroductionScreen(
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
-                    text = "Baca 5 Halaman Mushaf",
+                    text = LocaleManager.L("social_read_title"),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = greenAccent
@@ -577,15 +585,12 @@ fun ReadingChallengeScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Text(
-            text = "📖",
-            fontSize = 60.sp
-        )
+        Icon(Icons.AutoMirrored.Filled.MenuBook, contentDescription = null, tint = greenAccent, modifier = Modifier.size(60.dp))
         
         Spacer(modifier = Modifier.height(24.dp))
         
         Text(
-            text = "Baca 5 Halaman Mushaf",
+            text = LocaleManager.L("social_read_title"),
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
             color = textPrim,
@@ -595,7 +600,7 @@ fun ReadingChallengeScreen(
         Spacer(modifier = Modifier.height(16.dp))
         
         Text(
-            text = "Buka aplikasi Mushaf dan baca 5 halaman Al-Quran.",
+            text = LocaleManager.L("social_read_desc"),
             style = MaterialTheme.typography.bodyMedium,
             color = textSec,
             textAlign = TextAlign.Center
@@ -619,12 +624,12 @@ fun ReadingChallengeScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Progres Membaca",
+                        text = LocaleManager.L("home_read_progress"),
                         style = MaterialTheme.typography.titleSmall,
                         color = textSec
                     )
                     Text(
-                        text = "$currentPages / 5 halaman",
+                        text = LocaleManager.LF("social_read_count", currentPages),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                         color = greenAccent
@@ -656,7 +661,7 @@ fun ReadingChallengeScreen(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Selesai! Lanjut ke langkah berikutnya",
+                            text = LocaleManager.L("social_read_done"),
                             style = MaterialTheme.typography.bodyMedium,
                             color = greenAccent,
                             fontWeight = FontWeight.Bold
@@ -737,15 +742,12 @@ fun ParentPasswordUnlockScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Text(
-            text = "🔐",
-            fontSize = 60.sp
-        )
+        Icon(Icons.Default.Lock, contentDescription = null, tint = greenAccent, modifier = Modifier.size(60.dp))
         
         Spacer(modifier = Modifier.height(24.dp))
         
         Text(
-            text = "Password Orang Tua",
+            text = LocaleManager.L("password_dialog_title"),
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
             color = textPrim,
@@ -755,7 +757,7 @@ fun ParentPasswordUnlockScreen(
         Spacer(modifier = Modifier.height(16.dp))
         
         Text(
-            text = "Masukkan password untuk membuka kunci aplikasi.",
+            text = LocaleManager.L("social_password_desc"),
             style = MaterialTheme.typography.bodyMedium,
             color = textSec,
             textAlign = TextAlign.Center
@@ -772,7 +774,7 @@ fun ParentPasswordUnlockScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .focusRequester(focusRequester),
-            placeholder = { Text(LocaleManager.L("soc_lock_password_placeholder"), color = textSec.copy(alpha = 0.5f)) },
+            placeholder = { Text(LocaleManager.L("password_enter"), color = textSec.copy(alpha = 0.5f)) },
             singleLine = true,
             isError = isError,
             visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
@@ -801,7 +803,7 @@ fun ParentPasswordUnlockScreen(
 
         if (isError) {
             Text(
-                text = "Password salah!",
+                text = LocaleManager.L("password_wrong"),
                 color = Color.Red,
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.padding(top = 8.dp)
@@ -853,15 +855,12 @@ fun ChoiceScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Text(
-            text = "✅",
-            fontSize = 60.sp
-        )
+        Icon(Icons.Default.CheckCircle, contentDescription = null, tint = greenAccent, modifier = Modifier.size(60.dp))
         
         Spacer(modifier = Modifier.height(24.dp))
         
         Text(
-            text = "Alhamdulillah!",
+            text = LocaleManager.L("social_choice_title"),
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.Bold,
             color = greenAccent,
@@ -871,7 +870,7 @@ fun ChoiceScreen(
         Spacer(modifier = Modifier.height(8.dp))
         
         Text(
-            text = "Kamu telah membaca 5 halaman mushaf.",
+            text = LocaleManager.L("social_choice_desc"),
             style = MaterialTheme.typography.bodyLarge,
             color = textPrim,
             textAlign = TextAlign.Center
@@ -880,7 +879,7 @@ fun ChoiceScreen(
         Spacer(modifier = Modifier.height(32.dp))
         
         Text(
-            text = "Sekarang, bagaimana niatmu?",
+            text = LocaleManager.L("social_choice_question"),
             style = MaterialTheme.typography.titleMedium,
             color = textSec,
             textAlign = TextAlign.Center
@@ -917,13 +916,13 @@ fun ChoiceScreen(
                 Spacer(modifier = Modifier.width(16.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Lanjut Bermain",
+                        text = LocaleManager.L("social_choice_continue"),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = textPrim
                     )
                     Text(
-                        text = "+ 30 menit waktu tambahan",
+                        text = LocaleManager.L("social_choice_continue_desc"),
                         style = MaterialTheme.typography.bodySmall,
                         color = textSec
                     )
@@ -967,13 +966,13 @@ fun ChoiceScreen(
                 Spacer(modifier = Modifier.width(16.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Ikhlas karena Allah (RECOMMENDED)",
+                        text = LocaleManager.L("social_choice_ikhlas"),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = orangeAccent
                     )
                     Text(
-                        text = "Gunakan kembali media sosial esok hari.",
+                        text = LocaleManager.L("social_choice_ikhlas_desc"),
                         style = MaterialTheme.typography.bodySmall,
                         color = textSec
                     )
@@ -989,7 +988,7 @@ fun ChoiceScreen(
         Spacer(modifier = Modifier.height(32.dp))
         
         Text(
-            text = "Pilihlah dengan penuh kesadaran.",
+            text = LocaleManager.L("social_choice_footer"),
             style = MaterialTheme.typography.bodySmall,
             color = textSec,
             textAlign = TextAlign.Center
@@ -1023,10 +1022,7 @@ fun HardLockedScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Text(
-            text = "👋🏼",
-            fontSize = 80.sp
-        )
+        Icon(Icons.Default.Bedtime, contentDescription = null, tint = orangeAccent, modifier = Modifier.size(80.dp))
         
         Spacer(modifier = Modifier.height(24.dp))
         

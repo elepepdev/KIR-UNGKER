@@ -76,8 +76,8 @@ object ClaudeApiClient {
             LocaleManager.L("ai_umum_9")
         )
 
-        val konyolKeywords = listOf("gatau", "gabut", "iseng", "kepo", "random", "apa aja", "nggak tahu", "tdk tahu", "hehe", "hanya", "cuma")
-        val seriusKeywords = listOf("stres", "sedih", "bosen", "capek", "pusing", "masalah", "curhat", "galau", "lelah", "berat", "penat")
+        val konyolKeywords = listOf("gatau", "gabut", "iseng", "kepo", "random", "apa aja", "nggak tahu", "tdk tahu", "hehe", "hanya", "cuma", "idk", "dunno", "just because", "whatever", "for fun")
+        val seriusKeywords = listOf("stres", "sedih", "bosen", "capek", "pusing", "masalah", "curhat", "galau", "lelah", "berat", "penat", "stress", "sad", "tired", "exhausted", "problem", "lonely", "anxious")
 
         return when {
             konyolKeywords.any { lowerReason.contains(it) } -> konyol.random()

@@ -17,8 +17,11 @@ class PrayerNotificationReceiver : BroadcastReceiver() {
     }
     
     override fun onReceive(context: Context, intent: Intent) {
-        LocaleManager.init(context)
-        val prayerName = intent.getStringExtra(EXTRA_PRAYER_NAME) ?: LocaleManager.L("sholat_label")
+        // Alarm yang sudah terjadwal tetap menyala setelah fitur dimatikan
+        val prefs = context.getSharedPreferences("UNGKER_PREF", Context.MODE_PRIVATE)
+        if (!prefs.getBoolean("feature_prayer_notification_enabled", true)) return
+
+        val prayerName = LocaleManager.prayerLabel(intent.getStringExtra(EXTRA_PRAYER_NAME).orEmpty())
         val minutesBefore = intent.getIntExtra(EXTRA_MINUTES_BEFORE, 10)
         
         showPrayerReminderNotification(context, prayerName, minutesBefore)
@@ -36,7 +39,7 @@ class PrayerNotificationReceiver : BroadcastReceiver() {
         
         val launchIntent = Intent(context, MainActivity::class.java).apply {
             putExtra("initial_tab", 2)
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         }
         
         val pendingIntent = PendingIntent.getActivity(

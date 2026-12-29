@@ -1,4 +1,5 @@
 <resources>
-    <string name="app_name">UNGKER</string>
-    <string name="accessibility_service_description">Layanan ini digunakan HANYA untuk mendeteksi aplikasi apa yang sedang dibuka agar fitur pengunci Al-Qur\'an bisa muncul secara stabil. Ungker TIDAK membaca, mengumpulkan, atau mengirimkan data konten layar Anda ke mana pun.</string>
+    <string name="app_name" translatable="false">UNGKER</string>
+    <string name="accessibility_service_description">This service is used ONLY to detect which app is being opened, so the Qur\'an lock screen can appear reliably. Ungker does NOT read, collect, or send your screen content anywhere.</string>
+    <string name="special_use_fgs_subtype" translatable="false">Ungker menjalankan layanan latar depan berkelanjutan untuk memantau waktu penggunaan aplikasi, jadwal salat, dan batas waktu kunci agar fitur pembatas penggunaan aplikasi tetap aktif melindungi pengguna. Layanan berjalan terus menerus sesuai fungsi inti aplikasi (parental control / self-control digital).</string>
 </resources>

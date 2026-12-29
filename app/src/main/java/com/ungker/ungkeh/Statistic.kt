@@ -1,10 +1,10 @@
 package com.ungker.ungkeh
 
+import androidx.compose.material.icons.filled.AutoAwesome
 import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.os.Build
-import androidx.annotation.RequiresApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -179,7 +179,7 @@ fun getTopDistractingApps(context: Context): List<AppUsageStat> {
 fun Long.toHhMm(): String {
     val h = TimeUnit.MILLISECONDS.toHours(this)
     val m = TimeUnit.MILLISECONDS.toMinutes(this) % 60
-    return if (h > 0) "${h}j ${m}m" else "${m}m"
+    return if (h > 0) LocaleManager.LF("time_hours_minutes", h, m) else LocaleManager.LF("time_minutes", m)
 }
 
 /**
@@ -200,6 +200,7 @@ fun getReadingStreak(context: Context): Int {
         .mapNotNull { session ->
             val parts = session.split("_")
             when {
+                parts.size == 3 && parts[0].length == 10 -> parts[0] // LockActivity: yyyy-MM-dd_HH_voice
                 parts.size >= 3 && parts[0].length == 8 -> {
                     // Format baru: yyyyMMdd_HH_type
                     try { fmtOld.format(fmtNew.parse(parts[0])!!) } catch (_: Exception) { null }
@@ -236,13 +237,10 @@ fun getReadingStreak(context: Context): Int {
 
 /**
  * Hitung streak detox medsos berturut-turut (hari).
- * Satu hari "lulus" jika penggunaan medsos < [limitMs] milidetik.
- * Menggunakan data 7 hari dari getWeeklyDistractionMs dan
- * no_brainwash_streak dari SharedPrefs sebagai cache.
+ * Nilainya dihitung oleh checkAndUpdateBadges() dan disimpan di SharedPrefs.
  */
-fun getDetoxStreak(context: Context, limitMs: Long = 90L * 60 * 1000L): Int {
+fun getDetoxStreak(context: Context): Int {
     val sp = context.getSharedPreferences("UNGKER_PREF", Context.MODE_PRIVATE)
-    // Pakai nilai yang sudah dihitung Profile.kt jika tersedia (hemat CPU)
     return sp.getInt("no_brainwash_streak", 0)
 }
 
@@ -331,7 +329,6 @@ fun StreakCard(
 // LAYAR STATISTIK
 // ══════════════════════════════════════════════════════════════════════════════
 
-@RequiresApi(Build.VERSION_CODES.O)
 @Composable
 fun StatistikScreen() {
     val context = LocalContext.current
@@ -369,13 +366,7 @@ fun StatistikScreen() {
     // ── BATAS HARIAN: Sesuai pilihan user = normal, 5/3x pilihan user = cukup, >5/3x pilihan user = kelewat batas ─
     val normalLimitMs  = userSocialMediaLimitMs
     val warnLimitMs    = userSocialMediaLimitMs * 5 / 3 // Proporsional dari normalLimitMs
-    val limitText      = if (userSocialMediaLimitMinutes >= 60) {
-        val hours = userSocialMediaLimitMinutes / 60
-        val minutes = userSocialMediaLimitMinutes % 60
-        "${hours}J ${String.format(Locale.getDefault(), "%02d", minutes)}M"
-    } else {
-        "${userSocialMediaLimitMinutes}M"
-    }
+    val limitText      = userSocialMediaLimitMs.toHhMm()
     val statusLabel    = when {
         todayMs < normalLimitMs -> LocaleManager.L("stat_status_normal")
         todayMs < warnLimitMs   -> LocaleManager.L("stat_status_warning")
@@ -610,10 +601,7 @@ fun StatistikScreen() {
                             contentAlignment = Alignment.Center
                         ) { Icon(Icons.Default.Timer, null, tint = if (LocalIsDarkMode.current) Color(0xFF60A5FA) else Color(0xFF1976D2), modifier = Modifier.size(20.dp)) }
                         Spacer(Modifier.height(12.dp))
-                        val fH = TimeUnit.MILLISECONDS.toHours(focusMs)
-                        val fM = TimeUnit.MILLISECONDS.toMinutes(focusMs) % 60
-                        val focusLabel = if (fH > 0) "${fH}j ${fM}m" else "${fM}m"
-                        Text(focusLabel, style = MaterialTheme.typography.headlineMedium,
+                        Text(focusMs.toHhMm(), style = MaterialTheme.typography.headlineMedium,
                             fontWeight = FontWeight.ExtraBold, color = textPrimC())
                         Text(LocaleManager.L("stat_focus_time"), style = MaterialTheme.typography.bodySmall,
                             color = textSecC())
@@ -753,7 +741,7 @@ fun StatistikScreen() {
             ) {
                 Column {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("✦", fontSize = 14.sp, color = Color.White.copy(alpha = 0.8f))
+                        Icon(Icons.Default.AutoAwesome, null, tint = Color.White.copy(alpha = 0.8f), modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(8.dp))
                         Text(LocaleManager.L("stat_reflection_title"), style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Bold, color = Color.White.copy(alpha = 0.85f))

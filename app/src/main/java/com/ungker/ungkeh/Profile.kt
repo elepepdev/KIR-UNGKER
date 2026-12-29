@@ -1,5 +1,7 @@
 package com.ungker.ungkeh
 
+import androidx.activity.compose.BackHandler
+import kotlin.math.roundToInt
 import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.content.pm.ApplicationInfo
@@ -57,7 +59,7 @@ fun checkAndUpdateBadges(context: Context) {
     val todayStr = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
     val lastDate = sp.getString("no_brainwash_last_date", "") ?: ""
     val todayMs  = getDistractionTodayMs(context)
-    val userSocialMediaLimitMinutes = sp.getLong("social_media_limit_minutes", 90L) // Default 90 mins (1h 30m)
+    val userSocialMediaLimitMinutes = sp.getLong("social_media_limit_minutes", 60L)
     val userDetoxLimitMs = userSocialMediaLimitMinutes * 60 * 1000L
 
     sp.edit {
@@ -131,20 +133,20 @@ fun checkAndUpdateBadges(context: Context) {
 
 data class BadgeInfo(
     val key       : String,
-    val emoji     : String,
+    val icon      : ImageVector,
     val name      : String,
     val desc      : String,
     val color     : Color
 )
 
 val ALL_BADGES = listOf(
-    BadgeInfo("badge_rising_sun",    "🌅", "Rising Sun",
+    BadgeInfo("badge_rising_sun",    Icons.Default.WbTwilight, "Rising Sun",
         "badge_rising_sun_desc",
         Color(0xFFFF8F00)),
-    BadgeInfo("badge_too_late",      "🌙", "Too Late! Go To Sleep.",
+    BadgeInfo("badge_too_late",      Icons.Default.Bedtime, "Too Late! Go To Sleep.",
         "badge_too_late_desc",
         Color(0xFF5C6BC0)),
-    BadgeInfo("badge_no_brainwash",  "🛡️", "I'm Not Getting Brainwashed!",
+    BadgeInfo("badge_no_brainwash",  Icons.Default.Shield, "I'm Not Getting Brainwashed!",
         "badge_no_brainwash_desc",
         Color(0xFF2E7D32)),
 )
@@ -168,7 +170,7 @@ fun ProfilScreen() {
             sp.edit {putString("user_uid", g)}; g
         }
     }
-    var userName    by remember { mutableStateOf(sp.getString("user_name", null) ?: "Fulan#$uid") }
+    var userName    by remember { mutableStateOf(sp.getString("user_name", null) ?: LocaleManager.LF("onboarding_default_username", uid)) }
     var editingName by remember { mutableStateOf(false) }
     var nameInput   by remember { mutableStateOf(userName) }
 
@@ -217,63 +219,50 @@ fun ProfilScreen() {
     // ── User role untuk password protection ─────────────────────────
     val userRole by remember { mutableStateOf(sp.getString("user_role", "personal")) }
     val savedPassword by remember { mutableStateOf(sp.getString("parent_password", "")) }
-    var showPasswordDialog by remember { mutableStateOf(false) }
-    var pendingToggleDeepFriction by remember { mutableStateOf<Boolean?>(null) }
     var passwordError by remember { mutableStateOf(false) }
     
     // Promise dialog state
     var promiseDialogFeature by remember { mutableStateOf<String?>(null) }
     var promiseInput by remember { mutableStateOf("") }
     
-    // Password dialog for parental control
-    if (showPasswordDialog) {
+    val disablePendingFeature = {
+        when (promiseDialogFeature) {
+            "deepFriction" -> {
+                deepFrictionEnabled = false
+                sp.edit { putBoolean("feature_deep_friction_enabled", false) }
+            }
+            "sholatLock" -> {
+                sholatLockEnabled = false
+                sp.edit { putBoolean("feature_sholat_lock_enabled", false) }
+            }
+            "prayerNotif" -> {
+                prayerNotifEnabled = false
+                sp.edit { putBoolean("feature_prayer_notification_enabled", false) }
+            }
+        }
+        promiseDialogFeature = null; promiseInput = ""; passwordError = false
+    }
+
+    // Mematikan fitur: mode orang tua wajib password, mode pribadi cukup janji
+    if (promiseDialogFeature != null && userRole == "parent") {
         PasswordDialog(
-            onDismiss = { showPasswordDialog = false; pendingToggleDeepFriction = null },
-            onConfirm = { inputPassword ->
-                if (inputPassword == savedPassword) {
-                    passwordError = false
-                    pendingToggleDeepFriction?.let { newValue ->
-                        deepFrictionEnabled = newValue
-                        sp.edit { putBoolean("feature_deep_friction_enabled", newValue) }
-                    }
-                    showPasswordDialog = false
-                    pendingToggleDeepFriction = null
-                } else {
-                    passwordError = true
-                }
-            },
+            onDismiss = { promiseDialogFeature = null; passwordError = false },
+            onConfirm = { if (it == savedPassword) disablePendingFeature() else passwordError = true },
             isError = passwordError
         )
-    }
-    
-    // Promise dialog for disabling features
-    if (promiseDialogFeature != null) {
+    } else if (promiseDialogFeature != null) {
         PromiseConfirmDialog(
             promiseInput = promiseInput,
             onValueChange = { promiseInput = it },
             correctPromise = LocaleManager.L("profile_promise_confirm"),
             onDismiss = { promiseDialogFeature = null; promiseInput = "" },
-            onConfirm = {
-                when (promiseDialogFeature) {
-                    "deepFriction" -> {
-                        deepFrictionEnabled = false
-                        sp.edit { putBoolean("feature_deep_friction_enabled", false) }
-                    }
-                    "sholatLock" -> {
-                        sholatLockEnabled = false
-                        sp.edit { putBoolean("feature_sholat_lock_enabled", false) }
-                    }
-                    "prayerNotif" -> {
-                        prayerNotifEnabled = false
-                        sp.edit { putBoolean("feature_prayer_notification_enabled", false) }
-                    }
-                }
-                promiseDialogFeature = null; promiseInput = ""
-            }
+            onConfirm = disablePendingFeature
         )
     }
 
-if (showSettings) {
+    BackHandler(enabled = showSettings) { showSettings = false }
+
+    if (showSettings) {
         val configuration = LocalConfiguration.current
         val screenHeightDp = configuration.screenHeightDp
         val isSmallScreen = screenHeightDp < 400
@@ -311,8 +300,8 @@ if (showSettings) {
             item {
                 Spacer(Modifier.height(itemSpacing))
                 SettingsToggleItem(
-                    title = LocaleManager.L("deep_friction_title"),
-                    desc = LocaleManager.L("deep_friction_desc"),
+                    title = LocaleManager.L("settings_deep_friction_title"),
+                    desc = LocaleManager.L("settings_deep_friction_desc"),
                     checked = deepFrictionEnabled,
                     onCheckedChange = { 
                         if (!it && deepFrictionEnabled) {
@@ -328,8 +317,8 @@ if (showSettings) {
             item {
                 Spacer(Modifier.height(itemSpacing))
                 SettingsToggleItem(
-                    title = LocaleManager.L("sholat_lock_title"),
-                    desc = LocaleManager.L("sholat_lock_desc"),
+                    title = LocaleManager.L("settings_sholat_lock_title"),
+                    desc = LocaleManager.L("settings_sholat_lock_desc"),
                     checked = sholatLockEnabled,
                     onCheckedChange = {
                         if (!it && sholatLockEnabled) {
@@ -345,8 +334,8 @@ if (showSettings) {
             item {
                 Spacer(Modifier.height(itemSpacing))
                 SettingsToggleItem(
-                    title = LocaleManager.L("prayer_notif_title"),
-                    desc = LocaleManager.L("prayer_notif_desc"),
+                    title = LocaleManager.L("settings_prayer_notif_title"),
+                    desc = LocaleManager.L("settings_prayer_notif_desc"),
                     checked = prayerNotifEnabled,
                     onCheckedChange = {
                         if (!it && prayerNotifEnabled) {
@@ -381,12 +370,12 @@ if (showSettings) {
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(LocaleManager.L("input_5"), style = MaterialTheme.typography.labelSmall, color = textSecC())
+                                Text("5", style = MaterialTheme.typography.labelSmall, color = textSecC())
                                 Slider(
                                     value = prayerNotifMinutes.toFloat(),
                                     onValueChange = { 
-                                        prayerNotifMinutes = it.toInt()
-                                        sp.edit { putInt("prayer_notification_minutes_before", it.toInt()) }
+                                        prayerNotifMinutes = it.roundToInt()
+                                        sp.edit { putInt("prayer_notification_minutes_before", it.roundToInt()) }
                                     },
                                     valueRange = 5f..20f,
                                     steps = 2,
@@ -396,7 +385,7 @@ if (showSettings) {
                                         activeTrackColor = greenAccent()
                                     )
                                 )
-                                Text(LocaleManager.L("input_20"), style = MaterialTheme.typography.labelSmall, color = textSecC())
+                                Text("20", style = MaterialTheme.typography.labelSmall, color = textSecC())
                             }
                             
                             Spacer(Modifier.height(8.dp))
@@ -522,7 +511,7 @@ if (showSettings) {
                                 modifier = Modifier.size(28.dp)
                             ) {
                                 Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                                    Text(LocaleManager.L("edit_icon"), fontSize = 14.sp)
+                                    Icon(Icons.Default.Edit, LocaleManager.L("profile_edit_name"), tint = textMutC(), modifier = Modifier.size(16.dp))
                                 }
                             }
                         }
@@ -646,7 +635,7 @@ if (showSettings) {
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(LocaleManager.L("badge_header"), fontSize = 20.sp)
+                Icon(Icons.Default.EmojiEvents, null, tint = Color(0xFFFF8F00), modifier = Modifier.size(22.dp))
                 Spacer(Modifier.width(8.dp))
                 Text(
                     LocaleManager.L("badge_cabinet"),
@@ -660,7 +649,7 @@ if (showSettings) {
                     shape = RoundedCornerShape(20.dp)
                 ) {
                     Text(
-                        "$unlockedCount/${ALL_BADGES.size} terbuka",
+                        LocaleManager.LF("profile_badge_unlocked_count", unlockedCount, ALL_BADGES.size),
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                         style    = MaterialTheme.typography.labelSmall,
                         color    = textSecC()
@@ -736,10 +725,7 @@ private fun BadgeCard(badge: BadgeInfo, unlocked: Boolean, dark: Boolean, index:
                         ),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        if (unlocked) badge.emoji else "🔒",
-                        fontSize = 28.sp
-                    )
+                    Icon(if (unlocked) badge.icon else Icons.Default.Lock, null, tint = if (unlocked) badge.color else textMutC(), modifier = Modifier.size(28.dp))
                 }
                 Spacer(Modifier.width(16.dp))
                 Column(modifier = Modifier.weight(1f)) {
@@ -757,13 +743,7 @@ private fun BadgeCard(badge: BadgeInfo, unlocked: Boolean, dark: Boolean, index:
                                 color = badge.color,
                                 shape = RoundedCornerShape(6.dp)
                             ) {
-                                Text(
-                                    "✓",
-                                    modifier   = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                                    style      = MaterialTheme.typography.labelSmall,
-                                    color      = Color.White,
-                                    fontWeight = FontWeight.ExtraBold
-                                )
+                                Icon(Icons.Default.Check, null, tint = Color.White, modifier = Modifier.padding(2.dp).size(14.dp))
                             }
                         }
                     }
@@ -785,20 +765,12 @@ fun SettingsToggleItem(
     title: String,
     desc: String,
     checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-    requirePassword: Boolean = false,
-    onToggleClick: () -> Unit = {}
+    onCheckedChange: (Boolean) -> Unit
 ) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { 
-                if (requirePassword) {
-                    onToggleClick()
-                } else {
-                    onCheckedChange(!checked)
-                }
-            },
+            .clickable { onCheckedChange(!checked) },
         colors = CardDefaults.cardColors(containerColor = cardBg()),
         shape = RoundedCornerShape(16.dp),
         border = BorderStroke(1.dp, borderC())
@@ -813,13 +785,7 @@ fun SettingsToggleItem(
             }
             Switch(
                 checked = checked,
-                onCheckedChange = { 
-                    if (requirePassword) {
-                        onToggleClick()
-                    } else {
-                        onCheckedChange(!checked)
-                    }
-                },
+                onCheckedChange = onCheckedChange,
                 colors = SwitchDefaults.colors(
                     checkedThumbColor = Color.White,
                     checkedTrackColor = Color(0xFF2E7D32)
@@ -866,10 +832,10 @@ fun PasswordDialog(
     
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(LocaleManager.L("parent_password_title"), fontWeight = FontWeight.Bold) },
+        title = { Text(LocaleManager.L("password_dialog_title"), fontWeight = FontWeight.Bold) },
         text = {
             Column {
-                Text(LocaleManager.L("parent_password_desc"), color = textSecC())
+                Text(LocaleManager.L("password_dialog_desc"), color = textSecC())
                 Spacer(Modifier.height(16.dp))
                 OutlinedTextField(
                     value = passwordInput,
@@ -952,7 +918,7 @@ fun PromiseConfirmDialog(
                 shape = RoundedCornerShape(14.dp)
             ) { 
                 Text(
-                    "KONFIRMASI", 
+                    LocaleManager.L("promise_confirm"), 
                     color = if (isEnabled) cardBg() else textMutC(), 
                     fontWeight = FontWeight.Bold
                 ) 

@@ -1,5 +1,8 @@
 package com.ungker.ungkeh
 
+import androidx.activity.compose.BackHandler
+import android.app.Activity
+import androidx.core.content.ContextCompat
 import android.app.AppOpsManager
 import android.app.usage.UsageStatsManager
 import android.content.Context
@@ -9,7 +12,6 @@ import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.annotation.RequiresApi
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
@@ -36,16 +38,17 @@ import kotlinx.coroutines.withContext
 
 import androidx.core.view.WindowCompat
 
+/** Ikon status bar harus gelap di latar terang; bawaan tema selalu putih. */
+fun Activity.setStatusBarIcons(isDarkMode: Boolean) {
+    WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = !isDarkMode
+}
+
 class MainActivity : ComponentActivity() {
     private var initialTabFromIntent = 0
     private var highlightPackageFromIntent: String? = null
 
-    @RequiresApi(Build.VERSION_CODES.O)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        
-        // Initialize LocaleManager
-        LocaleManager.init(this)
         
         WindowCompat.setDecorFitsSystemWindows(window, false)
 
@@ -67,24 +70,10 @@ class MainActivity : ComponentActivity() {
         CreditUtils.checkDailyReset(this)
 
         val serviceIntent = Intent(this, UngkerService::class.java)
-        startForegroundService(serviceIntent)
+        ContextCompat.startForegroundService(this, serviceIntent)
 
-        if (sp0.getBoolean("sholat_gps_mode", false)) {
-            lifecycleScope.launch(Dispatchers.IO) {
-                getGpsLocation(
-                    context = this@MainActivity,
-                    onSuccess = { lat, lng, tz, label ->
-                        sp0.edit {
-                            putFloat("sholat_lat", lat.toFloat())
-                            putFloat("sholat_lng", lng.toFloat())
-                            putInt("sholat_tz", tz)
-                            putString("sholat_city_name", label)
-                        }
-                    },
-                    onFail = {} // Silent fail, jadwal lama tetap dipakai
-                )
-            }
-        }
+        updateGpsLocation()
+
         // Izin dasar tetap diperlukan di sini
         if (!android.provider.Settings.canDrawOverlays(this)) {
             startActivity(Intent(
@@ -117,6 +106,7 @@ class MainActivity : ComponentActivity() {
             } else {
                 val sharedPref = remember { getSharedPreferences("UNGKER_PREF", Context.MODE_PRIVATE) }
                 var isDarkMode by remember { mutableStateOf(sharedPref.getBoolean("dark_mode", false)) }
+                SideEffect { setStatusBarIcons(isDarkMode) }
 
                 CompositionLocalProvider(LocalIsDarkMode provides isDarkMode) {
                     MaterialTheme(
@@ -157,6 +147,31 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        updateGpsLocation()
+    }
+
+    private fun updateGpsLocation() {
+        val sp0 = getSharedPreferences("UNGKER_PREF", Context.MODE_PRIVATE)
+        if (sp0.getBoolean("sholat_gps_mode", false)) {
+            lifecycleScope.launch(Dispatchers.IO) {
+                getGpsLocation(
+                    context = this@MainActivity,
+                    onSuccess = { lat, lng, tz, label ->
+                        sp0.edit {
+                            putFloat("sholat_lat", lat.toFloat())
+                            putFloat("sholat_lng", lng.toFloat())
+                            putInt("sholat_tz", tz)
+                            putString("sholat_city_name", label)
+                        }
+                    },
+                    onFail = {} // Silent fail, jadwal lama tetap dipakai
+                )
+            }
+        }
+    }
+
     private fun hasUsageStatsPermission(): Boolean {
         val appOps = getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
         @Suppress("DEPRECATION")
@@ -165,7 +180,6 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-@RequiresApi(Build.VERSION_CODES.O)
 @Composable
 fun LayarUtama(
     isDarkMode: Boolean = false,
@@ -193,7 +207,7 @@ fun LayarUtama(
     // Track highlight package across tab changes
     var pendingHighlight by remember { mutableStateOf(highlightPackage) }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(selectedTab) {
         val sp = context.getSharedPreferences("UNGKER_PREF", Context.MODE_PRIVATE)
         blockedCount = sp.getStringSet("blocked_apps", emptySet())?.size ?: 0
     }
@@ -204,6 +218,8 @@ fun LayarUtama(
             pendingHighlight = highlightPackage
         }
     }
+
+    BackHandler(enabled = selectedTab != 0) { selectedTab = 0 }
 
     Scaffold(
         containerColor = bg,

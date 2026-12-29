@@ -107,7 +107,7 @@ fun SplashScreenComposable(onSplashFinished: () -> Unit) {
             contentAlignment = Alignment.BottomCenter
         ) {
             Text(
-                text = "v1.2.0",
+                text = "v${BuildConfig.VERSION_NAME}",
                 fontSize = 12.sp,
                 color = Color(0xFFFEF3C7).copy(alpha = 0.4f)
             )

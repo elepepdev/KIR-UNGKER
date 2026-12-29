@@ -1,5 +1,6 @@
 package com.ungker.ungkeh
 
+import android.os.Looper
 import android.content.Context
 import android.location.Location
 import android.location.LocationListener
@@ -154,13 +155,6 @@ fun hitungWaktuSholat(
         return total * 3600.0
     }
 
-    // Jam sekarang dalam desimal lokal (Waspada: ini pakai timezone sistem!)
-    val cal = java.util.Calendar.getInstance()
-    val hourNow = cal.get(java.util.Calendar.HOUR_OF_DAY)
-    val minNow = cal.get(java.util.Calendar.MINUTE)
-    val secNow = cal.get(java.util.Calendar.SECOND)
-    val nowDecimal = hourNow.toDouble() + minNow / 60.0 + secNow / 3600.0
-
     return PrayerTimes(
         subuh   = tSubuh.toHHMM(),
         syuruq  = tSyuruq.toHHMM(false),
@@ -175,7 +169,7 @@ fun hitungWaktuSholat(
         isyaSec = tIsya.toSec(),
         syuruqDecimal  = tSyuruq + ihtiyat / 60.0,
         maghribDecimal = tMaghrib + ihtiyat / 60.0,
-        nowDecimal     = nowDecimal,
+        nowDecimal     = getNowSecInTz(tz) / 3600.0,
     )
 }
 
@@ -205,23 +199,6 @@ fun getNowSecInTz(tz: Int): Double {
 
 private fun Double.toRadians(): Double = this * PI / 180.0
 
-/** Tentukan sholat berikutnya berdasarkan waktu sekarang */
-fun getNextPrayer(pt: PrayerTimes): Pair<String, String> {
-    fun toDouble(hhmm: String): Double {
-        val parts = hhmm.split(":"); return parts[0].toDouble() + parts[1].toDouble() / 60.0
-    }
-    val now = pt.nowDecimal
-    val prayers = listOf(
-        "Subuh" to toDouble(pt.subuh), "Dzuhur" to toDouble(pt.dzuhur),
-        "Ashar" to toDouble(pt.ashar), "Maghrib" to toDouble(pt.maghrib),
-        "Isya" to toDouble(pt.isya),
-    )
-    val next = prayers.firstOrNull { it.second > now } ?: prayers.first()
-    val diffMin = ((next.second - now + 24) % 24 * 60).toInt()
-    val label = if (diffMin < 60) "Menuju ${next.first} ($diffMin menit lagi)" else "Menuju ${next.first}"
-    return next.first to label
-}
-
 /** Ambil lokasi GPS dari LocationManager */
 fun getGpsLocation(
     context: Context,
@@ -234,27 +211,29 @@ fun getGpsLocation(
         val hasCoarse = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
         if (!hasFine && !hasCoarse) { onFail(); return }
 
-        // Tentukan timezone dari longitude secara otomatis (untuk Indonesia)
-        fun tzFromLng(lng: Double): Int = when {
-            lng < 115.0 -> 7   // WIB
-            lng < 135.0 -> 8   // WITA
-            else        -> 9   // WIT
-        }
+        // Zona waktu mengikuti HP: batas WIB/WITA/WIT tidak lurus menurut longitude
+        // shortcut: offset jam bulat saja, ubah sholat_tz ke menit untuk zona seperti India (+5:30)
+        val tz = java.util.TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 3_600_000
 
         // Coba last known location dulu (sangat cepat, tidak perlu tunggu)
         val providers = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER, LocationManager.PASSIVE_PROVIDER)
         var bestLocation: Location? = null
+        val now = System.currentTimeMillis()
+        val maxAgeMs = 30 * 60 * 1000L // 30 menit
+
         for (p in providers) {
             if (lm.isProviderEnabled(p)) {
                 @Suppress("MissingPermission")
                 val loc = lm.getLastKnownLocation(p)
-                if (loc != null && (bestLocation == null || loc.accuracy < bestLocation.accuracy)) {
-                    bestLocation = loc
+                if (loc != null) {
+                    val age = now - loc.time
+                    if (age < maxAgeMs && (bestLocation == null || loc.accuracy < bestLocation.accuracy)) {
+                        bestLocation = loc
+                    }
                 }
             }
         }
         if (bestLocation != null) {
-            val tz = tzFromLng(bestLocation.longitude)
             val label = findNearestCity(bestLocation.latitude, bestLocation.longitude)
             onSuccess(bestLocation.latitude, bestLocation.longitude, tz, label)
             return
@@ -271,7 +250,6 @@ fun getGpsLocation(
         val listener = object : LocationListener {
             override fun onLocationChanged(loc: Location) {
                 lm.removeUpdates(this)   // hapus langsung setelah dapat 1 lokasi
-                val tz    = tzFromLng(loc.longitude)
                 val label = findNearestCity(loc.latitude, loc.longitude)
                 onSuccess(loc.latitude, loc.longitude, tz, label)
             }
@@ -281,7 +259,7 @@ fun getGpsLocation(
             override fun onProviderDisabled(p: String) { onFail() }
         }
         @Suppress("MissingPermission")
-        lm.requestLocationUpdates(provider, 0L, 0f, listener)
+        lm.requestLocationUpdates(provider, 0L, 0f, listener, Looper.getMainLooper()) // pemanggil bisa dari thread background
     } catch (_: SecurityException) { onFail() }
     catch (_: Exception)           { onFail() }
 }
