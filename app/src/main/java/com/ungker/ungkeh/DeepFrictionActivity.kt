@@ -82,19 +82,8 @@ class DeepFrictionActivity : ComponentActivity() {
             val sp = remember { getSharedPreferences("UNGKER_PREF", Context.MODE_PRIVATE) }
             val isDarkMode = remember { sp.getBoolean("dark_mode", false) }
             SideEffect { setStatusBarIcons(isDarkMode) }
-            val colorScheme = if (isDarkMode) {
-                darkColorScheme(
-                    background = Color(0xFF0F172A),
-                    surface = Color(0xFF1E293B),
-                    primary = Color(0xFF4ADE80)
-                )
-            } else {
-                lightColorScheme(
-                    primary = Color(0xFF2E7D32)
-                )
-            }
             
-            MaterialTheme(colorScheme = colorScheme) {
+            UngkerTheme(isDarkMode) {
                 val currentPackage = targetPackageState.value
                 if (currentPackage != null) {
                     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {

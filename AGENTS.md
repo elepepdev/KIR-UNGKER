@@ -59,9 +59,6 @@
 | File | Fungsi |
 |------|--------|
 | `ui/MainViewModel.kt` | ViewModel for MainActivity |
-| `ui/theme/Theme.kt` | Dark/Light theme colors |
-| `ui/theme/Color.kt` | Color definitions |
-| `ui/theme/Type.kt` | Typography styles |
 
 ### Feature Screens
 | File | Fungsi |
@@ -78,13 +75,18 @@
 |------|--------|
 | `Prayerutils.kt` | Prayer time calculation |
 | `LocaleManager.kt` | i18n (English/Indonesian) |
-| `Theme.kt` | Theme constants |
+| `Theme.kt` | `UngkerTheme`: colors, fonts, shapes for all activities |
+| `Langit.kt` | Prayer-period colors, `hitungLangit()`, `BidangLangit` sky panel |
 | `PrayerNotificationReceiver.kt` | Prayer time notification receiver |
 | `SplashScreen.kt` | Splash screen composable |
 | `ClaudeApiClient.kt` | Claude API client (unused?) |
 
 ### Models
 - `data/Verse.kt`, `ChapterMeta.kt` - Quran data classes
+
+## UI Redesign
+
+Direction, rules and status: `plan/README.md`.
 
 ## Testing
 

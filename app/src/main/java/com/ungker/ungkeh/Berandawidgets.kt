@@ -363,7 +363,7 @@ fun TimerCard(remainingTimeMillis: Long, progress: Float, onTambahWaktu: () -> U
                         style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Black, color = textPrimC()
                     )
                 }
-                Button(onClick = onTambahWaktu, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2E7D32)), shape = RoundedCornerShape(12.dp)) {
+                Button(onClick = onTambahWaktu, colors = ButtonDefaults.buttonColors(containerColor = greenAccent()), shape = RoundedCornerShape(12.dp)) {
                     Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(4.dp))
                     Text(LocaleManager.L("home_add_time"), fontWeight = FontWeight.Bold)
@@ -373,7 +373,7 @@ fun TimerCard(remainingTimeMillis: Long, progress: Float, onTambahWaktu: () -> U
             LinearProgressIndicator(
                 progress = { progress },
                 modifier = Modifier.fillMaxWidth().height(12.dp).clip(RoundedCornerShape(6.dp)),
-                color = if (progress < 0.2f) Color(0xFFE53935) else Color(0xFF2E7D32),
+                color = if (progress < 0.2f) Color(0xFFE53935) else greenAccent(),
                 trackColor = trackBg()
             )
             Spacer(modifier = Modifier.height(8.dp))
@@ -564,7 +564,7 @@ fun CompatibilityCard() {
                         isOemManualDone = true
                     },
                     modifier = Modifier.fillMaxWidth().height(40.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2E7D32)),
+                    colors = ButtonDefaults.buttonColors(containerColor = greenAccent()),
                     shape = RoundedCornerShape(10.dp)
                 ) {
                     Text(LocaleManager.L("home_already_enabled"), fontSize = 13.sp, fontWeight = FontWeight.Bold)
@@ -587,14 +587,14 @@ fun CompatibilityItem(label: String, isDone: Boolean, onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
-            .background(if (isDone) Color(0xFF2E7D32).copy(alpha = 0.1f) else Color.White.copy(alpha = 0.05f))
+            .background(if (isDone) greenAccent().copy(alpha = 0.1f) else Color.White.copy(alpha = 0.05f))
             .clickable(enabled = !isDone) { onClick() }
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(if (isDone) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked, null, tint = if (isDone) Color(0xFF2E7D32) else textMutC(), modifier = Modifier.size(18.dp))
+        Icon(if (isDone) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked, null, tint = if (isDone) greenAccent() else textMutC(), modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(12.dp))
-        Text(label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = if (isDone) Color(0xFF2E7D32) else textPrimC())
+        Text(label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = if (isDone) greenAccent() else textPrimC())
         if (!isDone) {
             Icon(Icons.Default.ChevronRight, contentDescription = null, tint = textMutC(), modifier = Modifier.size(16.dp))
         }
@@ -614,7 +614,7 @@ fun AyatReadCard(totalVerses: Int, dailyVerses: Int, readingStreak: Int) {
                     modifier = Modifier.size(52.dp).background(greenBgC(), RoundedCornerShape(14.dp)),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(Icons.AutoMirrored.Filled.MenuBook, contentDescription = null, tint = Color(0xFF2E7D32), modifier = Modifier.size(28.dp))
+                    Icon(Icons.AutoMirrored.Filled.MenuBook, contentDescription = null, tint = greenAccent(), modifier = Modifier.size(28.dp))
                 }
                 Spacer(modifier = Modifier.width(16.dp))
                 Column(modifier = Modifier.weight(1f)) {
@@ -623,7 +623,7 @@ fun AyatReadCard(totalVerses: Int, dailyVerses: Int, readingStreak: Int) {
                 }
                 Column(horizontalAlignment = Alignment.End) {
                     Text(LocaleManager.L("home_total"), style = MaterialTheme.typography.labelSmall, color = textSecC())
-                    Text("$totalVerses", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Color(0xFF2E7D32))
+                    Text("$totalVerses", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = greenAccent())
                 }
             }
             if (readingStreak > 0) {
@@ -771,15 +771,15 @@ fun JadwalSholatCard() {
                     Text(LocaleManager.L("sholat_card_title"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = textPrimC())
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(if (isLoadingGps) LocaleManager.L("home_searching_location") else locationLabel, style = MaterialTheme.typography.bodySmall, color = textSecC())
-                        if (isGpsMode) { Spacer(Modifier.width(4.dp)); Icon(Icons.Default.LocationOn, contentDescription = null, modifier = Modifier.size(12.dp), tint = Color(0xFF2E7D32)) }
+                        if (isGpsMode) { Spacer(Modifier.width(4.dp)); Icon(Icons.Default.LocationOn, contentDescription = null, modifier = Modifier.size(12.dp), tint = greenAccent()) }
                     }
                 }
                 IconButton(
                     onClick = { locationPermLauncher.launch(arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION)) },
                     modifier = Modifier.size(32.dp).background(greenBgC(), CircleShape)
                 ) {
-                    if (isLoadingGps) CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = Color(0xFF2E7D32))
-                    else Icon(Icons.Default.Language, contentDescription = LocaleManager.L("home_icon_location"), tint = Color(0xFF2E7D32), modifier = Modifier.size(18.dp))
+                    if (isLoadingGps) CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = greenAccent())
+                    else Icon(Icons.Default.Language, contentDescription = LocaleManager.L("home_icon_location"), tint = greenAccent(), modifier = Modifier.size(18.dp))
                 }
             }
             Spacer(modifier = Modifier.height(16.dp))
@@ -788,7 +788,7 @@ fun JadwalSholatCard() {
                     SholatItem(LocaleManager.L("prayer_subuh"), pt.subuh); SholatItem(LocaleManager.L("prayer_dzuhur"), pt.dzuhur); SholatItem(LocaleManager.L("prayer_ashar"), pt.ashar); SholatItem(LocaleManager.L("prayer_maghrib"), pt.maghrib); SholatItem(LocaleManager.L("prayer_isya"), pt.isya)
                 }
             } ?: Box(Modifier.fillMaxWidth().height(40.dp), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = Color(0xFF2E7D32))
+                CircularProgressIndicator(color = greenAccent())
             }
         }
     }

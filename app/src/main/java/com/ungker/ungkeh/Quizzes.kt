@@ -498,7 +498,7 @@ fun QuizConfig(
                     shape = RoundedCornerShape(12.dp),
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = greenAccent(),
-                        selectedLabelColor = Color.White,
+                        selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
                         containerColor = cardBg(),
                         labelColor = textSecC()
                     ),
@@ -887,9 +887,8 @@ fun WordItem(word: String, isAnswer: Boolean, onClick: () -> Unit) {
         Text(
             text = word,
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-            fontSize = 20.sp,
-            color = textPrimC(),
-            fontWeight = FontWeight.SemiBold
+            style = AyatStyle.copy(fontSize = 22.sp, lineHeight = 44.sp),
+            color = textPrimC()
         )
     }
 }

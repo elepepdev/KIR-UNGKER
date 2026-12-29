@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Hanya build debug: layar kunci bisa dibuka lewat adb untuk pemeriksaan visual -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+    <application>
+        <activity android:name=".LockActivity" android:exported="true" tools:replace="android:exported" />
+        <activity android:name=".SholatLockActivity" android:exported="true" tools:replace="android:exported" />
+        <activity android:name=".SocialMediaLockActivity" android:exported="true" tools:replace="android:exported" />
+        <activity android:name=".DeepFrictionActivity" android:exported="true" tools:replace="android:exported" />
+    </application>
+</manifest>

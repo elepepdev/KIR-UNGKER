@@ -559,7 +559,7 @@ fun StatistikScreen() {
                 streak      = detoxStreak,
                 label       = LocaleManager.L("stat_detox_label"),
                 sublabel    = LocaleManager.LF("stat_detox_desc", detoxStreak, limitText),
-                accentColor = Color(0xFF2E7D32),
+                accentColor = greenAccent(),
                 modifier    = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
             )
         }
@@ -578,7 +578,7 @@ fun StatistikScreen() {
                     Column(Modifier.padding(20.dp)) {
                         Box(modifier = Modifier.size(40.dp).clip(RoundedCornerShape(12.dp))
                             .background(greenBgC()), contentAlignment = Alignment.Center
-                        ) { Icon(Icons.AutoMirrored.Filled.MenuBook, null, tint = Color(0xFF2E7D32), modifier = Modifier.size(20.dp)) }
+                        ) { Icon(Icons.AutoMirrored.Filled.MenuBook, null, tint = greenAccent(), modifier = Modifier.size(20.dp)) }
                         Spacer(Modifier.height(12.dp))
                         val dailyV = run {
                             val lastDate = sp.getString("last_verse_date", "") ?: ""

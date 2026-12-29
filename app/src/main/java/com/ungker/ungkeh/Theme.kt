@@ -1,70 +1,135 @@
 package com.ungker.ungkeh
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
+import androidx.compose.material3.Typography
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 val LocalIsDarkMode = compositionLocalOf { false }
 
-// ══════════════════════════════════════════════════════════════════════════════
-// TOKEN WARNA DARK/LIGHT — Warmer Palette Overhaul
-// ══════════════════════════════════════════════════════════════════════════════
+// Arah desain dan alasan warna: plan/README.md
 object DarkTheme {
-    // Background layers
-    val bgPage      = Color(0xFF12100E)   // Near black with warm undertone
-    val bgCard      = Color(0xFF1C1917)   // Warm stone dark
-    val bgCardAlt   = Color(0xFF292524)
-    val bgInput     = Color(0xFF1C1917)
-    val bgTrack     = Color(0xFF44403C)
-
-    // Teks
-    val textPrimary = Color(0xFFFEF3C7)   // Amber tint white
-    val textSecond  = Color(0xFFD97706)   // Warm amber
-    val textMuted   = Color(0xFF78716C)
-
-    // Warna aksen
-    val green       = Color(0xFF52B788)
-    val greenDark   = Color(0xFF2D6A4F)
-    val greenBg     = Color(0xFF1B4332)
-    val amber       = Color(0xFFF59E0B)
-    val red         = Color(0xFF9B2226)
-
-    // Border
-    val border      = Color(0xFF44403C)
-    val divider     = Color(0xFF292524)
-
-    // Canvas / arc
-    val arcTrack    = Color(0xFF44403C)
-    val sunCircle   = Color(0xFF1C1917)
-    val horizon     = Color(0xFF44403C)
+    val bgPage      = Color(0xFF101830)
+    val bgCard      = Color(0xFF1A2440)
+    val bgCardAlt   = Color(0xFF25304F)
+    val bgTrack     = Color(0xFF34416A)
+    val textPrimary = Color(0xFFF5F8FC)
+    val textSecond  = Color(0xFFB4BFD8)
+    val textMuted   = Color(0xFF8D99B8)
+    val green       = Color(0xFF4CC79A)
+    val onGreen     = Color(0xFF06281C)
+    val greenBg     = Color(0xFF123D3A)
+    val red         = Color(0xFFF2798F)
+    val border      = Color(0xFF34416A)
+    val divider     = Color(0xFF25304F)
 }
 
 object LightTheme {
-    val bgPage      = Color(0xFFFFF7ED)   // Warm orange-white (Orange 50)
-    val bgCard      = Color(0xFFFFFAF0)   // Floral white
-    val bgCardAlt   = Color(0xFFFDE68A)   // Soft amber
-    val bgInput     = Color.White
-    val bgTrack     = Color(0xFFFFEDD5)
-
-    val textPrimary = Color(0xFF451A03)   // Deep warm brown
-    val textSecond  = Color(0xFF92400E)   // Rich amber brown
-    val textMuted   = Color(0xFFB45309)
-
-    val green       = Color(0xFF2D6A4F)
-    val greenDark   = Color(0xFF1B4332)
-    val greenBg     = Color(0xFFD8F3DC)
-    val amber       = Color(0xFFD97706)
-    val red         = Color(0xFFBC4749)
-
-    val border      = Color(0xFFFED7AA)
-    val divider     = Color(0xFFFFEDD5)
-
-    val arcTrack    = Color(0xFFFFEDD5)
-    val sunCircle   = Color.White
-    val horizon     = Color(0xFFFFE4E1)
+    val bgPage      = Color(0xFFF5F8FC)
+    val bgCard      = Color.White
+    val bgCardAlt   = Color(0xFFE6EDF7)
+    val bgTrack     = Color(0xFFDCE5F2)
+    val textPrimary = Color(0xFF17213A)
+    val textSecond  = Color(0xFF4A5672)
+    val textMuted   = Color(0xFF5C6884)
+    val green       = Color(0xFF0C7A57)
+    val onGreen     = Color.White
+    val greenBg     = Color(0xFFE3F5ED)
+    val red         = Color(0xFFC4314B)
+    val border      = Color(0xFFCFDAEA)
+    val divider     = Color(0xFFE0E8F3)
 }
 
-/** Shortcut: ambil token warna sesuai mode saat ini */
+private val LightColors = lightColorScheme(
+    primary = LightTheme.green, onPrimary = LightTheme.onGreen,
+    primaryContainer = LightTheme.greenBg, onPrimaryContainer = LightTheme.textPrimary,
+    secondary = LightTheme.textSecond, onSecondary = Color.White,
+    secondaryContainer = LightTheme.bgCardAlt, onSecondaryContainer = LightTheme.textPrimary,
+    background = LightTheme.bgPage, onBackground = LightTheme.textPrimary,
+    surface = LightTheme.bgPage, onSurface = LightTheme.textPrimary,
+    surfaceVariant = LightTheme.bgCardAlt, onSurfaceVariant = LightTheme.textSecond,
+    surfaceContainerLowest = LightTheme.bgCard, surfaceContainerLow = LightTheme.bgCard,
+    surfaceContainer = LightTheme.bgCard, surfaceContainerHigh = LightTheme.bgCard,
+    surfaceContainerHighest = LightTheme.bgCardAlt,
+    outline = LightTheme.textMuted, outlineVariant = LightTheme.border,
+    error = LightTheme.red, onError = Color.White,
+)
+
+private val DarkColors = darkColorScheme(
+    primary = DarkTheme.green, onPrimary = DarkTheme.onGreen,
+    primaryContainer = DarkTheme.greenBg, onPrimaryContainer = DarkTheme.textPrimary,
+    secondary = DarkTheme.textSecond, onSecondary = DarkTheme.bgPage,
+    secondaryContainer = DarkTheme.bgCardAlt, onSecondaryContainer = DarkTheme.textPrimary,
+    background = DarkTheme.bgPage, onBackground = DarkTheme.textPrimary,
+    surface = DarkTheme.bgPage, onSurface = DarkTheme.textPrimary,
+    surfaceVariant = DarkTheme.bgCardAlt, onSurfaceVariant = DarkTheme.textSecond,
+    surfaceContainerLowest = DarkTheme.bgCard, surfaceContainerLow = DarkTheme.bgCard,
+    surfaceContainer = DarkTheme.bgCard, surfaceContainerHigh = DarkTheme.bgCard,
+    surfaceContainerHighest = DarkTheme.bgCardAlt,
+    outline = DarkTheme.textMuted, outlineVariant = DarkTheme.border,
+    error = DarkTheme.red, onError = DarkTheme.bgPage,
+)
+
+private val Gabarito = FontFamily(Font(R.font.gabarito_semibold, FontWeight.SemiBold))
+
+/** Teks Al-Qur'an. Beratnya selalu Normal: tebal buatan merusak bentuk harakat. */
+val AyatStyle = TextStyle(
+    fontFamily = FontFamily(Font(R.font.amiri_quran)),
+    fontWeight = FontWeight.Normal,
+    fontSize = 28.sp,
+    lineHeight = 60.sp,
+)
+
+private fun judul(size: Int, line: Int) = TextStyle(
+    fontFamily = Gabarito,
+    fontWeight = FontWeight.SemiBold,
+    fontSize = size.sp,
+    lineHeight = line.sp,
+    fontFeatureSettings = "tnum", // angka hitung mundur tidak bergoyang
+)
+
+private val UngkerTypography = Typography(
+    displayLarge = judul(56, 60),
+    displayMedium = judul(44, 48),
+    displaySmall = judul(36, 40),
+    headlineLarge = judul(32, 38),
+    headlineMedium = judul(28, 34),
+    headlineSmall = judul(24, 30),
+    titleLarge = judul(21, 28),
+    titleMedium = judul(17, 24),
+)
+
+private val UngkerShapes = Shapes(
+    small = RoundedCornerShape(8.dp),
+    medium = RoundedCornerShape(14.dp),
+    large = RoundedCornerShape(22.dp),
+)
+
+/** Satu-satunya tema aplikasi; dipakai semua activity. */
+@Composable
+fun UngkerTheme(isDarkMode: Boolean, content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalIsDarkMode provides isDarkMode) {
+        MaterialTheme(
+            colorScheme = if (isDarkMode) DarkColors else LightColors,
+            typography = UngkerTypography,
+            shapes = UngkerShapes,
+            content = content,
+        )
+    }
+}
+
 @Composable
 fun cardBg()      = if (LocalIsDarkMode.current) DarkTheme.bgCard      else LightTheme.bgCard
 @Composable

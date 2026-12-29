@@ -544,7 +544,7 @@ fun ProfilScreen() {
                                 fontSize   = 18.sp
                             ),
                             colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor      = Color(0xFF2E7D32),
+                                focusedBorderColor      = greenAccent(),
                                 unfocusedBorderColor    = borderC(),
                                 focusedContainerColor   = cardBg(),
                                 unfocusedContainerColor = cardBg(),
@@ -572,7 +572,7 @@ fun ProfilScreen() {
                                     editingName = false
                                 },
                                 modifier = Modifier.weight(1f),
-                                colors   = ButtonDefaults.buttonColors(containerColor = Color(0xFF2E7D32)),
+                                colors   = ButtonDefaults.buttonColors(containerColor = greenAccent()),
                                 shape    = RoundedCornerShape(12.dp)
                             ) { Text(LocaleManager.L("button_save")) }
                         }
@@ -587,7 +587,7 @@ fun ProfilScreen() {
                         modifier              = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceEvenly
                     ) {
-                        ProfilStat("$totalVerses", LocaleManager.L("profile_stat_ayat"), Color(0xFF2E7D32))
+                        ProfilStat("$totalVerses", LocaleManager.L("profile_stat_ayat"), greenAccent())
                         ProfilStatDivider()
                         ProfilStat("$unlockedCount/${ALL_BADGES.size}", LocaleManager.L("profile_stat_badge"), Color(0xFFFF8F00))
                         ProfilStatDivider()
@@ -788,7 +788,7 @@ fun SettingsToggleItem(
                 onCheckedChange = onCheckedChange,
                 colors = SwitchDefaults.colors(
                     checkedThumbColor = Color.White,
-                    checkedTrackColor = Color(0xFF2E7D32)
+                    checkedTrackColor = greenAccent()
                 )
             )
         }
@@ -811,7 +811,7 @@ fun LanguageButton(
             text = label,
             modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-            color = if (selected) Color.White else textPrimC()
+            color = if (selected) MaterialTheme.colorScheme.onPrimary else textPrimC()
         )
     }
 }
@@ -846,7 +846,7 @@ fun PasswordDialog(
                     isError = isError,
                     visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = Color(0xFF2E7D32),
+                        focusedBorderColor = greenAccent(),
                         unfocusedBorderColor = if (isError) Color.Red else borderC()
                     )
                 )
@@ -858,7 +858,7 @@ fun PasswordDialog(
         confirmButton = {
             Button(
                 onClick = { onConfirm(passwordInput) },
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2E7D32))
+                colors = ButtonDefaults.buttonColors(containerColor = greenAccent())
             ) {
                 Text(LocaleManager.L("button_confirm"))
             }

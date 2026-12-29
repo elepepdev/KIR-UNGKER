@@ -237,7 +237,7 @@ class SholatLockActivity : ComponentActivity() {
                 }
             }
         }
-        setContent { SideEffect { applyImmersiveMode() }; MaterialTheme { SholatLockScreen(isExpiredMode = isExpiredMode, initialPrayerName = activePrayerFromIntent ?: "", onUnlocked = { launchTargetAndFinish() }) } }
+        setContent { SideEffect { applyImmersiveMode() }; SholatLockScreen(isExpiredMode = isExpiredMode, initialPrayerName = activePrayerFromIntent ?: "", onUnlocked = { launchTargetAndFinish() }) }
     }
 
     @Suppress("DEPRECATION")
@@ -245,9 +245,12 @@ class SholatLockActivity : ComponentActivity() {
         window.addFlags(
             WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON or
             WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
-            WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD or
-            WindowManager.LayoutParams.FLAG_SECURE
+            WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD
         )
+        // Build debug boleh ditangkap layarnya untuk pemeriksaan visual
+        if (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE == 0) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
             setShowWhenLocked(true)
             setTurnScreenOn(true)
@@ -372,19 +375,7 @@ fun SholatLockScreen(isExpiredMode: Boolean, initialPrayerName: String, onUnlock
             }
         }
 
-        MaterialTheme(
-            colorScheme = if (isDarkMode) darkColorScheme(
-                background = DarkTheme.bgPage,
-                surface = DarkTheme.bgCard,
-                onSurface = DarkTheme.textPrimary,
-                primary = DarkTheme.green
-            ) else lightColorScheme(
-                background = LightTheme.bgPage,
-                surface = LightTheme.bgCard,
-                onSurface = LightTheme.textPrimary,
-                primary = LightTheme.green
-            )
-        ) {
+        UngkerTheme(isDarkMode) {
             AnimatedContent(
                 targetState = creditExpiredNow,
                 transitionSpec = { fadeIn() togetherWith fadeOut() },

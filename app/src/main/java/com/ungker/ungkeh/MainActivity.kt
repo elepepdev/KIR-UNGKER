@@ -108,39 +108,21 @@ class MainActivity : ComponentActivity() {
                 var isDarkMode by remember { mutableStateOf(sharedPref.getBoolean("dark_mode", false)) }
                 SideEffect { setStatusBarIcons(isDarkMode) }
 
-                CompositionLocalProvider(LocalIsDarkMode provides isDarkMode) {
-                    MaterialTheme(
-                        colorScheme = if (isDarkMode) darkColorScheme(
-                            background = Color(0xFF12100E),
-                            surface = Color(0xFF1C1917),
-                            onSurface = Color(0xFFFEF3C7),
-                            onBackground = Color(0xFFFEF3C7),
-                            primary = Color(0xFF52B788),
-                            onPrimary = Color.Black
-                        ) else lightColorScheme(
-                            background = Color(0xFFFFF7ED),
-                            surface = Color(0xFFFFFAF0),
-                            onSurface = Color(0xFF451A03),
-                            onBackground = Color(0xFF451A03),
-                            primary = Color(0xFF2D6A4F),
-                            onPrimary = Color.White
-                        )
+                UngkerTheme(isDarkMode) {
+                    Surface(
+                        modifier = Modifier.fillMaxSize(),
+                        color = pageBg()
                     ) {
-                        Surface(
-                            modifier = Modifier.fillMaxSize(),
-                            color = pageBg()
-                        ) {
-                            LayarUtama(
-                                isDarkMode = isDarkMode,
-                                onToggleDarkMode = {
-                                    val newVal = !isDarkMode
-                                    isDarkMode = newVal
-                                    sharedPref.edit {putBoolean("dark_mode", newVal)}
-                                },
-                                initialTab = initialTabFromIntent,
-                                highlightPackage = highlightPackageFromIntent
-                            )
-                        }
+                        LayarUtama(
+                            isDarkMode = isDarkMode,
+                            onToggleDarkMode = {
+                                val newVal = !isDarkMode
+                                isDarkMode = newVal
+                                sharedPref.edit {putBoolean("dark_mode", newVal)}
+                            },
+                            initialTab = initialTabFromIntent,
+                            highlightPackage = highlightPackageFromIntent
+                        )
                     }
                 }
             }

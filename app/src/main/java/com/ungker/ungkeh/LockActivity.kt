@@ -160,41 +160,27 @@ class LockActivity : ComponentActivity() {
             val sp = remember { getSharedPreferences("UNGKER_PREF", Context.MODE_PRIVATE) }
             val isDarkMode = remember { sp.getBoolean("dark_mode", false) }
             SideEffect { setStatusBarIcons(isDarkMode) }
-            val colorScheme = if (isDarkMode) {
-                darkColorScheme(
-                    background   = Color(0xFF0F172A),
-                    surface      = Color(0xFF1E293B),
-                    onSurface    = Color(0xFFF1F5F9),
-                    onBackground = Color(0xFFF1F5F9),
-                    primary      = Color(0xFF4ADE80),
-                    onPrimary    = Color(0xFF052E16),
-                )
-            } else {
-                lightColorScheme()
-            }
-            CompositionLocalProvider(LocalIsDarkMode provides isDarkMode) {
-                MaterialTheme(colorScheme = colorScheme) {
-                    Surface(
-                        modifier = Modifier.fillMaxSize(),
-                        color = if (isDarkMode) Color(0xFF0F172A) else Color(0xFFF8F9FA)
-                    ) {
-                        val context = LocalContext.current
-                        var forceGameMode by remember { mutableStateOf(false) }
-                        
-                        var isOffline by remember { mutableStateOf(false) }
-                        LaunchedEffect(Unit) {
-                            isOffline = !isOnline(context)
-                        }
+            UngkerTheme(isDarkMode) {
+                Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    color = pageBg()
+                ) {
+                    val context = LocalContext.current
+                    var forceGameMode by remember { mutableStateOf(false) }
+                    
+                    var isOffline by remember { mutableStateOf(false) }
+                    LaunchedEffect(Unit) {
+                        isOffline = !isOnline(context)
+                    }
 
-                        if (isOffline || forceGameMode) {
-                            SusunKataGame(showBackButton = targetPackage == null)
-                        } else {
-                            LayarPengunciSuara(
-                                showBackButton = targetPackage == null,
-                                onSwitchToGame = { forceGameMode = true },
-                                onOfflineRedirect = { forceGameMode = true }
-                            )
-                        }
+                    if (isOffline || forceGameMode) {
+                        SusunKataGame(showBackButton = targetPackage == null)
+                    } else {
+                        LayarPengunciSuara(
+                            showBackButton = targetPackage == null,
+                            onSwitchToGame = { forceGameMode = true },
+                            onOfflineRedirect = { forceGameMode = true }
+                        )
                     }
                 }
             }
@@ -237,7 +223,7 @@ class LockActivity : ComponentActivity() {
         val textSub    = if (dark) Color(0xFF94A3B8) else Color(0xFF757575)
         val trackColor = if (dark) Color(0xFF334155) else Color(0xFFE5E5E5)
         val pillBg     = if (dark) Color(0xFF14532D) else Color(0xFFE8F5E9)
-        val pillText   = if (dark) Color(0xFF4ADE80) else Color(0xFF2E7D32)
+        val pillText   = if (dark) Color(0xFF4ADE80) else greenAccent()
         val borderNorm = if (dark) Color(0xFF334155) else Color(0xFFE5E5E5)
 
         val dbHelper = remember { QuranDatabaseHelper(context) }
@@ -299,7 +285,7 @@ class LockActivity : ComponentActivity() {
         }
 
         if (daftarAyatTarget.isEmpty()) {
-            Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator(color = Color(0xFF2E7D32)) }
+            Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator(color = greenAccent()) }
             return
         }
 
@@ -476,7 +462,7 @@ Toast.makeText(context, LocaleManager.L("lock_puzzle_error"), Toast.LENGTH_SHORT
         }
         val textColor = if (dark) Color(0xFFF1F5F9) else Color(0xFF4B4B4B)
         Surface(modifier = Modifier.clickable { onClick() }.padding(2.dp), color = chipBg, shape = RoundedCornerShape(12.dp), border = BorderStroke(2.dp, chipBorder), shadowElevation = if (dark) 0.dp else 2.dp) {
-            Text(text = word, modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = textColor, textAlign = TextAlign.Center)
+            Text(text = word, modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp), style = AyatStyle.copy(fontSize = 24.sp, lineHeight = 48.sp), color = textColor, textAlign = TextAlign.Center)
         }
     }
 
@@ -542,7 +528,7 @@ Toast.makeText(context, LocaleManager.L("lock_puzzle_error"), Toast.LENGTH_SHORT
         val textSub     = if (dark) Color(0xFF94A3B8) else Color(0xFF757575)
         val cardBg      = if (dark) Color(0xFF1E293B) else Color.White
         val pillBg      = if (dark) Color(0xFF14532D) else Color(0xFFE8F5E9)
-        val pillText    = if (dark) Color(0xFF4ADE80) else Color(0xFF2E7D32)
+        val pillText    = if (dark) Color(0xFF4ADE80) else greenAccent()
         val transcriptBg = if (dark) Color(0xFF1E293B) else Color(0xFFEEEEEE).copy(alpha = 0.5f)
         val transcriptText = if (dark) Color(0xFFCBD5E1) else Color(0xFF333333)
         val missColor   = if (dark) Color(0xFFE2E8F0) else Color(0xFF1A1A1A)
@@ -837,7 +823,7 @@ Toast.makeText(context, LocaleManager.L("lock_puzzle_error"), Toast.LENGTH_SHORT
                     Spacer(modifier = Modifier.weight(1f))
                     
                     Column(horizontalAlignment = Alignment.End) {
-                        Text(LocaleManager.L("lock_session_title"), color = Color(0xFF2E7D32), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text(LocaleManager.L("lock_session_title"), color = greenAccent(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                         Text(
                             if (daftarAyatTarget.size > 1) LocaleManager.LF("lock_verse_of", (indexAyatSekarang + 1).toString(), daftarAyatTarget.size.toString()) else LocaleManager.L("lock_read_this_verse"),
                             style = MaterialTheme.typography.labelSmall,
@@ -871,18 +857,18 @@ Toast.makeText(context, LocaleManager.L("lock_puzzle_error"), Toast.LENGTH_SHORT
                                         val wordRatio     = if (wordNorm.isNotEmpty()) matchedCount.toFloat() / wordNorm.length else 0f
                                         val isSkipped     = skipCount > 0 && wordRatio < 0.4f
                                         when {
-                                            wordRatio >= 0.4f -> withStyle(SpanStyle(color = Color(0xFF2E7D32))) { append(word) }
+                                            wordRatio >= 0.4f -> withStyle(SpanStyle(color = greenAccent())) { append(word) }
                                             isSkipped -> withStyle(SpanStyle(color = Color(0xFFE53935))) { append(word) }
                                             else -> word.forEachIndexed { charIdx, c ->
                                                 val status = cmap[charIdx] ?: CharMatchStatus.MISS
-                                                val color = when (status) { CharMatchStatus.EXACT -> Color(0xFF2E7D32); CharMatchStatus.PHONETIC -> Color(0xFFF9A825); CharMatchStatus.SKIP -> Color(0xFFE53935); CharMatchStatus.MISS -> missColor }
+                                                val color = when (status) { CharMatchStatus.EXACT -> greenAccent(); CharMatchStatus.PHONETIC -> Color(0xFFF9A825); CharMatchStatus.SKIP -> Color(0xFFE53935); CharMatchStatus.MISS -> missColor }
                                                 withStyle(SpanStyle(color = color)) { append(c) }
                                             }
                                         }
                                         append(" ")
                                     }
                                 }
-                                Text(text = annotatedVerse, style = MaterialTheme.typography.headlineMedium.copy(lineHeight = 48.sp, textAlign = TextAlign.Center), modifier = Modifier.fillMaxWidth())
+                                Text(text = annotatedVerse, style = AyatStyle.copy(textAlign = TextAlign.Center), modifier = Modifier.fillMaxWidth())
                             }
                         }
                     }

@@ -84,7 +84,7 @@ class OnboardingActivity : ComponentActivity() {
         }
 
         setContent {
-            MaterialTheme {
+            UngkerTheme(sp.getBoolean("dark_mode", false)) {
                 OnboardingScreen(
                     onFinish = { name, selectedApps, timeLimitMinutes, lat, lng, tz, role, password, cityName ->
                         // Generate UID jika belum ada

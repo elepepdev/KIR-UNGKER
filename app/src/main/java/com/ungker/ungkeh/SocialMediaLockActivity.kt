@@ -130,31 +130,17 @@ class SocialMediaLockActivity : ComponentActivity() {
             val sp = remember { getSharedPreferences("UNGKER_PREF", Context.MODE_PRIVATE) }
             val isDarkMode = remember { sp.getBoolean("dark_mode", false) }
             SideEffect { setStatusBarIcons(isDarkMode) }
-            val colorScheme = if (isDarkMode) {
-                darkColorScheme(
-                    background   = Color(0xFF0F172A),
-                    surface      = Color(0xFF1E293B),
-                    onSurface    = Color(0xFFF1F5F9),
-                    onBackground = Color(0xFFF1F5F9),
-                    primary      = Color(0xFF4ADE80),
-                    onPrimary    = Color(0xFF052E16),
-                )
-            } else {
-                lightColorScheme()
-            }
-            CompositionLocalProvider(LocalIsDarkMode provides isDarkMode) {
-                MaterialTheme(colorScheme = colorScheme) {
-                    Surface(
-                        modifier = Modifier.fillMaxSize().systemBarsPadding(),
-                        color = if (isDarkMode) Color(0xFF0F172A) else Color(0xFFF8F9FA)
-                    ) {
-                        key(targetPackage, isWarning) {
-                            SocialMediaLockScreen(
-                                targetPackage = targetPackage,
-                                isWarning = isWarning,
-                                onDismiss = { finish() }
-                            )
-                        }
+            UngkerTheme(isDarkMode) {
+                Surface(
+                    modifier = Modifier.fillMaxSize().background(pageBg()).systemBarsPadding(),
+                    color = pageBg()
+                ) {
+                    key(targetPackage, isWarning) {
+                        SocialMediaLockScreen(
+                            targetPackage = targetPackage,
+                            isWarning = isWarning,
+                            onDismiss = { finish() }
+                        )
                     }
                 }
             }
@@ -190,9 +176,9 @@ fun SocialMediaLockScreen(targetPackage: String?, isWarning: Boolean = false, on
     
     val textPrim = if (dark) Color(0xFFF1F5F9) else Color(0xFF4B4B4B)
     val textSec = if (dark) Color(0xFF94A3B8) else Color(0xFF757575)
-    val cardBg = if (dark) Color(0xFF1E293B) else Color.White
-    val greenAccent = Color(0xFF2E7D32)
-    val greenBg = if (dark) Color(0xFF14532D) else Color(0xFFE8F5E9)
+    val cardBg = cardBg()
+    val greenAccent = greenAccent()
+    val greenBg = greenBgC()
     val blueAccent = Color(0xFF1CB0F6)
     val orangeAccent = Color(0xFFFF9800)
     

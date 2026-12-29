@@ -231,7 +231,7 @@ fun MushafPagePicker(onBack: () -> Unit, onOpenPage: (Int) -> Unit) {
                         Row(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                             HorizontalDivider(modifier = Modifier.weight(1f), color = dividerC())
                             Surface(color = greenAccent(), shape = RoundedCornerShape(20.dp), modifier = Modifier.padding(horizontal = 10.dp)) {
-                                Text(text = LocaleManager.LF("mushaf_juz_of", pageJuz), modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                Text(text = LocaleManager.LF("mushaf_juz_of", pageJuz), modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp), color = MaterialTheme.colorScheme.onPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                             }
                             HorizontalDivider(modifier = Modifier.weight(1f), color = dividerC())
                         }
@@ -392,8 +392,8 @@ fun MushafPageReader(page: Int, dbHelper: QuranDatabaseHelper, onBack: () -> Uni
                         }
                     }
                 },
-                containerColor = if (hasAwardedCredit) greenAccent() else if (secondsRemaining == 0 && isNearBottom) greenAccent() else textMutC(),
-                contentColor = Color.White,
+                containerColor = if (hasAwardedCredit || (secondsRemaining == 0 && isNearBottom)) greenAccent() else cardAltBg(),
+                contentColor = if (hasAwardedCredit || (secondsRemaining == 0 && isNearBottom)) MaterialTheme.colorScheme.onPrimary else textPrimC(),
                 icon = { Icon(if (hasAwardedCredit) Icons.Default.Check else if (!isNearBottom) Icons.Default.KeyboardArrowDown else Icons.Default.Star, null) },
                 text = {
                     Text(
@@ -440,7 +440,7 @@ fun MushafPageReader(page: Int, dbHelper: QuranDatabaseHelper, onBack: () -> Uni
                 verticalArrangement = Arrangement.spacedBy(24.dp)
             ) {
                 itemsIndexed(pageVerses) { _, verse ->
-                    Text(text = verse.text, style = MaterialTheme.typography.headlineMedium.copy(lineHeight = 50.sp, textAlign = TextAlign.Right, color = textPrimC()), modifier = Modifier.fillMaxWidth())
+                    Text(text = verse.text, style = AyatStyle.copy(textAlign = TextAlign.Right, color = textPrimC()), modifier = Modifier.fillMaxWidth())
                     Surface(color = greenBgC(), shape = CircleShape, modifier = Modifier.padding(top = 8.dp)) { Text("${verse.surahName} : ${verse.ayahId}", modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp), style = MaterialTheme.typography.labelSmall, color = greenAccent()) }
                     HorizontalDivider(modifier = Modifier.padding(top = 16.dp), color = dividerC())
                 }
