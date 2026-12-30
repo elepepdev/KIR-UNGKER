@@ -133,7 +133,7 @@ fun UngkerTheme(isDarkMode: Boolean, content: @Composable () -> Unit) {
             colorScheme = remember(gelap) { skema(gelap) },
             typography = UngkerTypography,
             shapes = UngkerShapes,
-            content = content,
+            content = { LayarPenuh(); content() },
         )
     }
 }

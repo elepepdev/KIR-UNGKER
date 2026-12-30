@@ -1,7 +1,6 @@
 package com.ungker.ungkeh
 
 import android.os.Build
-import android.app.Activity
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.activity.compose.BackHandler
@@ -49,9 +48,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.edit
-import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.WindowInsetsControllerCompat
 import com.ungker.ungkeh.data.PreferenceManager
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -122,7 +118,7 @@ private fun DaftarMushaf(bawah: Dp, onBuka: (Int) -> Unit, onSusunAyat: () -> Un
     var streak by remember { mutableIntStateOf(0) }
     LaunchedEffect(Unit) { streak = withContext(Dispatchers.IO) { getReadingStreak(context) } }
 
-    LazyColumn(Modifier.fillMaxSize().statusBarsPadding(), contentPadding = PaddingValues(top = 20.dp, bottom = 20.dp + bawah)) {
+    LazyColumn(Modifier.fillMaxSize().hindariAtas(), contentPadding = PaddingValues(top = 20.dp, bottom = 20.dp + bawah)) {
         item {
             Column(Modifier.padding(horizontal = 20.dp)) {
                 Text(LocaleManager.L("mushaf_title"), style = MaterialTheme.typography.headlineLarge)
@@ -217,20 +213,13 @@ private fun KeHalaman(onBuka: (Int) -> Unit) {
     )
 }
 
-/** Membaca memenuhi layar: bar sistem dan bar aplikasi hilang saat menggulir, muncul lagi saat diketuk atau di akhir halaman. */
+/** Membaca memenuhi layar: bar aplikasi hilang saat menggulir, muncul lagi saat diketuk atau di akhir halaman. */
 @Composable
 private fun PembacaMushaf(halaman: Int, dbHelper: QuranDatabaseHelper, onHalaman: (Int) -> Unit, onBack: () -> Unit) {
-    val window = (LocalContext.current as Activity).window
     var bar by remember { mutableStateOf(true) }
     var maju by remember { mutableStateOf(true) }
 
     BackHandler(onBack = onBack)
-    DisposableEffect(bar) {
-        val controller = WindowCompat.getInsetsController(window, window.decorView)
-        controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-        if (!bar) controller.hide(WindowInsetsCompat.Type.systemBars())
-        onDispose { controller.show(WindowInsetsCompat.Type.systemBars()) }
-    }
 
     // Halaman berikutnya datang dari kiri, seperti membuka mushaf
     AnimatedContent(targetState = halaman, transitionSpec = {
@@ -241,7 +230,6 @@ private fun PembacaMushaf(halaman: Int, dbHelper: QuranDatabaseHelper, onHalaman
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun HalamanMushaf(page: Int, dbHelper: QuranDatabaseHelper, bar: Boolean, onBar: (Boolean) -> Unit, onBack: () -> Unit, onNav: (Int) -> Unit) {
     val context = LocalContext.current
@@ -305,9 +293,8 @@ private fun HalamanMushaf(page: Int, dbHelper: QuranDatabaseHelper, bar: Boolean
         }
     }
 
-    // Tinggi bar sistem dianggap tetap, supaya ayat tidak melompat saat bar disembunyikan
-    val atas = WindowInsets.statusBarsIgnoringVisibility.asPaddingValues().calculateTopPadding()
-    val bawah = WindowInsets.navigationBarsIgnoringVisibility.asPaddingValues().calculateBottomPadding()
+    val atas = tepiLayar.asPaddingValues().calculateTopPadding()
+    val bawah = tepiLayar.asPaddingValues().calculateBottomPadding()
 
     Box(Modifier.fillMaxSize().background(pageBg())) {
         val pesan = errorMessage

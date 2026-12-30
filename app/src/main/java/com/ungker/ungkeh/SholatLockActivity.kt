@@ -47,8 +47,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.edit
 import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.WindowInsetsControllerCompat
 import java.util.Calendar
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -213,6 +211,7 @@ class SholatLockActivity : ComponentActivity() {
         targetPackage = intent.getStringExtra("target_package")
         activePrayerFromIntent = intent.getStringExtra("active_prayer")
         UngkerService.isLockActivityVisible = true
+        WindowCompat.setDecorFitsSystemWindows(window, false)
         applyDndBlock()
         setupLockFlags()
         addTotalLockOverlay()
@@ -230,7 +229,7 @@ class SholatLockActivity : ComponentActivity() {
                 }
             }
         }
-        setContent { SideEffect { applyImmersiveMode() }; SholatLockScreen(isExpiredMode = isExpiredMode, initialPrayerName = activePrayerFromIntent ?: "", onUnlocked = { launchTargetAndFinish() }) }
+        setContent { SholatLockScreen(isExpiredMode = isExpiredMode, initialPrayerName = activePrayerFromIntent ?: "", onUnlocked = { launchTargetAndFinish() }) }
     }
 
     @Suppress("DEPRECATION")
@@ -250,13 +249,6 @@ class SholatLockActivity : ComponentActivity() {
             val keyguardManager = getSystemService(Context.KEYGUARD_SERVICE) as android.app.KeyguardManager
             keyguardManager.requestDismissKeyguard(this, null)
         }
-    }
-
-    private fun applyImmersiveMode() {
-        WindowCompat.setDecorFitsSystemWindows(window, false)
-        val controller = WindowCompat.getInsetsController(window, window.decorView)
-        controller.hide(WindowInsetsCompat.Type.systemBars())
-        controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
     }
 
     private fun addTotalLockOverlay() {
@@ -282,7 +274,7 @@ class SholatLockActivity : ComponentActivity() {
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (hasFocus) { UngkerService.isLockActivityVisible = true; applyImmersiveMode() }
+        if (hasFocus) { UngkerService.isLockActivityVisible = true }
         else { if (!isFinishing) checkAndRelaunch() }
     }
 

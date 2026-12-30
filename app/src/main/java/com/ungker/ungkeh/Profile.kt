@@ -301,7 +301,7 @@ private fun Identitas(waktu: Waktu) {
         var isi by remember { mutableStateOf(nama) }
         AlertDialog(
             onDismissRequest = { ubahNama = false },
-            title = { Text(LocaleManager.L("profile_edit_name")) },
+            title = { LayarPenuh(); Text(LocaleManager.L("profile_edit_name")) },
             text = {
                 OutlinedTextField(isi, { if (it.length <= 24) isi = it }, singleLine = true, shape = MaterialTheme.shapes.medium, placeholder = { Text(LocaleManager.L("input_name_placeholder")) })
             },
@@ -401,7 +401,7 @@ private fun Tentang() {
         }
         AlertDialog(
             onDismissRequest = { buka = false },
-            title = { Text(LocaleManager.L("about_fonts")) },
+            title = { LayarPenuh(); Text(LocaleManager.L("about_fonts")) },
             text = { Text(isi, style = MaterialTheme.typography.bodySmall, modifier = Modifier.verticalScroll(rememberScrollState())) },
             confirmButton = { TextButton(onClick = { buka = false }) { Text(LocaleManager.L("about_close")) } }
         )
@@ -437,7 +437,7 @@ fun DialogIzin(janji: String, password: String, aksi: String, onBatal: () -> Uni
 
     AlertDialog(
         onDismissRequest = onBatal,
-        title = { Text(LocaleManager.L(if (orangTua) "password_dialog_title" else "promise_dialog_title")) },
+        title = { LayarPenuh(); Text(LocaleManager.L(if (orangTua) "password_dialog_title" else "promise_dialog_title")) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text(if (orangTua) password else janji, style = MaterialTheme.typography.bodyLarge)

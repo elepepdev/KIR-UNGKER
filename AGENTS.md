@@ -76,6 +76,7 @@
 | `Prayerutils.kt` | Prayer time calculation |
 | `LocaleManager.kt` | i18n (English/Indonesian) |
 | `Theme.kt` | `UngkerTheme`: colors, fonts, shapes for all activities |
+| `Layarpenuh.kt` | Immersive mode: `LayarPenuh()` (called by the theme and every dialog), `hindariAtas()`, `tepiLayar` |
 | `Langit.kt` | Prayer-period colors, `hitungLangit()`, `BidangLangit` sky panel |
 | `Transisi.kt` | Shared transitions: `Ganti`, `AngkaHidup`, `menutup()`, `geser()`, `meluncur()` |
 | `Widget.kt` | Home screen widgets (2x1): prayer times and reading streak; redrawn by `perbaruiWidget()` |

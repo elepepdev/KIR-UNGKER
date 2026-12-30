@@ -170,6 +170,7 @@ fun LayarUtama(
 
     Scaffold(
         containerColor = pageBg(),
+        contentWindowInsets = tepiLayar,
         bottomBar = {
             AnimatedVisibility(!hideNavBar, enter = slideInVertically { it }, exit = slideOutVertically { it }) {
                 NavigationBar(containerColor = cardBg()) {
@@ -220,8 +221,8 @@ fun LayarUtama(
                 },
                 label = "TabTransition"
             ) { tab ->
-                // Hari ini mengurus status bar sendiri; Al-Qur'an keduanya, supaya pembaca mushaf tidak berubah tinggi saat menu muncul
-                Box(Modifier.padding(top = if (tab == TAB_HARI_INI || tab == TAB_QURAN) 0.dp else innerPadding.calculateTopPadding(), bottom = if (tab == TAB_QURAN) 0.dp else bawah)) { when (tab) {
+                // Hari ini mengurus tepi atas dan sampingnya sendiri; Al-Qur'an keduanya, supaya pembaca mushaf tidak berubah tinggi saat menu muncul
+                Box((if (tab == TAB_HARI_INI) Modifier else Modifier.hindariSamping()).padding(top = if (tab == TAB_HARI_INI || tab == TAB_QURAN) 0.dp else innerPadding.calculateTopPadding(), bottom = if (tab == TAB_QURAN) 0.dp else bawah)) { when (tab) {
                     TAB_HARI_INI -> BerandaScreen(
                         jadwal = jadwal,
                         sisaMs = remainingTimeMillis,

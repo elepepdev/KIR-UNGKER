@@ -112,7 +112,7 @@ fun BerandaScreen(
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().verticalScroll(gulir)) {
             LangitHariIni(jadwal, isDarkMode, onToggleDarkMode)
-            Column(Modifier.padding(horizontal = 20.dp, vertical = 24.dp)) {
+            Column(Modifier.hindariSamping().padding(horizontal = 20.dp, vertical = 24.dp)) {
                 val r = ringkasan
                 AksesAplikasi(sisaMs, r?.terkunci, onTambahWaktu, onPilihAplikasi = { onBukaAplikasi(null) })
                 Spacer(Modifier.height(24.dp))
@@ -149,15 +149,15 @@ fun BerandaScreen(
                 Text(LocaleManager.L(kutipan), style = MaterialTheme.typography.bodyMedium, color = textSecC())
             }
         }
-        // Setelah digulir, pita ini menjaga jam dan baterai tetap terbaca
+        // Setelah digulir, pita ini menjaga isi tidak terpotong lubang kamera
         val tergulir by remember { derivedStateOf { gulir.value > 0 } }
         AnimatedVisibility(tergulir, enter = fadeIn(), exit = fadeOut()) {
-            Box(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(halus(jadwal.langit.waktu.warna)))
+            Box(Modifier.fillMaxWidth().windowInsetsTopHeight(tepiLayar).background(halus(jadwal.langit.waktu.warna)))
         }
     }
 }
 
-/** Bidang langit penuh sampai belakang status bar; semua teks berada di bawah horizon agar tak tertimpa matahari. */
+/** Bidang langit penuh sampai tepi atas layar; semua teks berada di bawah horizon agar tak tertimpa matahari. */
 @Composable
 private fun LangitHariIni(jadwal: Jadwal, isDarkMode: Boolean, onToggleDarkMode: () -> Unit) {
     val langit = jadwal.langit
@@ -165,7 +165,7 @@ private fun LangitHariIni(jadwal: Jadwal, isDarkMode: Boolean, onToggleDarkMode:
     Column(Modifier.fillMaxWidth()) {
         BidangLangit(langit, Modifier.fillMaxWidth()) {
             Row(
-                Modifier.fillMaxWidth().statusBarsPadding().height(172.dp).padding(start = 8.dp, end = 8.dp, top = 4.dp),
+                Modifier.fillMaxWidth().hindariAtas().height(172.dp).padding(start = 8.dp, end = 8.dp, top = 4.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 TombolLokasi(jadwal.kota)
@@ -180,7 +180,7 @@ private fun LangitHariIni(jadwal: Jadwal, isDarkMode: Boolean, onToggleDarkMode:
             }
         }
         CompositionLocalProvider(LocalContentColor provides teks) {
-            Column(Modifier.fillMaxWidth().background(halus(langit.waktu.tanah)).padding(top = 16.dp, bottom = 16.dp)) {
+            Column(Modifier.fillMaxWidth().background(halus(langit.waktu.tanah)).hindariSamping().padding(top = 16.dp, bottom = 16.dp)) {
                 Column(Modifier.padding(horizontal = 20.dp).semantics(mergeDescendants = true) {}) {
                     Ganti(langit.berikutnya) { Text(LocaleManager.prayerLabel(it.key), style = MaterialTheme.typography.titleLarge) }
                     val jam = jadwal.menitLagi / 60
@@ -262,7 +262,7 @@ private fun TombolLokasi(kota: String) {
     if (pilihKota) {
         AlertDialog(
             onDismissRequest = { pilihKota = false },
-            title = { Text(LocaleManager.L("sholat_picker_title")) },
+            title = { LayarPenuh(); Text(LocaleManager.L("sholat_picker_title")) },
             text = {
                 LazyColumn(Modifier.heightIn(max = 420.dp)) {
                     items(INDONESIA_CITIES) { k ->

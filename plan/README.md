@@ -37,8 +37,9 @@ Warna UNGKER mengikuti waktu sholat yang sedang berjalan. Membuka aplikasi saat 
 
 ## Bar sistem
 
-- Hari ini, Layar, Profil, onboarding, kunci medsos, Deep Friction: edge-to-edge, bar tetap terlihat.
-- Pembaca mushaf: immersive saat menggulir, muncul lagi saat diketuk. Kunci sholat: immersive.
+- Semua layar immersive lewat `UngkerTheme`; usapan dari tepi memunculkan bar sebentar. Setiap dialog memanggil `LayarPenuh()`.
+- Isi menghindari lubang kamera dengan `hindariAtas()`/`tepiLayar`, bukan `statusBarsPadding()`.
+- Pembaca mushaf: bar aplikasinya hilang saat menggulir, muncul lagi saat diketuk.
 
 ## Aturan
 

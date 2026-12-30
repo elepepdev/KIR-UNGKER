@@ -311,7 +311,7 @@ private fun bukaInfoAplikasi(context: Context) {
 fun PengungkapanAksesibilitas(onTolak: () -> Unit, onSetuju: () -> Unit) {
     AlertDialog(
         onDismissRequest = onTolak,
-        title = { Text(LocaleManager.L("permission_disclosure_title")) },
+        title = { LayarPenuh(); Text(LocaleManager.L("permission_disclosure_title")) },
         text = { Text(LocaleManager.L("permission_disclosure_desc"), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.verticalScroll(rememberScrollState())) },
         confirmButton = { Button(onSetuju) { Text(LocaleManager.L("permission_disclosure_agree")) } },
         dismissButton = { TextButton(onTolak) { Text(LocaleManager.L("permission_disclosure_cancel")) } }

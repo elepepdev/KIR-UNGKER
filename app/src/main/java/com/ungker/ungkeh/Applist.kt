@@ -220,7 +220,7 @@ private fun DialogBukaKunci(aplikasi: List<AppInfo>, onBatal: () -> Unit, onBuka
     }
     AlertDialog(
         onDismissRequest = onBatal,
-        title = { Text(if (aplikasi.size > 1) LocaleManager.LF("screen_unlock_many", aplikasi.size) else LocaleManager.LF("screen_unlock_one", aplikasi[0].name)) },
+        title = { LayarPenuh(); Text(if (aplikasi.size > 1) LocaleManager.LF("screen_unlock_many", aplikasi.size) else LocaleManager.LF("screen_unlock_one", aplikasi[0].name)) },
         text = { Ganti(langkah) { Text(LocaleManager.L(if (it == 1) "confirm_unblock" else "confirm_warning"), style = MaterialTheme.typography.bodyLarge) } },
         confirmButton = { TextButton(onClick = { langkah++ }) { Ganti(langkah) { Text(LocaleManager.L(if (it == 1) "confirm_yes" else "confirm_still")) } } },
         dismissButton = { Button(onClick = onBatal) { Text(LocaleManager.L("screen_keep_locked")) } }

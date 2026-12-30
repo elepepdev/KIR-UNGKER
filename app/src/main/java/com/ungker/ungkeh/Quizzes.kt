@@ -34,7 +34,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -217,7 +216,7 @@ fun QuizSetup(
     }
 
     val surah = selectedSurah
-    Column(Modifier.fillMaxSize().background(pageBg()).statusBarsPadding()) {
+    Column(Modifier.fillMaxSize().background(pageBg()).hindariAtas()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { if (surah != null) selectedSurah = null else onBack() }) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = LocaleManager.L("back"))
@@ -462,7 +461,7 @@ fun SambungQuizPlay(
         }
 
         val view = LocalView.current
-        Column(Modifier.fillMaxSize().background(pageBg()).statusBarsPadding().navigationBarsPadding()) {
+        Column(Modifier.fillMaxSize().background(pageBg()).hindariAtas().navigationBarsPadding()) {
             Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 20.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = LocaleManager.L("back")) }
                 Column(Modifier.weight(1f)) {
