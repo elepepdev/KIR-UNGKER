@@ -73,7 +73,8 @@
 ### Utilities
 | File | Fungsi |
 |------|--------|
-| `Prayerutils.kt` | Prayer time calculation |
+| `Jadwalsholat.kt` | `waktuSholat()`: the only source of today's prayer times; 7 days from AlAdhan (`perbaruiJadwal()`), otherwise calculated |
+| `Prayerutils.kt` | Offline prayer time calculation, city list, city search (Open-Meteo), GPS |
 | `LocaleManager.kt` | i18n (English/Indonesian) |
 | `Theme.kt` | `UngkerTheme`: colors, fonts, shapes for all activities |
 | `Layarpenuh.kt` | Immersive mode: `LayarPenuh()` (called by the theme and every dialog), `hindariAtas()`, `tepiLayar` |

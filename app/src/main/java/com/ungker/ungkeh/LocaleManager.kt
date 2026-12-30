@@ -76,6 +76,11 @@ object LocaleManager {
         // === JADWAL SHOLAT ===
         "sholat_card_title" to Pair("Prayer Schedule", "Jadwal Sholat"),
         "sholat_picker_title" to Pair("Select City", "Pilih Kota"),
+        "city_search" to Pair("Search any city in the world", "Cari kota di seluruh dunia"),
+        "city_not_found" to Pair("City not found. Cities outside this list need internet.", "Kota tidak ditemukan. Kota di luar daftar ini butuh internet."),
+        "location_use_device" to Pair("Use this phone's location", "Pakai lokasi HP"),
+        "location_failed" to Pair("Location isn't available. Turn on location or pick a city.", "Lokasi tidak didapat. Nyalakan lokasi atau pilih kota."),
+        "location_mine" to Pair("My location", "Lokasi saya"),
         "sholat_picker_close" to Pair("Close", "Tutup"),
 
         // === APP LIST ===
@@ -516,7 +521,7 @@ object LocaleManager {
         "ob_notif_title" to Pair("Notifications", "Notifikasi"),
         "ob_notif_desc" to Pair("For prayer reminders and the lock screen.", "Untuk pengingat sholat dan layar kunci."),
         "ob_location_title" to Pair("Location for prayer times", "Lokasi untuk waktu sholat"),
-        "ob_location_desc" to Pair("Optional. Without it Jakarta is used, and you can pick another city later.", "Opsional. Tanpa izin ini dipakai Jakarta, dan kota lain bisa dipilih nanti."),
+        "ob_location_desc" to Pair("Optional. Your approximate location is sent to AlAdhan to get accurate prayer times. Without it a city in your time zone is used, and you can pick another later.", "Opsional. Perkiraan lokasimu dikirim ke AlAdhan untuk mengambil jadwal sholat yang akurat. Tanpa izin ini dipakai kota di zona waktumu, dan kota lain bisa dipilih nanti."),
         "ob_allow_popup" to Pair("Choose Allow in the window that appears.", "Pilih Izinkan di jendela yang muncul."),
         "ob_allow" to Pair("Allow", "Izinkan"),
         "ob_open_settings" to Pair("Open settings", "Buka setelan"),
@@ -545,6 +550,9 @@ object LocaleManager {
         "settings_group_about" to Pair("About", "Tentang"),
         "about_fonts" to Pair("Font licenses", "Lisensi huruf"),
         "about_fonts_desc" to Pair("Gabarito and Amiri Quran, SIL Open Font License", "Gabarito dan Amiri Quran, SIL Open Font License"),
+        "about_prayer" to Pair("Prayer times", "Jadwal sholat"),
+        "about_prayer_online" to Pair("From the internet (AlAdhan), saved until %s. Your approximate location is sent to get them.", "Dari internet (AlAdhan), tersimpan sampai %s. Perkiraan lokasimu dikirim untuk mengambilnya."),
+        "about_prayer_offline" to Pair("Calculated on this phone until the internet is available.", "Dihitung di HP ini sampai ada internet."),
         "about_close" to Pair("Close", "Tutup"),
         "widget_countdown" to Pair("in %s", "%s lagi"),
         "widget_streak_one" to Pair("1 day", "1 hari"),

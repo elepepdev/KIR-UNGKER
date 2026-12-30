@@ -70,25 +70,7 @@ const val UNLOCK_DELAY_MS      = 800L
 fun isWithinPrayerWindow(context: Context): Pair<Boolean, String> {
     val sp = context.getSharedPreferences(PLEDGE_PREFS, Context.MODE_PRIVATE)
     if (!sp.contains("sholat_city_name")) return false to ""
-
-    val lat = sp.getFloat("sholat_lat", -6.2088f).toDouble()
-    val lng = sp.getFloat("sholat_lng", 106.8456f).toDouble()
-    val tz  = sp.getInt("sholat_tz", 7)
-    
-    val tzId = if (tz >= 0) "GMT+$tz" else "GMT$tz"
-    val cal = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone(tzId))
-    
-    val pt  = try { hitungWaktuSholat(cal.get(java.util.Calendar.YEAR), cal.get(java.util.Calendar.MONTH) + 1, cal.get(java.util.Calendar.DAY_OF_MONTH), lat, lng, tz) } catch (_: Exception) { return false to "" }
-    
-    val nowSec = getNowSecInTz(tz)
-    val prayers = mapOf(
-        "Subuh"   to pt.subuhSec,
-        "Dzuhur"  to pt.dzuhurSec,
-        "Ashar"   to pt.asharSec,
-        "Maghrib" to pt.maghribSec,
-        "Isya"    to pt.isyaSec
-    )
-    val name = checkPrayerWindow(prayers, nowSec, 600.0)
+    val name = checkPrayerWindow(waktuSholat(sp).detik(), getNowSecInTz(zonaSholat(sp)), 600.0)
     return (name != null) to (name ?: "")
 }
 
@@ -109,25 +91,8 @@ fun pledgeWasUsedAndExpired(context: Context): Boolean {
 fun getCurrentPrayerSessionKey(context: Context): String {
     val sp  = context.getSharedPreferences(PLEDGE_PREFS, Context.MODE_PRIVATE)
     if (!sp.contains("sholat_city_name")) return ""
-
-    val lat = sp.getFloat("sholat_lat", -6.2088f).toDouble()
-    val lng = sp.getFloat("sholat_lng", 106.8456f).toDouble()
-    val tz  = sp.getInt("sholat_tz", 7)
-    
-    val tzId = if (tz >= 0) "GMT+$tz" else "GMT$tz"
-    val cal = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone(tzId))
-    
-    val pt  = try { hitungWaktuSholat(cal.get(java.util.Calendar.YEAR), cal.get(java.util.Calendar.MONTH) + 1, cal.get(java.util.Calendar.DAY_OF_MONTH), lat, lng, tz) } catch (_: Exception) { return "" }
-    
-    val nowSec = getNowSecInTz(tz)
-    val prayers = mapOf(
-        "Subuh"   to pt.subuhSec,
-        "Dzuhur"  to pt.dzuhurSec,
-        "Ashar"   to pt.asharSec,
-        "Maghrib" to pt.maghribSec,
-        "Isya"    to pt.isyaSec
-    )
-    val name = checkPrayerWindow(prayers, nowSec, 600.0)
+    val cal = java.util.Calendar.getInstance(zonaSholat(sp))
+    val name = checkPrayerWindow(waktuSholat(sp).detik(), getNowSecInTz(cal.timeZone), 600.0)
     val dateStr = "%04d-%02d-%02d".format(cal.get(java.util.Calendar.YEAR), cal.get(java.util.Calendar.MONTH) + 1, cal.get(java.util.Calendar.DAY_OF_MONTH))
     
     return if (name != null) "${dateStr}_$name" else ""
@@ -350,13 +315,8 @@ fun SholatLockScreen(isExpiredMode: Boolean, initialPrayerName: String, onUnlock
     // Auto refresh location if GPS mode is on
     LaunchedEffect(Unit) {
         if (sp.getBoolean("sholat_gps_mode", false)) {
-            getGpsLocation(context, onSuccess = { lat, lng, tz, label ->
-                sp.edit(commit = true) {
-                    putFloat("sholat_lat", lat.toFloat())
-                    putFloat("sholat_lng", lng.toFloat())
-                    putInt("sholat_tz", tz)
-                    putString("sholat_city_name", label)
-                }
+            getGpsLocation(context, onSuccess = { lat, lng, zona, label ->
+                sp.edit(commit = true) { lokasi(lat, lng, zona, label) }
             }, onFail = {})
         }
     }
@@ -366,23 +326,7 @@ fun SholatLockScreen(isExpiredMode: Boolean, initialPrayerName: String, onUnlock
             val (inWindow, name) = isWithinPrayerWindow(context)
             if (inWindow) {
                 activePrayerName = name
-                val lat = sp.getFloat("sholat_lat", -6.2088f).toDouble()
-                val lng = sp.getFloat("sholat_lng", 106.8456f).toDouble()
-                val tz = sp.getInt("sholat_tz", 7)
-
-                val tzId = if (tz >= 0) "GMT+$tz" else "GMT$tz"
-                val cal = Calendar.getInstance(java.util.TimeZone.getTimeZone(tzId))
-
-                val pt = hitungWaktuSholat(cal.get(Calendar.YEAR), cal.get(Calendar.MONTH) + 1, cal.get(Calendar.DAY_OF_MONTH), lat, lng, tz)
-
-                val pSec = when (name) {
-                    "Subuh" -> pt.subuhSec
-                    "Dzuhur" -> pt.dzuhurSec
-                    "Ashar" -> pt.asharSec
-                    "Maghrib" -> pt.maghribSec
-                    else -> pt.isyaSec
-                }
-                remainingWindowSec = maxOf(0L, (pSec + 600.0 - getNowSecInTz(tz)).toLong())
+                remainingWindowSec = maxOf(0L, (waktuSholat(sp).detik().getValue(name) + 600.0 - getNowSecInTz(zonaSholat(sp))).toLong())
             }
             delay(WINDOW_UPDATE_DELAY)
         }

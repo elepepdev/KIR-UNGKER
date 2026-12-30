@@ -50,6 +50,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import java.util.TimeZone
 
 class OnboardingActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -97,6 +98,12 @@ fun langkahBerikutnya(semua: List<Langkah>, kini: Langkah, sudahAda: (Langkah) -
  */
 private fun draf(context: Context) = context.getSharedPreferences("ONBOARDING_DRAF", Context.MODE_PRIVATE)
 
+/** Tanpa izin lokasi: kota di zona waktu HP, supaya pengguna di luar negeri tidak mendapat jadwal Jakarta. */
+fun kotaBawaan(zona: String): CityLocation {
+    val jakarta = KOTA.first { it.name == "Jakarta" }
+    return if (zona == jakarta.zona) jakarta else KOTA.firstOrNull { it.zona == zona } ?: jakarta
+}
+
 private fun simpanOnboarding(context: Context, password: String) {
     val sp = context.getSharedPreferences("UNGKER_PREF", Context.MODE_PRIVATE)
     val draf = draf(context)
@@ -107,11 +114,9 @@ private fun simpanOnboarding(context: Context, password: String) {
         putString("user_name", draf.getString("nama", "")!!.trim().ifBlank { LocaleManager.LF("onboarding_default_username", uid) })
         putStringSet("blocked_apps", draf.getStringSet("aplikasi", emptySet())!!.toSet())
         putLong("social_media_limit_minutes", draf.getLong("batas", 60L))
-        // Tanpa lokasi: Jakarta
-        putFloat("sholat_lat", draf.getFloat("lat", -6.2088f))
-        putFloat("sholat_lng", draf.getFloat("lng", 106.8456f))
-        putInt("sholat_tz", draf.getInt("tz", 7))
-        putString("sholat_city_name", draf.getString("kota", "Jakarta"))
+        val bawaan = kotaBawaan(TimeZone.getDefault().id)
+        if (draf.contains("zona")) lokasi(draf.getFloat("lat", 0f).toDouble(), draf.getFloat("lng", 0f).toDouble(), draf.getString("zona", "")!!, draf.getString("kota", "")!!)
+        else lokasi(bawaan.lat, bawaan.lng, bawaan.zona, bawaan.name)
         // Izin ada tapi sinyal belum dapat: service akan mencoba lagi
         putBoolean("sholat_gps_mode", draf.contains("lat") || sudahAda(context, Langkah.LOKASI))
         putString("user_role", role)
@@ -238,8 +243,8 @@ private fun HalamanIzin(langkah: Langkah, posisi: Int, total: Int, onBack: () ->
         }
     }
     if (langkah == Langkah.LOKASI) LaunchedEffect(ada) {
-        if (ada) getGpsLocation(context, onSuccess = { lat, lng, tz, kota ->
-            draf(context).edit { putFloat("lat", lat.toFloat()); putFloat("lng", lng.toFloat()); putInt("tz", tz); putString("kota", kota) }
+        if (ada) getGpsLocation(context, onSuccess = { lat, lng, zona, kota ->
+            draf(context).edit { putFloat("lat", lat.toFloat()); putFloat("lng", lng.toFloat()); putString("zona", zona); putString("kota", kota) }
         }, onFail = {})
     }
 

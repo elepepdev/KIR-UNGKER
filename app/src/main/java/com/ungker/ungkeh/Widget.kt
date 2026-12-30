@@ -125,7 +125,7 @@ private fun gambarStreak(context: Context, waktu: Waktu, denganHari: Boolean): R
 }
 
 private fun nowSec(context: Context) =
-    getNowSecInTz(context.getSharedPreferences("UNGKER_PREF", Context.MODE_PRIVATE).getInt("sholat_tz", 7))
+    getNowSecInTz(zonaSholat(context.getSharedPreferences("UNGKER_PREF", Context.MODE_PRIVATE)))
 
 private fun bukaTab(context: Context, tab: Int): PendingIntent = PendingIntent.getActivity(
     context, 700 + tab,

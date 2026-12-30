@@ -394,6 +394,12 @@ private fun Tentang() {
     var buka by remember { mutableStateOf(false) }
     JudulBagian("settings_group_about")
     Baris(LocaleManager.L("about_fonts"), LocaleManager.L("about_fonts_desc"), { buka = true }) {}
+    val sp = remember { context.getSharedPreferences("UNGKER_PREF", Context.MODE_PRIVATE) }
+    val sampai = rememberJadwal().let { jadwalInternetSampai(sp) } // ikut diperbarui saat unduhan selesai
+    Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
+        Text(LocaleManager.L("about_prayer"), style = MaterialTheme.typography.titleMedium)
+        Text(if (sampai != null) LocaleManager.LF("about_prayer_online", sampai) else LocaleManager.L("about_prayer_offline"), style = MaterialTheme.typography.bodyMedium, color = textSecC())
+    }
     Text("UNGKER ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodyMedium, color = textSecC(), modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
     if (buka) {
         val isi = remember {

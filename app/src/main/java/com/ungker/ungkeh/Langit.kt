@@ -28,7 +28,6 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
-import java.util.Calendar
 import kotlin.math.roundToInt
 
 private const val SEHARI = 86400.0
@@ -82,7 +81,7 @@ fun hitungLangit(t: PrayerTimes, nowSec: Double): Langit {
         detikMenujuBerikutnya = jarak(nowSec, berikutnya.second),
         siang = siang,
         posisi = (if (siang) jarak(terbit, nowSec) / jarak(terbit, terbenam)
-                  else jarak(terbenam, nowSec) / jarak(terbenam, terbit)).toFloat(),
+                  else jarak(terbenam, nowSec) / jarak(terbenam, terbit)).takeIf { it.isFinite() }?.toFloat() ?: 0.5f, // di kutub terbit = terbenam
     )
 }
 
@@ -101,13 +100,7 @@ fun jadwalPada(t: PrayerTimes, nowSec: Double, kota: String): Jadwal {
 /** Jadwal untuk lokasi tersimpan, pada saat ini. */
 fun jadwalSekarang(context: Context): Jadwal {
     val sp = context.getSharedPreferences("UNGKER_PREF", Context.MODE_PRIVATE)
-    val cal = Calendar.getInstance()
-    val tz = sp.getInt("sholat_tz", 7)
-    val t = hitungWaktuSholat(
-        cal.get(Calendar.YEAR), cal.get(Calendar.MONTH) + 1, cal.get(Calendar.DAY_OF_MONTH),
-        sp.getFloat("sholat_lat", -6.2088f).toDouble(), sp.getFloat("sholat_lng", 106.8456f).toDouble(), tz,
-    )
-    return jadwalPada(t, getNowSecInTz(tz), sp.getString("sholat_city_name", null) ?: "Jakarta")
+    return jadwalPada(waktuSholat(sp), getNowSecInTz(zonaSholat(sp)), sp.getString("sholat_city_name", null) ?: "Jakarta")
 }
 
 /** Jadwal yang diperbarui tiap ganti menit dan saat lokasi berubah. */

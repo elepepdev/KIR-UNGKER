@@ -116,6 +116,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         updateGpsLocation()
+        perbaruiJadwal(this)
     }
 
     private fun updateGpsLocation() {
@@ -124,13 +125,8 @@ class MainActivity : ComponentActivity() {
             lifecycleScope.launch(Dispatchers.IO) {
                 getGpsLocation(
                     context = this@MainActivity,
-                    onSuccess = { lat, lng, tz, label ->
-                        sp0.edit {
-                            putFloat("sholat_lat", lat.toFloat())
-                            putFloat("sholat_lng", lng.toFloat())
-                            putInt("sholat_tz", tz)
-                            putString("sholat_city_name", label)
-                        }
+                    onSuccess = { lat, lng, zona, label ->
+                        sp0.edit { lokasi(lat, lng, zona, label) }
                     },
                     onFail = {} // Silent fail, jadwal lama tetap dipakai
                 )

@@ -46,6 +46,7 @@ class UngkerService : Service() {
     @Volatile private var lastCreditWriteMs    = 0L
 
     private var cachedPrayerTimes: Map<String, Double>? = null
+    private var cachedPrayerZone = java.util.TimeZone.getDefault()
     private var lastPrayerUpdateDay = -1
     private var lastGpsUpdateMs = 0L
     private val GPS_UPDATE_INTERVAL = 4 * 3600 * 1000L // 4 jam sekali
@@ -95,7 +96,7 @@ class UngkerService : Service() {
             "sholat_pledge_credit_expiry" -> cachedPledgeExpiry = prefs.getLong("sholat_pledge_credit_expiry", 0L)
             "is_hard_locked_until_tomorrow" -> cachedIsHardLocked = prefs.getBoolean("is_hard_locked_until_tomorrow", false)
             "hard_lock_date" -> cachedHardLockDate = prefs.getString("hard_lock_date", "") ?: ""
-            "sholat_lat", "sholat_lng", "sholat_tz" -> {
+            "sholat_lat", "sholat_lng", "sholat_zona", "sholat_unduhan" -> {
                 updatePrayerTimesCache()
                 schedulePrayerNotifications()
             }
@@ -279,13 +280,8 @@ class UngkerService : Service() {
 
                 if (shouldUpdateGps) {
                     lastGpsUpdateMs = currentTime
-                    getGpsLocation(this@UngkerService, onSuccess = { lat, lng, tz, label ->
-                        prefs.edit {
-                            putFloat("sholat_lat", lat.toFloat())
-                            putFloat("sholat_lng", lng.toFloat())
-                            putInt("sholat_tz", tz)
-                            putString("sholat_city_name", label)
-                        }
+                    getGpsLocation(this@UngkerService, onSuccess = { lat, lng, zona, label ->
+                        prefs.edit { lokasi(lat, lng, zona, label) }
                         updatePrayerTimesCache()
                     }, onFail = {
                         // Silent fail
@@ -293,7 +289,8 @@ class UngkerService : Service() {
                 }
 
                 if (today != lastPrayerUpdateDay) { 
-                    updatePrayerTimesCache(); 
+                    updatePrayerTimesCache()
+                    perbaruiJadwal(this@UngkerService)
                     lastPrayerUpdateDay = today 
                     schedulePrayerNotifications()
                 }
@@ -309,8 +306,7 @@ class UngkerService : Service() {
                     val category = if (foregroundApp != null) dfManager.getCategory(foregroundApp) else null
                     val isDistractionApp = category != null
 
-                    val tzPref = prefs.getInt("sholat_tz", 7)
-                    val nowSec = getNowSecInTz(tzPref)
+                    val nowSec = getNowSecInTz(cachedPrayerZone)
                     val activePrayer = cachedPrayerTimes?.let { checkPrayerWindow(it, nowSec, SHOLAT_WINDOW_SEC) }
                     val sholatLockEnabled = prefs.getBoolean("feature_sholat_lock_enabled", true)
                     val inPrayerWindow = activePrayer != null && prefs.contains("sholat_city_name") && sholatLockEnabled
@@ -458,35 +454,16 @@ class UngkerService : Service() {
     }
 
     private fun updatePrayerTimesCache() {
-        val tz  = prefs.getInt("sholat_tz", 7)
-        val tzId = if (tz >= 0) "GMT+$tz" else "GMT$tz"
-        val cal = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone(tzId))
-        
-        try {
-            val lat = prefs.getFloat("sholat_lat", -6.2088f).toDouble()
-            val lng = prefs.getFloat("sholat_lng", 106.8456f).toDouble()
-            
-            val pt = hitungWaktuSholat(
-                cal.get(java.util.Calendar.YEAR), cal.get(java.util.Calendar.MONTH) + 1, cal.get(java.util.Calendar.DAY_OF_MONTH),
-                lat, lng, tz
-            )
-            
-            cachedPrayerTimes = mapOf(
-                "Subuh"   to pt.subuhSec,
-                "Dzuhur"  to pt.dzuhurSec,
-                "Ashar"   to pt.asharSec,
-                "Maghrib" to pt.maghribSec,
-                "Isya"    to pt.isyaSec
-            )
-        } catch (e: Exception) { cachedPrayerTimes = null }
+        cachedPrayerZone = zonaSholat(prefs)
+        cachedPrayerTimes = waktuSholat(prefs).detik()
     }
-    
+
     private fun schedulePrayerNotifications() {
         if (!prefs.getBoolean("feature_prayer_notification_enabled", true)) return
         val prayerTimes = cachedPrayerTimes ?: return
         val minutesBefore = prefs.getInt("prayer_notification_minutes_before", 10)
         val nowMs = System.currentTimeMillis()
-        val nowSec = getNowSecInTz(prefs.getInt("sholat_tz", 7))
+        val nowSec = getNowSecInTz(cachedPrayerZone)
         val alarmManager = getSystemService(Context.ALARM_SERVICE) as android.app.AlarmManager
 
         for ((prayerName, prayerSec) in prayerTimes) {

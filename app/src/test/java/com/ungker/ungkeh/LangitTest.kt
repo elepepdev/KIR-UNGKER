@@ -9,9 +9,9 @@ class LangitTest {
     private fun jam(h: Int, m: Int = 0) = h * 3600.0 + m * 60
 
     private fun waktu(isya: Double = jam(19)) = PrayerTimes(
-        subuh = "", syuruq = "", dzuhur = "", ashar = "", maghrib = "", isya = "",
+        subuh = "", dzuhur = "", ashar = "", maghrib = "", isya = "",
         subuhSec = jam(4), dzuhurSec = jam(12), asharSec = jam(15), maghribSec = jam(18), isyaSec = isya,
-        syuruqDecimal = 6.0, maghribDecimal = 18.0, nowDecimal = 0.0,
+        syuruqDecimal = 6.0, maghribDecimal = 18.0,
     )
 
     @Test

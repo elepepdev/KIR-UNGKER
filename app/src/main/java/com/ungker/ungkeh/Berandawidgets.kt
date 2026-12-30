@@ -38,12 +38,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
+import android.widget.Toast
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import kotlin.math.abs
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -229,7 +231,6 @@ private fun JamSholat(w: Waktu, jam: String, langit: Langit, modifier: Modifier)
     }
 }
 
-/** Ketuk untuk memakai lokasi HP; kalau ditolak atau gagal, pilih kota sendiri. */
 @Composable
 private fun TombolLokasi(kota: String) {
     val context = LocalContext.current
@@ -237,62 +238,106 @@ private fun TombolLokasi(kota: String) {
     var mencari by remember { mutableStateOf(false) }
     var pilihKota by remember { mutableStateOf(false) }
 
+    fun gagal() {
+        mencari = false
+        pilihKota = true
+        Toast.makeText(context, LocaleManager.L("location_failed"), Toast.LENGTH_LONG).show()
+    }
     val izinLokasi = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { izin ->
         if (izin.values.any { it }) {
             mencari = true
-            getGpsLocation(context, onSuccess = { lat, lng, tz, label ->
+            getGpsLocation(context, onSuccess = { lat, lng, zona, label ->
                 mencari = false
-                sp.simpanLokasi(lat, lng, tz, label, gps = true)
-            }, onFail = { mencari = false; pilihKota = true })
-        } else {
-            pilihKota = true
-        }
+                sp.edit { lokasi(lat, lng, zona, label); putBoolean("sholat_gps_mode", true) }
+            }, onFail = ::gagal)
+        } else gagal()
     }
 
     TextButton(
-        onClick = { izinLokasi.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)) },
-        enabled = !mencari,
-        colors = ButtonDefaults.textButtonColors(contentColor = LocalContentColor.current, disabledContentColor = LocalContentColor.current),
+        onClick = { pilihKota = true },
+        colors = ButtonDefaults.textButtonColors(contentColor = LocalContentColor.current),
     ) {
         Icon(Icons.Default.LocationOn, contentDescription = LocaleManager.L("home_icon_location"), modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(6.dp))
-        Ganti(if (mencari) LocaleManager.L("home_searching_location") else kota) { Text(it, style = MaterialTheme.typography.titleSmall) }
+        Ganti(if (mencari) LocaleManager.L("home_searching_location") else kota) { Text(it, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis) }
     }
 
-    if (pilihKota) {
-        AlertDialog(
-            onDismissRequest = { pilihKota = false },
-            title = { LayarPenuh(); Text(LocaleManager.L("sholat_picker_title")) },
-            text = {
-                LazyColumn(Modifier.heightIn(max = 420.dp)) {
-                    items(INDONESIA_CITIES) { k ->
-                        Row(
-                            Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(role = Role.RadioButton) {
-                                sp.simpanLokasi(k.lat, k.lng, k.tzOffset, k.name, gps = false)
-                                pilihKota = false
-                            },
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Column(Modifier.weight(1f)) {
-                                Text(k.name, style = MaterialTheme.typography.titleMedium, color = textPrimC())
-                                Text(k.province, style = MaterialTheme.typography.bodySmall, color = textSecC())
-                            }
+    if (pilihKota) DialogKota(
+        kota,
+        onGps = {
+            pilihKota = false
+            izinLokasi.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+        },
+        onTutup = { pilihKota = false },
+    )
+}
+
+/** Daftar bawaan bisa dipakai tanpa internet; kota lain di seluruh dunia dicari lewat internet. */
+@Composable
+private fun DialogKota(kota: String, onGps: () -> Unit, onTutup: () -> Unit) {
+    val context = LocalContext.current
+    val sp = remember { context.getSharedPreferences("UNGKER_PREF", Context.MODE_PRIVATE) }
+    var cari by remember { mutableStateOf("") }
+    var dariInternet by remember { mutableStateOf(emptyList<CityLocation>()) }
+    var sibuk by remember { mutableStateOf(false) }
+    val kata = cari.trim()
+    val bawaan = remember(kata) { KOTA.filter { it.name.contains(kata, ignoreCase = true) || it.keterangan.contains(kata, ignoreCase = true) } }
+
+    LaunchedEffect(kata) {
+        dariInternet = emptyList()
+        sibuk = kata.length >= 3
+        if (!sibuk) return@LaunchedEffect
+        delay(600) // tunggu selesai mengetik
+        dariInternet = withContext(Dispatchers.IO) { cariKota(kata) }
+        sibuk = false
+    }
+
+    fun pilih(k: CityLocation) {
+        sp.edit { lokasi(k.lat, k.lng, k.zona, k.name); putBoolean("sholat_gps_mode", false) }
+        onTutup()
+    }
+
+    AlertDialog(
+        onDismissRequest = onTutup,
+        title = { LayarPenuh(); Text(LocaleManager.L("sholat_picker_title")) },
+        text = {
+            Column {
+                OutlinedTextField(
+                    cari, { cari = it }, Modifier.fillMaxWidth(), singleLine = true, shape = MaterialTheme.shapes.medium,
+                    placeholder = { Text(LocaleManager.L("city_search")) },
+                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                )
+                Box(Modifier.fillMaxWidth().height(12.dp), contentAlignment = Alignment.Center) {
+                    if (sibuk) LinearProgressIndicator(Modifier.fillMaxWidth())
+                }
+                LazyColumn(Modifier.height(380.dp)) {
+                    if (kata.isEmpty()) item {
+                        BarisKota(LocaleManager.L("location_use_device"), null, onGps) { Icon(Icons.Default.MyLocation, contentDescription = null, tint = greenAccent()) }
+                    }
+                    items(bawaan + dariInternet.filter { d -> bawaan.none { it.name == d.name && abs(it.lat - d.lat) < 0.5 } }) { k ->
+                        BarisKota(k.name, k.keterangan, { pilih(k) }) {
                             if (k.name == kota) Icon(Icons.Default.Check, contentDescription = null, tint = greenAccent())
                         }
                     }
+                    if (bawaan.isEmpty() && dariInternet.isEmpty() && !sibuk) item {
+                        Text(LocaleManager.L("city_not_found"), style = MaterialTheme.typography.bodyLarge, color = textSecC(), modifier = Modifier.padding(vertical = 16.dp))
+                    }
                 }
-            },
-            confirmButton = { TextButton(onClick = { pilihKota = false }) { Text(LocaleManager.L("sholat_picker_close")) } },
-        )
-    }
+            }
+        },
+        confirmButton = { TextButton(onClick = onTutup) { Text(LocaleManager.L("sholat_picker_close")) } },
+    )
 }
 
-private fun SharedPreferences.simpanLokasi(lat: Double, lng: Double, tz: Int, kota: String, gps: Boolean) = edit {
-    putFloat("sholat_lat", lat.toFloat())
-    putFloat("sholat_lng", lng.toFloat())
-    putInt("sholat_tz", tz)
-    putString("sholat_city_name", kota)
-    putBoolean("sholat_gps_mode", gps)
+@Composable
+private fun BarisKota(nama: String, keterangan: String?, onClick: () -> Unit, ikon: @Composable () -> Unit) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(role = Role.Button, onClick = onClick), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(nama, style = MaterialTheme.typography.titleMedium, color = textPrimC())
+            if (!keterangan.isNullOrEmpty()) Text(keterangan, style = MaterialTheme.typography.bodySmall, color = textSecC())
+        }
+        ikon()
+    }
 }
 
 /** [terkunci] null selama data masih dimuat. */
@@ -507,7 +552,7 @@ private fun CompatibilityItem(label: String, onClick: () -> Unit) {
 @Composable
 private fun ContohLangit(jam: List<Double>) = UngkerTheme(false) {
     Column {
-        val t = hitungWaktuSholat(2026, 12, 29, -6.2088, 106.8456, 7)
+        val t = hitungWaktuSholat(2026, 12, 29, -6.2088, 106.8456, 7.0)
         jam.forEach { LangitHariIni(jadwalPada(t, it * 3600, "Jakarta"), isDarkMode = false, onToggleDarkMode = {}) }
     }
 }
