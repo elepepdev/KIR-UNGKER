@@ -77,6 +77,7 @@
 | `LocaleManager.kt` | i18n (English/Indonesian) |
 | `Theme.kt` | `UngkerTheme`: colors, fonts, shapes for all activities |
 | `Langit.kt` | Prayer-period colors, `hitungLangit()`, `BidangLangit` sky panel |
+| `Kerangkakunci.kt` | `KerangkaKunci`: shared layout of all lock screens |
 | `PrayerNotificationReceiver.kt` | Prayer time notification receiver |
 | `SplashScreen.kt` | Splash screen composable |
 | `ClaudeApiClient.kt` | Claude API client (unused?) |

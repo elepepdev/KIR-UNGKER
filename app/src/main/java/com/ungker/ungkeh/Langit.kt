@@ -130,6 +130,7 @@ fun BidangLangit(langit: Langit, modifier: Modifier = Modifier, content: @Compos
     Box(modifier.background(latar).clipToBounds()) {
         Canvas(Modifier.matchParentSize()) {
             val r = 26.dp.toPx()
+            if (size.height < 4 * r) return@Canvas // terlalu pendek (keyboard terbuka): benda langit akan menutupi jam
             val p = langit.posisi
             // Parabola: terbit di kiri, puncak di tengah, terbenam di kanan
             val pusat = Offset(size.width * (0.12f + 0.76f * p), size.height * (1f - 0.55f * 4 * p * (1 - p)))

@@ -59,6 +59,7 @@
 
         <activity
             android:name=".SholatLockActivity"
+            android:windowSoftInputMode="adjustResize"
             android:excludeFromRecents="true"
             android:showOnLockScreen="true"
             android:launchMode="singleInstance"
@@ -68,6 +69,7 @@
 
         <activity
             android:name=".SocialMediaLockActivity"
+            android:windowSoftInputMode="adjustResize"
             android:excludeFromRecents="true"
             android:showOnLockScreen="true"
             android:launchMode="singleInstance"
@@ -77,6 +79,7 @@
 
         <activity
             android:name=".DeepFrictionActivity"
+            android:windowSoftInputMode="adjustResize"
             android:excludeFromRecents="true"
             android:showOnLockScreen="true"
             android:launchMode="singleInstance"

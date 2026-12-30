@@ -10,31 +10,17 @@ import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
-import androidx.compose.animation.*
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Cancel
-import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.graphics.drawable.toBitmap
+import androidx.core.view.WindowCompat
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -60,7 +46,8 @@ class DeepFrictionActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+
         val initialPackage = intent.getStringExtra("target_package")
         if (initialPackage == null) {
             finish()
@@ -81,12 +68,9 @@ class DeepFrictionActivity : ComponentActivity() {
         setContent {
             val sp = remember { getSharedPreferences("UNGKER_PREF", Context.MODE_PRIVATE) }
             val isDarkMode = remember { sp.getBoolean("dark_mode", false) }
-            SideEffect { setStatusBarIcons(isDarkMode) }
-            
             UngkerTheme(isDarkMode) {
                 val currentPackage = targetPackageState.value
                 if (currentPackage != null) {
-                    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                         DeepFrictionScreen(
                             targetPackage = currentPackage,
                             onCancel = { 
@@ -101,7 +85,6 @@ class DeepFrictionActivity : ComponentActivity() {
                                 finish() 
                             }
                         )
-                    }
                 } else {
                     finish()
                 }
@@ -139,8 +122,8 @@ fun DeepFrictionScreen(
     targetPackage: String,
     onCancel: () -> Unit,
     onSuccess: () -> Unit
-) {  val context = LocalContext.current
-
+) {
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     
     var appName by remember { mutableStateOf("") }
@@ -150,7 +133,6 @@ fun DeepFrictionScreen(
     var aiResponse by remember { mutableStateOf<String?>(null) }
     var isLoading by remember { mutableStateOf(false) }
     var countdown by remember { mutableIntStateOf(-1) }
-    var errorMessage by remember { mutableStateOf<String?>(null) }
 
     // Load App Info
     LaunchedEffect(targetPackage) {
@@ -181,153 +163,71 @@ fun DeepFrictionScreen(
         true
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(24.dp)
-            .verticalScroll(rememberScrollState()),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        if (aiResponse == null) {
-            // Step 1: Input Reason
+    val response = aiResponse
+    if (response == null) {
+        KerangkaKunci(
+            judul = LocaleManager.LF("df_question", appName),
+            aksi = {
+                Button(
+                    onClick = {
+                        isLoading = true
+                        scope.launch {
+                            aiResponse = ClaudeApiClient.getWarmResponse(reasonText)
+                            isLoading = false
+
+                            delay(3000)
+                            countdown = 3
+                            while (countdown > 0) {
+                                delay(1000)
+                                countdown--
+                            }
+                            onSuccess()
+                        }
+                    },
+                    modifier = TombolPenuh,
+                    enabled = !isLoading && isValid,
+                    shape = MaterialTheme.shapes.medium
+                ) {
+                    if (isLoading) CircularProgressIndicator(Modifier.size(24.dp), color = LocalContentColor.current)
+                    else Text(LocaleManager.L("df_submit"), style = MaterialTheme.typography.titleMedium)
+                }
+                TextButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) { Text(LocaleManager.L("df_cancel")) }
+            }
+        ) {
             appIcon?.let {
                 Image(
-                    bitmap = it.toBitmap(120, 120).asImageBitmap(),
+                    bitmap = remember(it) { it.toBitmap(120, 120).asImageBitmap() },
                     contentDescription = null,
-                    modifier = Modifier.size(80.dp).clip(RoundedCornerShape(16.dp))
+                    modifier = Modifier.size(56.dp).clip(MaterialTheme.shapes.medium)
                 )
+                Spacer(Modifier.height(16.dp))
             }
-            
-            Spacer(modifier = Modifier.height(24.dp))
-            
-            Text(
-                text = LocaleManager.LF("df_question", appName),
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center
-            )
-            
-            Spacer(modifier = Modifier.height(16.dp))
-            
             OutlinedTextField(
                 value = reasonText,
-                onValueChange = { 
-                    reasonText = it
-                    errorMessage = null
-                },
-                modifier = Modifier.fillMaxWidth().height(120.dp),
+                onValueChange = { reasonText = it },
+                modifier = Modifier.fillMaxWidth(),
                 placeholder = { Text(LocaleManager.L("df_placeholder")) },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
-                shape = RoundedCornerShape(16.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = MaterialTheme.colorScheme.primary,
-                    unfocusedBorderColor = Color.Gray.copy(alpha = 0.5f)
-                )
+                minLines = 4,
+                shape = MaterialTheme.shapes.medium
             )
-            
-            if (errorMessage != null) {
-                Text(
-                    text = errorMessage!!,
-                    color = Color.Red,
-                    fontSize = 12.sp,
-                    modifier = Modifier.padding(top = 8.dp)
-                )
-            }
-            
-            Spacer(modifier = Modifier.height(32.dp))
-            
-            Button(
-                onClick = {
-                    isLoading = true
-                    scope.launch {
-                        val response = ClaudeApiClient.getWarmResponse(reasonText)
-                        aiResponse = response
-                        isLoading = false
-                        
-                        delay(3000)
-                        countdown = 3
-                        while (countdown > 0) {
-                            delay(1000)
-                            countdown--
-                        }
-                        onSuccess()
-                    }
-                },
-                modifier = Modifier.fillMaxWidth().height(56.dp),
-                enabled = !isLoading && isValid,
-                shape = RoundedCornerShape(16.dp)
-            ) {
-                if (isLoading) {
-                    CircularProgressIndicator(modifier = Modifier.size(24.dp), color = Color.White)
-                } else {
-                    Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(LocaleManager.L("df_submit"), fontWeight = FontWeight.Bold)
+        }
+    } else {
+        KerangkaKunci(
+            judul = LocaleManager.L("df_ai_header"),
+            tengah = true,
+            aksi = {
+                OutlinedButton(onClick = onCancel, modifier = TombolPenuh, shape = MaterialTheme.shapes.medium) {
+                    Text(LocaleManager.L("df_cancel_button"), style = MaterialTheme.typography.titleMedium)
                 }
             }
-            
-            Spacer(modifier = Modifier.height(16.dp))
-            
-            TextButton(onClick = onCancel) {
-                Icon(Icons.Default.Cancel, contentDescription = null)
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(LocaleManager.L("df_cancel"))
-            }
-        } else {
-            // Step 2: AI Response & Countdown
-            Text(
-                text = LocaleManager.L("df_ai_header"),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary
-            )
-            
-            Spacer(modifier = Modifier.height(16.dp))
-            
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                shape = RoundedCornerShape(20.dp)
-            ) {
-                Text(
-                    text = aiResponse!!,
-                    modifier = Modifier.padding(24.dp),
-                    style = MaterialTheme.typography.bodyLarge,
-                    textAlign = TextAlign.Center,
-                    lineHeight = 28.sp
-                )
-            }
-            
-            Spacer(modifier = Modifier.height(48.dp))
-            
+        ) {
+            Text(response, style = MaterialTheme.typography.headlineSmall)
+            Spacer(Modifier.height(32.dp))
             if (countdown > 0) {
-                Text(
-                    text = LocaleManager.LF("df_countdown", appName),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Color.Gray
-                )
-                Text(
-                    text = "$countdown",
-                    style = MaterialTheme.typography.displayLarge,
-                    fontWeight = FontWeight.Black,
-                    color = MaterialTheme.colorScheme.primary
-                )
+                Text(LocaleManager.LF("df_countdown", appName), color = textSecC())
+                Text("$countdown", style = MaterialTheme.typography.displayLarge, color = greenAccent())
             } else if (countdown == 0) {
-                Text(
-                    text = LocaleManager.L("df_success"),
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
-                )
-            }
-            
-            Spacer(modifier = Modifier.height(32.dp))
-            
-            OutlinedButton(
-                onClick = onCancel,
-                shape = RoundedCornerShape(16.dp)
-            ) {
-                Text(LocaleManager.L("df_cancel_button"))
+                Text(LocaleManager.L("df_success"), style = MaterialTheme.typography.titleLarge, color = greenAccent())
             }
         }
     }

@@ -1,9 +1,5 @@
 package com.ungker.ungkeh
 
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.material.icons.filled.Timer
-import androidx.compose.material.icons.filled.Mosque
-import androidx.compose.material.icons.Icons
 import android.annotation.SuppressLint
 import android.app.ActivityManager
 import android.app.KeyguardManager
@@ -21,41 +17,38 @@ import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
-import androidx.compose.animation.*
-import androidx.compose.animation.core.*
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Error
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.edit
-import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import java.util.Calendar
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -63,7 +56,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import java.util.Calendar
 
 // ─── Konstanta ──────────────────────────────────────────────────────────────
 
@@ -349,138 +341,33 @@ class SholatLockActivity : ComponentActivity() {
 @Composable
 fun SholatLockScreen(isExpiredMode: Boolean, initialPrayerName: String, onUnlocked: () -> Unit) {
     val context = LocalContext.current
-    val sp = remember { context.getSharedPreferences("UNGKER_PREF", Context.MODE_PRIVATE) }
-    val isDarkMode = remember { sp.getBoolean("dark_mode", false) }
-
-    CompositionLocalProvider(LocalIsDarkMode provides isDarkMode) {
-        var creditExpiredNow by remember { mutableStateOf(isExpiredMode) }
-        LaunchedEffect(Unit) {
-            while (!creditExpiredNow) {
-                delay(PLEDGE_CHECK_DELAY)
-                if (pledgeWasUsedAndExpired(context)) creditExpiredNow = true
-            }
-        }
-        
-        // Auto refresh location if GPS mode is on
-        LaunchedEffect(Unit) {
-            if (sp.getBoolean("sholat_gps_mode", false)) {
-                getGpsLocation(context, onSuccess = { lat, lng, tz, label ->
-                    sp.edit(commit = true) {
-                        putFloat("sholat_lat", lat.toFloat())
-                        putFloat("sholat_lng", lng.toFloat())
-                        putInt("sholat_tz", tz)
-                        putString("sholat_city_name", label)
-                    }
-                }, onFail = {})
-            }
-        }
-
-        UngkerTheme(isDarkMode) {
-            AnimatedContent(
-                targetState = creditExpiredNow,
-                transitionSpec = { fadeIn() togetherWith fadeOut() },
-                label = "mode"
-            ) { expired ->
-                if (expired) SholatFinalLockScreen() else SholatPledgeScreen(initialPrayerName = initialPrayerName, onUnlocked = onUnlocked)
-            }
-        }
-    }
-}
-
-@Composable
-private fun StarryBackground() {
-    val isDark = LocalIsDarkMode.current
-    val stars = remember { List(60) { Triple(Math.random().toFloat(), Math.random().toFloat(), Math.random().toFloat()) } }
-    val inf = rememberInfiniteTransition(label = "stars")
-    val twinkle by inf.animateFloat(0f, 1f, infiniteRepeatable(tween(3000, easing = LinearEasing), RepeatMode.Reverse), label = "twinkle")
-    
-    val starColor = if (isDark) Color.White else DarkTheme.bgPage
-    
-    Canvas(modifier = Modifier.fillMaxSize()) {
-        stars.forEach { (x, y, r) ->
-            val alpha = ((twinkle + r) % 1f).let { if (it < 0.5f) it * 2f else (1f - it) * 2f }
-            drawCircle(
-                color = starColor.copy(alpha = 0.15f + alpha * 0.4f),
-                radius = (1.5f + r * 2f),
-                center = Offset(x * size.width, y * size.height * 0.7f)
-            )
-        }
-    }
-}
-
-@Composable
-private fun CrescentMoonOrb(prayerName: String, remainingSec: Long) {
-    val isDark = LocalIsDarkMode.current
-    val accentColor = greenAccent()
-    val textPrimary = textPrimC()
-    
-    val inf = rememberInfiniteTransition(label = "glow")
-    val glowAlpha by inf.animateFloat(0.3f, 0.7f, infiniteRepeatable(tween(2000, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "glowA")
-    
-    Box(contentAlignment = Alignment.Center) {
-        Box(
-            modifier = Modifier
-                .size(180.dp)
-                .background(Brush.radialGradient(listOf(accentColor.copy(alpha = glowAlpha * 0.3f), Color.Transparent)), CircleShape)
-        )
-        Box(
-            modifier = Modifier
-                .size(140.dp)
-                .background(Brush.radialGradient(listOf(cardAltBg(), cardBg())), CircleShape)
-                .border(2.dp, Brush.sweepGradient(listOf(accentColor, accentColor.copy(0.4f), accentColor)), CircleShape),
-            contentAlignment = Alignment.Center
-        ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Icon(Icons.Default.Mosque, null, tint = accentColor, modifier = Modifier.size(48.dp))
-                Text(
-                    LocaleManager.prayerLabel(prayerName).uppercase(),
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Black,
-                    color = accentColor,
-                    letterSpacing = 2.sp
-                )
-            }
-        }
-    }
-    Spacer(Modifier.height(20.dp))
-    if (remainingSec > 0) {
-        Box(
-            modifier = Modifier
-                .background(accentColor.copy(alpha = 0.15f), RoundedCornerShape(20.dp))
-                .border(1.dp, accentColor.copy(alpha = 0.4f), RoundedCornerShape(20.dp))
-                .padding(horizontal = 16.dp, vertical = 6.dp)
-        ) {
-            val mnt = (remainingSec / 60).coerceAtLeast(0)
-            val det = (remainingSec % 60).coerceAtLeast(0)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.Timer, null, tint = accentColor, modifier = Modifier.size(14.dp))
-                Spacer(Modifier.width(4.dp))
-                Text(
-                    LocaleManager.LF("sholat_remaining", mnt, det),
-                    fontSize = 12.sp,
-                    color = accentColor,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-        }
-    }
-}
-
-@Composable
-fun SholatPledgeScreen(initialPrayerName: String, onUnlocked: () -> Unit) {
-    val context = LocalContext.current
     val sp = remember { context.getSharedPreferences(PLEDGE_PREFS, Context.MODE_PRIVATE) }
-    val userRole = remember { sp.getString("user_role", "personal") ?: "personal" }
-    val parentPassword = remember { sp.getString("parent_password", "") ?: "" }
-    
-    val isDark = LocalIsDarkMode.current
-    val accentColor = greenAccent()
-    val textPrimary = textPrimC()
-    val textSecondary = textSecC()
-    
+    val isDarkMode = remember { sp.getBoolean("dark_mode", false) }
+    var creditExpiredNow by remember { mutableStateOf(isExpiredMode) }
     var remainingWindowSec by remember { mutableLongStateOf(0L) }
     var activePrayerName by remember { mutableStateOf(initialPrayerName) }
-    
+
+    LaunchedEffect(Unit) {
+        while (!creditExpiredNow) {
+            delay(PLEDGE_CHECK_DELAY)
+            if (pledgeWasUsedAndExpired(context)) creditExpiredNow = true
+        }
+    }
+
+    // Auto refresh location if GPS mode is on
+    LaunchedEffect(Unit) {
+        if (sp.getBoolean("sholat_gps_mode", false)) {
+            getGpsLocation(context, onSuccess = { lat, lng, tz, label ->
+                sp.edit(commit = true) {
+                    putFloat("sholat_lat", lat.toFloat())
+                    putFloat("sholat_lng", lng.toFloat())
+                    putInt("sholat_tz", tz)
+                    putString("sholat_city_name", label)
+                }
+            }, onFail = {})
+        }
+    }
+
     LaunchedEffect(Unit) {
         while (true) {
             val (inWindow, name) = isWithinPrayerWindow(context)
@@ -489,12 +376,12 @@ fun SholatPledgeScreen(initialPrayerName: String, onUnlocked: () -> Unit) {
                 val lat = sp.getFloat("sholat_lat", -6.2088f).toDouble()
                 val lng = sp.getFloat("sholat_lng", 106.8456f).toDouble()
                 val tz = sp.getInt("sholat_tz", 7)
-                
+
                 val tzId = if (tz >= 0) "GMT+$tz" else "GMT$tz"
-                val cal = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone(tzId))
-                
-                val pt = hitungWaktuSholat(cal.get(java.util.Calendar.YEAR), cal.get(java.util.Calendar.MONTH) + 1, cal.get(java.util.Calendar.DAY_OF_MONTH), lat, lng, tz)
-                
+                val cal = Calendar.getInstance(java.util.TimeZone.getTimeZone(tzId))
+
+                val pt = hitungWaktuSholat(cal.get(Calendar.YEAR), cal.get(Calendar.MONTH) + 1, cal.get(Calendar.DAY_OF_MONTH), lat, lng, tz)
+
                 val pSec = when (name) {
                     "Subuh" -> pt.subuhSec
                     "Dzuhur" -> pt.dzuhurSec
@@ -502,264 +389,117 @@ fun SholatPledgeScreen(initialPrayerName: String, onUnlocked: () -> Unit) {
                     "Maghrib" -> pt.maghribSec
                     else -> pt.isyaSec
                 }
-                val nowSec = getNowSecInTz(tz)
-                remainingWindowSec = maxOf(0L, (pSec + 600.0 - nowSec).toLong())
+                remainingWindowSec = maxOf(0L, (pSec + 600.0 - getNowSecInTz(tz)).toLong())
             }
             delay(WINDOW_UPDATE_DELAY)
         }
     }
 
-    Box(modifier = Modifier.fillMaxSize().background(pageBg())) {
-        StarryBackground()
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .statusBarsPadding()
-                .navigationBarsPadding()
-                .imePadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+    UngkerTheme(isDarkMode) {
+        KerangkaKunci(
+            judul = LocaleManager.LF("sholat_time_of", LocaleManager.prayerLabel(activePrayerName)),
+            keterangan = if (remainingWindowSec > 0) LocaleManager.LF("sholat_remaining", remainingWindowSec / 60, remainingWindowSec % 60) else null,
+            penuh = true,
+            aksi = {
+                if (creditExpiredNow) {
+                    Text(LocaleManager.L("sholat_final_desc"), style = MaterialTheme.typography.bodyLarge)
+                } else if (remember { sp.getString("user_role", "personal") } == "parent") {
+                    ParentPasswordInputField(savedPassword = remember { sp.getString("parent_password", "") ?: "" }, onUnlocked = onUnlocked)
+                } else {
+                    PledgeInputField(onUnlocked = onUnlocked)
+                }
+            }
         ) {
-            Spacer(Modifier.height(40.dp))
+            if (creditExpiredNow) {
+                Text(LocaleManager.L("sholat_lock_desc"), style = MaterialTheme.typography.headlineSmall)
+                Spacer(Modifier.height(16.dp))
+            }
             Text(
-                LocaleManager.LF("sholat_time_of", LocaleManager.prayerLabel(activePrayerName)).uppercase(),
-                fontSize = 12.sp,
-                letterSpacing = 4.sp,
-                color = textSecondary,
-                fontWeight = FontWeight.Black
+                "إِنَّ الصَّلَاةَ كَانَتْ عَلَى الْمُؤْمِنِينَ كِتَابًا مَّوْقُوتًا",
+                style = AyatStyle.copy(fontSize = 25.sp, lineHeight = 52.sp, textAlign = TextAlign.Right),
+                modifier = Modifier.fillMaxWidth()
             )
-            Spacer(Modifier.height(24.dp))
-            CrescentMoonOrb(activePrayerName, remainingWindowSec)
-            Spacer(Modifier.height(32.dp))
-            
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(accentColor.copy(alpha = 0.1f), RoundedCornerShape(24.dp))
-                    .border(1.dp, accentColor.copy(0.2f), RoundedCornerShape(24.dp))
-                    .padding(24.dp)
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(
-                        "إِنَّ الصَّلَاةَ كَانَتْ عَلَى الْمُؤْمِنِينَ كِتَابًا مَّوْقُوتًا",
-                        color = textPrimary,
-                        textAlign = TextAlign.Center,
-                        fontSize = 18.sp,
-                        lineHeight = 32.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Spacer(Modifier.height(12.dp))
-                    Text(
-                        LocaleManager.L("sholat_quote"),
-                        fontSize = 12.sp,
-                        color = textSecondary,
-                        textAlign = TextAlign.Center,
-                        fontStyle = FontStyle.Italic,
-                        lineHeight = 20.sp
-                    )
-                }
-            }
-            
-            Spacer(Modifier.height(24.dp))
-            
-            if (userRole == "parent") {
-                ParentPasswordInputField(savedPassword = parentPassword, onUnlocked = onUnlocked)
-            } else {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(cardBg(), RoundedCornerShape(16.dp))
-                        .border(1.dp, dividerC(), RoundedCornerShape(16.dp))
-                        .padding(16.dp)
-                ) {
-                    Text(
-                        LocaleManager.L("sholat_pledge_text"),
-                        color = textPrimary,
-                        textAlign = TextAlign.Center,
-                        fontSize = 14.sp,
-                        lineHeight = 22.sp,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
-                
-                Spacer(Modifier.height(20.dp))
-                PledgeInputField(onUnlocked = onUnlocked)
-            }
-            Spacer(Modifier.height(40.dp))
+            Text(LocaleManager.L("sholat_quote"), style = MaterialTheme.typography.bodyMedium)
         }
     }
 }
 
+/** Kolom isian putih, supaya terbaca di atas kelima warna langit. */
 @Composable
-fun ParentPasswordInputField(savedPassword: String, onUnlocked: () -> Unit) {
+private fun warnaKolom() = OutlinedTextFieldDefaults.colors(
+    focusedTextColor = LightTheme.textPrimary, unfocusedTextColor = LightTheme.textPrimary,
+    disabledTextColor = LightTheme.textPrimary, errorTextColor = LightTheme.textPrimary,
+    focusedContainerColor = Color.White, unfocusedContainerColor = Color.White,
+    disabledContainerColor = Color.White, errorContainerColor = Color.White,
+    focusedPlaceholderColor = LightTheme.textMuted, unfocusedPlaceholderColor = LightTheme.textMuted,
+    errorPlaceholderColor = LightTheme.textMuted,
+    cursorColor = LightTheme.green, errorCursorColor = LightTheme.red,
+    focusedBorderColor = LightTheme.green, unfocusedBorderColor = Color.Transparent,
+    disabledBorderColor = Color.Transparent, errorBorderColor = LightTheme.red,
+)
+
+/** Pesan di atas warna langit; ikon membedakan benar dan salah karena merah/hijau tidak terbaca di sana. */
+@Composable
+private fun PesanKolom(teks: String, benar: Boolean) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
+        Icon(if (benar) Icons.Default.CheckCircle else Icons.Default.Error, contentDescription = null, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(teks, style = MaterialTheme.typography.titleMedium)
+    }
+}
+
+@Composable
+private fun ParentPasswordInputField(savedPassword: String, onUnlocked: () -> Unit) {
     var input by remember { mutableStateOf("") }
     var isError by remember { mutableStateOf(false) }
     var success by remember { mutableStateOf(false) }
     val focus = remember { FocusRequester() }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    
-    val accentColor = greenAccent()
-    val textPrimary = textPrimC()
 
     LaunchedEffect(Unit) {
         delay(600)
         try { focus.requestFocus() } catch (_: Exception) {}
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(
-            LocaleManager.L("sholat_password_title"),
-            color = textSecC(),
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.fillMaxWidth(),
-            textAlign = TextAlign.Center
-        )
-
-        OutlinedTextField(
-            value = input,
-            onValueChange = { 
-                if (success) return@OutlinedTextField
-                input = it
-                isError = false
-                if (it == savedPassword) {
-                    success = true
-                    savePledgeCredit(context)
-                    scope.launch {
-                        delay(UNLOCK_DELAY_MS)
-                        onUnlocked()
-                    }
+    Text(LocaleManager.L("sholat_password_title"), style = MaterialTheme.typography.titleMedium)
+    OutlinedTextField(
+        value = input,
+        onValueChange = {
+            if (success) return@OutlinedTextField
+            input = it
+            isError = false
+            if (it == savedPassword) {
+                success = true
+                savePledgeCredit(context)
+                scope.launch {
+                    delay(UNLOCK_DELAY_MS)
+                    onUnlocked()
                 }
-            },
-            modifier = Modifier
-                .fillMaxWidth()
-                .focusRequester(focus),
-            placeholder = { Text(LocaleManager.L("sholat_parent_password_placeholder"), color = textMutC(), fontSize = 14.sp) },
-            singleLine = true,
-            enabled = !success,
-            isError = isError,
-            shape = RoundedCornerShape(16.dp),
-            visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
-            keyboardOptions = KeyboardOptions(
-                imeAction = ImeAction.Done,
-                keyboardType = KeyboardType.Password
-            ),
-            keyboardActions = KeyboardActions(onDone = { if (!success) isError = input != savedPassword }),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedTextColor = textPrimary,
-                unfocusedTextColor = textPrimary,
-                disabledTextColor = Color(0xFF4ADE80),
-                focusedBorderColor = accentColor,
-                unfocusedBorderColor = dividerC(),
-                errorBorderColor = Color.Red,
-                disabledBorderColor = Color(0xFF4ADE80),
-                focusedContainerColor = cardBg(),
-                unfocusedContainerColor = cardBg(),
-                disabledContainerColor = cardBg()
-            )
-        )
-
-        if (isError) {
-            Text(
-                LocaleManager.L("sholat_password_error"),
-                color = Color.Red,
-                fontSize = 12.sp,
-                modifier = Modifier.fillMaxWidth(),
-                textAlign = TextAlign.Center
-            )
-        }
-
-        AnimatedVisibility(visible = success) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(
-                    LocaleManager.L("sholat_unlock_password"),
-                    color = Color(0xFF2D6A4F),
-                    fontWeight = FontWeight.Black,
-                    fontSize = 15.sp
-                )
             }
-        }
-    }
+        },
+        modifier = Modifier.fillMaxWidth().focusRequester(focus),
+        placeholder = { Text(LocaleManager.L("sholat_parent_password_placeholder")) },
+        singleLine = true,
+        enabled = !success,
+        isError = isError,
+        shape = MaterialTheme.shapes.medium,
+        visualTransformation = PasswordVisualTransformation(),
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done, keyboardType = KeyboardType.Password),
+        keyboardActions = KeyboardActions(onDone = { if (!success) isError = input != savedPassword }),
+        colors = warnaKolom()
+    )
+    if (isError) PesanKolom(LocaleManager.L("sholat_password_error"), benar = false)
+    if (success) PesanKolom(LocaleManager.L("sholat_unlock_password"), benar = true)
 }
 
 @Composable
-fun SholatFinalLockScreen() {
-    val accentColor = greenAccent()
-    val textPrimary = textPrimC()
-    val textSecondary = textSecC()
-    
-    val inf = rememberInfiniteTransition(label = "final")
-    val pulse by inf.animateFloat(0.9f, 1.05f, infiniteRepeatable(tween(1500, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "pulse")
-    
-    Box(
-        modifier = Modifier.fillMaxSize().background(pageBg()),
-        contentAlignment = Alignment.Center
-    ) {
-        StarryBackground()
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.padding(horizontal = 32.dp)
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Box(
-                    modifier = Modifier
-                        .size((200 * pulse).dp)
-                        .background(Brush.radialGradient(listOf(accentColor.copy(0.15f), Color.Transparent)), CircleShape)
-                )
-                Box(
-                    modifier = Modifier
-                        .size(140.dp)
-                        .background(Brush.radialGradient(listOf(cardAltBg(), cardBg())), CircleShape)
-                        .border(2.dp, accentColor, CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(Icons.Default.Mosque, null, tint = accentColor, modifier = Modifier.size(64.dp))
-                }
-            }
-            Spacer(Modifier.height(40.dp))
-            Text(
-                LocaleManager.L("sholat_lock_title").uppercase(),
-                fontSize = 12.sp,
-                letterSpacing = 6.sp,
-                color = accentColor,
-                fontWeight = FontWeight.Black
-            )
-            Spacer(Modifier.height(12.dp))
-            Text(
-                LocaleManager.L("sholat_lock_desc"),
-                fontSize = 28.sp,
-                fontWeight = FontWeight.Black,
-                color = textPrimary,
-                textAlign = TextAlign.Center,
-                lineHeight = 38.sp
-            )
-            Spacer(Modifier.height(24.dp))
-            Text(
-                LocaleManager.L("sholat_final_desc"),
-                fontSize = 14.sp,
-                color = textSecondary,
-                textAlign = TextAlign.Center
-            )
-        }
-    }
-}
-
-@Composable
-fun PledgeInputField(onUnlocked: () -> Unit) {
+private fun PledgeInputField(onUnlocked: () -> Unit) {
     var input by remember { mutableStateOf("") }
     var success by remember { mutableStateOf(false) }
     val focus = remember { FocusRequester() }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    
-    val accentColor = greenAccent()
-    val textPrimary = textPrimC()
 
     LaunchedEffect(Unit) {
         delay(600)
@@ -767,72 +507,45 @@ fun PledgeInputField(onUnlocked: () -> Unit) {
     }
 
     val pledgeText = LocaleManager.getPledgeText()
-    val isCorrect = input.trim().equals(pledgeText, ignoreCase = true)
-    val progress = (input.length.toFloat() / pledgeText.length).coerceIn(0f, 1f)
+    val cocok = pledgeText.commonPrefixWith(input.trimStart(), ignoreCase = true).length
+    val salah = input.trim().length > cocok
 
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        LinearProgressIndicator(
-            progress = { progress },
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(8.dp)
-                .clip(CircleShape),
-            color = if (isCorrect) Color(0xFF4ADE80) else accentColor,
-            trackColor = trackBg()
-        )
-
-        OutlinedTextField(
-            value = input,
-            onValueChange = { new ->
-                if (success) return@OutlinedTextField
-                input = new
-                if (new.trim().equals(LocaleManager.getPledgeText(), ignoreCase = true)) {
-                    success = true
-                    savePledgeCredit(context)
-                    scope.launch {
-                        delay(UNLOCK_DELAY_MS)
-                        onUnlocked()
-                    }
+    // Bagian yang sudah diketik benar digarisbawahi, jadi kalimat ini sekaligus penunjuk kemajuan
+    Text(
+        buildAnnotatedString {
+            append(pledgeText)
+            addStyle(SpanStyle(textDecoration = TextDecoration.Underline), 0, cocok)
+        },
+        style = MaterialTheme.typography.titleMedium
+    )
+    OutlinedTextField(
+        value = input,
+        onValueChange = { new ->
+            if (success) return@OutlinedTextField
+            input = new
+            if (new.trim().equals(pledgeText, ignoreCase = true)) {
+                success = true
+                savePledgeCredit(context)
+                scope.launch {
+                    delay(UNLOCK_DELAY_MS)
+                    onUnlocked()
                 }
-            },
-            modifier = Modifier
-                .fillMaxWidth()
-                .focusRequester(focus),
-            placeholder = { Text(LocaleManager.L("sholat_pledge_placeholder"), color = textMutC(), fontSize = 14.sp) },
-            minLines = 3,
-            enabled = !success,
-            shape = RoundedCornerShape(16.dp),
-            keyboardOptions = KeyboardOptions(
-                imeAction = ImeAction.Done,
-                capitalization = KeyboardCapitalization.Sentences,
-                keyboardType = KeyboardType.Text
-            ),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedTextColor = textPrimary,
-                unfocusedTextColor = textPrimary,
-                disabledTextColor = Color(0xFF4ADE80),
-                focusedBorderColor = if (isCorrect) Color(0xFF4ADE80) else accentColor,
-                unfocusedBorderColor = dividerC(),
-                disabledBorderColor = Color(0xFF4ADE80),
-                focusedContainerColor = cardBg(),
-                unfocusedContainerColor = cardBg(),
-                disabledContainerColor = cardBg()
-            )
-        )
-
-        AnimatedVisibility(visible = success) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-Text(
-                    LocaleManager.L("sholat_unlock_pledge"),
-                    color = Color(0xFF2D6A4F),
-                    fontWeight = FontWeight.Black,
-                    fontSize = 15.sp
-                )
             }
-        }
-    }
+        },
+        modifier = Modifier.fillMaxWidth().focusRequester(focus),
+        placeholder = { Text(LocaleManager.L("sholat_pledge_placeholder")) },
+        minLines = 2,
+        maxLines = 3,
+        enabled = !success,
+        isError = salah,
+        shape = MaterialTheme.shapes.medium,
+        keyboardOptions = KeyboardOptions(
+            imeAction = ImeAction.Done,
+            capitalization = KeyboardCapitalization.Sentences,
+            keyboardType = KeyboardType.Text
+        ),
+        colors = warnaKolom()
+    )
+    if (success) PesanKolom(LocaleManager.L("sholat_unlock_pledge"), benar = true)
+    else if (salah) PesanKolom(LocaleManager.L("sholat_pledge_mismatch"), benar = false)
 }

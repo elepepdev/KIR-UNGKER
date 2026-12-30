@@ -636,9 +636,7 @@ class UngkerService : Service() {
         } catch (_: Exception) {}
     }
 
-    private fun appLabel(pkg: String): String = try {
-        packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)).toString()
-    } catch (_: Exception) { pkg }
+    private fun appLabel(pkg: String): String = namaAplikasi(pkg) ?: pkg
 
     private fun showUnblockedSocialMediaNotification(packageName: String) {
         val currentTime = System.currentTimeMillis()

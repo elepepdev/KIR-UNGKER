@@ -83,7 +83,6 @@ object LocaleManager {
         "home_cooldown" to Pair("On cooldown! Wait {0}m {1}s", "Masih jeda! Tunggu {0}m {1}d lagi"),
         "home_unprotected_title" to Pair("Apps not locked yet", "Aplikasi belum dikunci"),
         "home_others" to Pair("+{0} others", "+{0} lainnya"),
-        "home_read_progress" to Pair("Reading Progress", "Progres Membaca"),
         "home_streak_days" to Pair("{0}-day streak", "Streak {0} hari"),
         "home_compatibility_desc" to Pair("Your phone limits automatic lock screens. Enable the permissions below so UNGKER can work fully.", "Sistem HP-mu membatasi layar kunci otomatis. Aktifkan izin berikut agar UNGKER berfungsi penuh."),
         "home_already_enabled" to Pair("I've Enabled It", "Sudah Saya Aktifkan"),
@@ -250,7 +249,6 @@ object LocaleManager {
         "settings_language" to Pair("Language", "Bahasa"),
 
         // === SHOLAT LOCK ===
-        "sholat_lock_title" to Pair("Prayer Time", "Waktu Sholat"),
         "sholat_lock_desc" to Pair("Time to pray", "Saatnya menunaikan sholat"),
 
         // === PRAYER NOTIFICATION ===
@@ -349,12 +347,9 @@ object LocaleManager {
 
         // === LOCK ACTIVITY ===
         "lock_game_cooldown_heading" to Pair("The Game Is on Cooldown", "Game Sedang Jeda"),
-        "lock_game_cooldown_desc" to Pair("Wait {0} more seconds or use 'Read Aloud'.", "Tunggu {0} detik lagi atau gunakan 'Baca Suara'."),
-        "lock_game_try_again" to Pair("Try Again", "Coba Lagi"),
+        "lock_game_cooldown_desc" to Pair("The next round opens in {0} seconds.", "Bisa main lagi dalam {0} detik."),
         "lock_puzzle_instruction" to Pair("Arrange these verse fragments:", "Susunlah potongan ayat ini:"),
-        "lock_success_title" to Pair("AMAZING!", "MANTAP!"),
         "lock_success_reward" to Pair("+{0} minutes of access time", "+{0} menit waktu akses"),
-        "lock_session_title" to Pair("Qur'an Session", "Sesi Mengaji"),
 
         // === LOCK ACTIVITY ===
         "lock_tutorial_toast" to Pair("Complete the challenge to unlock", "Selesaikan tantangan untuk membuka kunci"),
@@ -362,22 +357,15 @@ object LocaleManager {
         "lock_repeat_verse" to Pair("Repeat this verse until it turns green", "Ulangi ayat ini sampai hijau"),
         "lock_surah_label" to Pair("Surah {0}", "Surah {0}"),
         "lock_cannot_speak" to Pair("Can't speak right now?", "Tidak bisa bersuara sekarang?"),
-        "lock_stt_unavailable" to Pair("Not Available", "Tidak Tersedia"),
         "lock_finish_check" to Pair("Done & Check", "Selesai & Cek"),
         "lock_start_reading" to Pair("Start Reading", "Mulai Mengaji"),
-        "lock_continue" to Pair("CONTINUE", "LANJUT"),
-        "lock_check" to Pair("CHECK", "PERIKSA"),
-        "lock_amazing_arabic" to Pair("أحسنت!", "أحسنت!"),
         "lock_all_done" to Pair("Alhamdulillah! All verses completed.", "Alhamdulillah! Semua ayat selesai."),
         "lock_not_matched" to Pair("Not quite right ({0}/{1} words). Try again.", "Belum pas ({0}/{1} kata). Coba ulangi."),
-        "lock_voice_unsupported" to Pair("Voice recognition is not supported on this phone", "Pengenalan suara tidak didukung di HP ini"),
         "lock_voice_alternative" to Pair("Play the word game instead", "Mainkan game susun kata saja"),
-        "lock_voice_ready" to Pair("Ready to listen...", "Siap mendengarkan..."),
+        "lock_voice_ready" to Pair("Tap the button, then read the verse.", "Ketuk tombol, lalu baca ayatnya."),
         "lock_voice_unavailable" to Pair("Voice recognition is not available on this device", "Pengenalan suara tidak tersedia di perangkat ini"),
         "lock_listening_verse" to Pair("Listening to verse {0}...", "Mendengarkan ayat {0}..."),
         "lock_connection_lost" to Pair("Connection lost! Switching to quiz mode...", "Koneksi terputus! Mengalihkan ke mode kuis..."),
-        "lock_verse_of" to Pair("Verse {0} of {1}", "Ayat {0} dari {1}"),
-        "lock_read_this_verse" to Pair("Read this verse", "Bacalah ayat ini"),
 
         // === MUSHAF ===
         "mushaf_page_number" to Pair("Page {0}", "Halaman {0}"),
@@ -408,9 +396,9 @@ object LocaleManager {
         "sholat_pledge_placeholder" to Pair("Type promise here...", "Ketik janji di sini..."),
 
         // === SHOLAT LOCK PLEDGE ===
-        "sholat_pledge_text" to Pair("I promise to go and pray after using this app, and indeed Allah is All-Seeing", "Saya berjanji akan pergi sholat setelah menggunakan aplikasi ini, dan sesungguhnya Allah Maha Melihat"),
 
         // === SHOLAT LOCK OTHER STRINGS ===
+        "sholat_pledge_text" to Pair("I promise to go and pray after using this app, and indeed Allah is All-Seeing", "Saya berjanji akan pergi sholat setelah menggunakan aplikasi ini, dan sesungguhnya Allah Maha Melihat"),
         "sholat_password_title" to Pair("Enter Parent Password", "Masukkan Password Orang Tua"),
         "sholat_password_error" to Pair("Wrong password!", "Password salah!"),
         "sholat_quote" to Pair("\"Indeed, prayer has been decreed upon the believers at specified times.\" (Qur'an 4:103)", "\"Sesungguhnya sholat adalah kewajiban yang ditentukan waktunya atas orang-orang mukmin.\" (QS. An-Nisa: 103)"),
@@ -480,7 +468,7 @@ object LocaleManager {
         "btn_start_reading" to Pair("Start Reading", "Mulai Membaca"),
         "btn_exit_later" to Pair("Later, exit app", "Nanti saja, keluar aplikasi"),
         "btn_open_mushaf" to Pair("Open Mushaf", "Buka Mushaf"),
-        "social_lock_mushaf_hint" to Pair("Tap the button above to open the Mushaf.\nPages you read are detected automatically.", "Ketuk tombol di atas untuk membuka Mushaf.\nHalaman yang dibaca akan otomatis terdeteksi."),
+        "social_lock_mushaf_hint" to Pair("Tap the button below to open the Mushaf.\nPages you read are detected automatically.", "Ketuk tombol di bawah untuk membuka Mushaf.\nHalaman yang dibaca akan otomatis terdeteksi."),
         "btn_unlock" to Pair("Unlock", "Buka Kunci"),
         "btn_close" to Pair("Close", "Tutup"),
 
@@ -572,17 +560,23 @@ object LocaleManager {
         "social_choice_continue" to Pair("Keep Browsing", "Lanjut Bermain"),
         "social_choice_continue_desc" to Pair("+30 minutes of extra time", "+30 menit waktu tambahan"),
         "social_choice_desc" to Pair("You have read 5 pages of the mushaf.", "Kamu telah membaca 5 halaman mushaf."),
-        "social_choice_footer" to Pair("Choose mindfully.", "Pilihlah dengan penuh kesadaran."),
         "social_choice_ikhlas" to Pair("Stop for the sake of Allah (Recommended)", "Ikhlas karena Allah (Disarankan)"),
         "social_choice_ikhlas_desc" to Pair("Use social media again tomorrow.", "Gunakan media sosial lagi besok."),
         "social_choice_question" to Pair("Now, what is your intention?", "Sekarang, bagaimana niatmu?"),
         "social_choice_title" to Pair("Alhamdulillah!", "Alhamdulillah!"),
         "social_password_desc" to Pair("Enter the password to unlock the app.", "Masukkan password untuk membuka kunci aplikasi."),
         "social_read_count" to Pair("{0} / 5 pages", "{0} / 5 halaman"),
-        "social_read_desc" to Pair("Open the Mushaf and read 5 pages of the Qur'an.", "Buka Mushaf dan baca 5 halaman Al-Qur'an."),
-        "social_read_done" to Pair("Done! Continue to the next step", "Selesai! Lanjut ke langkah berikutnya"),
         "social_read_title" to Pair("Read 5 Pages of the Mushaf", "Baca 5 Halaman Mushaf"),
         "social_warn_desc" to Pair("{0} is not on Ungker's block list yet. Enable the restriction to keep your focus protected.", "{0} belum masuk daftar blokir Ungker. Aktifkan pembatasannya agar fokusmu tetap terjaga."),
+        "social_offer" to Pair("Read 5 pages of the mushaf to get 30 more minutes.", "Baca 5 halaman mushaf untuk mendapat 30 menit lagi."),
+        "lock_app_locked" to Pair("{0} is locked", "{0} terkunci"),
+        "lock_add_time" to Pair("Add access time", "Tambah waktu akses"),
+        "lock_task" to Pair("Read {0} verses to get {1} minutes.", "Baca {0} ayat untuk mendapat {1} menit."),
+        "lock_task_game" to Pair("Put {0} verses in order to get {1} minutes.", "Susun {0} ayat untuk mendapat {1} menit."),
+        "lock_use_voice" to Pair("Read aloud", "Baca dengan suara"),
+        "lock_word_right" to Pair("right", "benar"),
+        "lock_word_wrong" to Pair("wrong place", "salah tempat"),
+        "sholat_pledge_mismatch" to Pair("Some letters don't match yet.", "Ada huruf yang belum sama."),
         "social_warn_title" to Pair("Restriction Not Active Yet!", "Pembatasan Belum Aktif!")
     )
     

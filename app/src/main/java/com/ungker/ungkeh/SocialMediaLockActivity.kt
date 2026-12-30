@@ -1,63 +1,32 @@
 package com.ungker.ungkeh
 
-import android.Manifest
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
-import android.net.ConnectivityManager
-import android.net.NetworkCapabilities
 import android.os.Build
 import android.os.Bundle
-import android.speech.RecognitionListener
-import android.speech.RecognizerIntent
-import android.speech.SpeechRecognizer
 import android.view.WindowManager
-import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.*
-import androidx.compose.animation.core.*
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.MenuBook
-import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.text.withStyle
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.zIndex
-import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import com.ungker.ungkeh.data.PreferenceManager
 import kotlinx.coroutines.CoroutineScope
@@ -65,12 +34,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import java.text.SimpleDateFormat
-import java.util.Calendar
-import java.util.Date
-import java.util.Locale
 
 class SocialMediaLockActivity : ComponentActivity() {
 
@@ -129,19 +92,13 @@ class SocialMediaLockActivity : ComponentActivity() {
         setContent {
             val sp = remember { getSharedPreferences("UNGKER_PREF", Context.MODE_PRIVATE) }
             val isDarkMode = remember { sp.getBoolean("dark_mode", false) }
-            SideEffect { setStatusBarIcons(isDarkMode) }
             UngkerTheme(isDarkMode) {
-                Surface(
-                    modifier = Modifier.fillMaxSize().background(pageBg()).systemBarsPadding(),
-                    color = pageBg()
-                ) {
-                    key(targetPackage, isWarning) {
-                        SocialMediaLockScreen(
-                            targetPackage = targetPackage,
-                            isWarning = isWarning,
-                            onDismiss = { finish() }
-                        )
-                    }
+                key(targetPackage, isWarning) {
+                    SocialMediaLockScreen(
+                        targetPackage = targetPackage,
+                        isWarning = isWarning,
+                        onDismiss = { finish() }
+                    )
                 }
             }
         }
@@ -172,16 +129,6 @@ class SocialMediaLockActivity : ComponentActivity() {
 @Composable
 fun SocialMediaLockScreen(targetPackage: String?, isWarning: Boolean = false, onDismiss: () -> Unit) {
     val context = LocalContext.current
-    val dark = LocalIsDarkMode.current
-    
-    val textPrim = if (dark) Color(0xFFF1F5F9) else Color(0xFF4B4B4B)
-    val textSec = if (dark) Color(0xFF94A3B8) else Color(0xFF757575)
-    val cardBg = cardBg()
-    val greenAccent = greenAccent()
-    val greenBg = greenBgC()
-    val blueAccent = Color(0xFF1CB0F6)
-    val orangeAccent = Color(0xFFFF9800)
-    
     // Get PreferenceManager
     val prefs = remember { PreferenceManager(context) }
     val userRole = remember { prefs.getUserRole() }
@@ -201,7 +148,6 @@ fun SocialMediaLockScreen(targetPackage: String?, isWarning: Boolean = false, on
             }
         ) 
     }
-    var pagesRead by rememberSaveable { mutableIntStateOf(0) }
     
     // Handler functions that need to capture context
     val navigateToHome: () -> Unit = {
@@ -248,89 +194,33 @@ fun SocialMediaLockScreen(targetPackage: String?, isWarning: Boolean = false, on
     }
     
     when (currentState) {
-        SocialMediaLockState.INTRODUCTION -> {
-            IntroductionScreen(
-                dark = dark,
-                textPrim = textPrim,
-                textSec = textSec,
-                cardBg = cardBg,
-                greenAccent = greenAccent,
-                greenBg = greenBg,
-                onStartChallenge = { 
-                    prefs.setIsInUnlockChallenge(true)
-                    currentState = SocialMediaLockState.READING_CHALLENGE
-                },
-                onExit = navigateToHome // Tambahkan opsi keluar
-            )
-        }
-        
-        SocialMediaLockState.READING_CHALLENGE -> {
-            ReadingChallengeScreen(
-                dark = dark,
-                textPrim = textPrim,
-                textSec = textSec,
-                cardBg = cardBg,
-                greenAccent = greenAccent,
-                greenBg = greenBg,
-                onReadMushaf = {
-                    // Open mushaf
-                    val intent = Intent(context, MainActivity::class.java).apply {
-                        putExtra("initial_tab", TAB_QURAN)
-                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-                    }
-                    context.startActivity(intent)
-                },
-                onPagesUpdated = { newCount ->
-                    pagesRead = newCount
-                    if (newCount >= 5) {
-                        if (userRole == "parent") {
-                            currentState = SocialMediaLockState.PARENT_PASSWORD
-                        } else {
-                            currentState = SocialMediaLockState.CHOICE_SCREEN
-                        }
-                    }
-                },
-                onExit = navigateToHome
-            )
-        }
-        
-        SocialMediaLockState.CHOICE_SCREEN -> {
-            ChoiceScreen(
-                dark = dark,
-                textPrim = textPrim,
-                textSec = textSec,
-                cardBg = cardBg,
-                greenAccent = greenAccent,
-                greenBg = greenBg,
-                blueAccent = blueAccent,
-                orangeAccent = orangeAccent,
-                onChooseContinue = handleContinue,
-                onChooseIkhlas = handleIkhlas
-            )
-        }
+        SocialMediaLockState.INTRODUCTION -> IntroductionScreen(
+            onStartChallenge = {
+                prefs.setIsInUnlockChallenge(true)
+                currentState = SocialMediaLockState.READING_CHALLENGE
+            },
+            onExit = navigateToHome
+        )
 
-        SocialMediaLockState.PARENT_PASSWORD -> {
-            ParentPasswordUnlockScreen(
-                dark = dark,
-                textPrim = textPrim,
-                textSec = textSec,
-                cardBg = cardBg,
-                greenAccent = greenAccent,
-                savedPassword = savedPassword,
-                onUnlock = handleContinue
-            )
-        }
+        SocialMediaLockState.READING_CHALLENGE -> ReadingChallengeScreen(
+            onReadMushaf = {
+                val intent = Intent(context, MainActivity::class.java).apply {
+                    putExtra("initial_tab", TAB_QURAN)
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                }
+                context.startActivity(intent)
+            },
+            onFinished = {
+                currentState = if (userRole == "parent") SocialMediaLockState.PARENT_PASSWORD else SocialMediaLockState.CHOICE_SCREEN
+            },
+            onExit = navigateToHome
+        )
 
-        SocialMediaLockState.HARD_LOCKED -> {
-            HardLockedScreen(
-                dark = dark,
-                textPrim = textPrim,
-                textSec = textSec,
-                cardBg = cardBg,
-                orangeAccent = orangeAccent,
-                onDismiss = navigateToHome
-            )
-        }
+        SocialMediaLockState.CHOICE_SCREEN -> ChoiceScreen(onChooseContinue = handleContinue, onChooseIkhlas = handleIkhlas)
+
+        SocialMediaLockState.PARENT_PASSWORD -> ParentPasswordUnlockScreen(savedPassword = savedPassword, onUnlock = handleContinue)
+
+        SocialMediaLockState.HARD_LOCKED -> HardLockedScreen(onDismiss = navigateToHome)
 
         SocialMediaLockState.WARNING -> {
             WarningScreen(
@@ -361,689 +251,163 @@ enum class SocialMediaLockState {
 }
 
 @Composable
-fun WarningScreen(
-    targetPackage: String?,
-    onExit: () -> Unit,
-    onEnableProtection: () -> Unit
-) {
+private fun WarningScreen(targetPackage: String?, onExit: () -> Unit, onEnableProtection: () -> Unit) {
     val context = LocalContext.current
-    val pm = context.packageManager
-    val appName = remember {
-        try {
-            targetPackage?.let { pm.getApplicationLabel(pm.getApplicationInfo(it, 0)).toString() } ?: LocaleManager.L("social_lock_fallback_app")
-        } catch (e: Exception) { LocaleManager.L("social_lock_fallback_app") }
-    }
-
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color(0xFF7F1D1D)) // Dark Red Background
-            .padding(32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Icon(Icons.Default.Warning, contentDescription = null, tint = Color.White, modifier = Modifier.size(80.dp))
-        
-        Spacer(modifier = Modifier.height(24.dp))
-        
-        Text(
-            text = LocaleManager.L("social_warn_title"),
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.ExtraBold,
-            color = Color.White,
-            textAlign = TextAlign.Center
-        )
-        
-        Spacer(modifier = Modifier.height(16.dp))
-        
-        Text(
-            text = LocaleManager.LF("social_warn_desc", appName),
-            style = MaterialTheme.typography.bodyLarge,
-            color = Color(0xFFFECACA),
-            textAlign = TextAlign.Center
-        )
-        
-        Spacer(modifier = Modifier.height(40.dp))
-
-        Button(
-            onClick = onEnableProtection,
-            modifier = Modifier.fillMaxWidth().height(56.dp),
-            shape = RoundedCornerShape(16.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color(0xFF7F1D1D))
-        ) {
-            Text(LocaleManager.L("social_lock_enable_now"), fontWeight = FontWeight.Bold)
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        OutlinedButton(
-            onClick = onExit,
-            modifier = Modifier.fillMaxWidth().height(56.dp),
-            shape = RoundedCornerShape(16.dp),
-            border = BorderStroke(1.dp, Color.White),
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)
-        ) {
-            Text(LocaleManager.L("social_lock_exit"))
-        }
-    }
-}
-
-@Composable
-fun IntroductionScreen(
-    dark: Boolean,
-    textPrim: Color,
-    textSec: Color,
-    cardBg: Color,
-    greenAccent: Color,
-    greenBg: Color,
-    onStartChallenge: () -> Unit,
-    onExit: () -> Unit
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Icon(Icons.Default.Smartphone, contentDescription = null, tint = greenAccent, modifier = Modifier.size(80.dp))
-        
-        Spacer(modifier = Modifier.height(24.dp))
-        
-        Text(
-            text = LocaleManager.L("social_lock_title"),
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.Bold,
-            color = textPrim,
-            textAlign = TextAlign.Center
-        )
-        
-        Spacer(modifier = Modifier.height(16.dp))
-        
-        Text(
-            text = LocaleManager.L("social_lock_time_desc"),
-            style = MaterialTheme.typography.bodyLarge,
-            color = textSec,
-            textAlign = TextAlign.Center
-        )
-        
-        Spacer(modifier = Modifier.height(32.dp))
-        
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = greenBg),
-            shape = RoundedCornerShape(16.dp)
-        ) {
-            Column(
-                modifier = Modifier.padding(20.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Icon(
-                    Icons.AutoMirrored.Filled.MenuBook,
-                    contentDescription = null,
-                    tint = greenAccent,
-                    modifier = Modifier.size(48.dp)
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-                Text(
-                    text = LocaleManager.L("social_read_title"),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = greenAccent
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = LocaleManager.L("social_lock_desc"),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = textSec,
-                    textAlign = TextAlign.Center
-                )
+    val appName = remember { targetPackage?.let { context.namaAplikasi(it) } ?: LocaleManager.L("social_lock_fallback_app") }
+    KerangkaKunci(
+        judul = LocaleManager.L("social_warn_title"),
+        aksi = {
+            Button(onClick = onEnableProtection, modifier = TombolPenuh, shape = MaterialTheme.shapes.medium) {
+                Text(LocaleManager.L("social_lock_enable_now"), style = MaterialTheme.typography.titleMedium)
             }
+            TextButton(onClick = onExit, modifier = Modifier.fillMaxWidth()) { Text(LocaleManager.L("social_lock_exit")) }
         }
-        
-        Spacer(modifier = Modifier.height(40.dp))
-        
-        Button(
-            onClick = onStartChallenge,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(56.dp),
-            shape = RoundedCornerShape(16.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = greenAccent)
-        ) {
-            Icon(Icons.Default.PlayArrow, contentDescription = null)
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = LocaleManager.L("btn_start_reading"),
-                fontWeight = FontWeight.Bold,
-                fontSize = 18.sp
-            )
-        }
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        TextButton(
-            onClick = onExit,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text(
-                text = LocaleManager.L("btn_exit_later"),
-                color = textSec,
-                style = MaterialTheme.typography.bodyMedium,
-                textDecoration = TextDecoration.Underline
-            )
-        }
+    ) {
+        Text(LocaleManager.LF("social_warn_desc", appName), style = MaterialTheme.typography.titleLarge)
     }
 }
 
 @Composable
-fun ReadingChallengeScreen(
-    dark: Boolean,
-    textPrim: Color,
-    textSec: Color,
-    cardBg: Color,
-    greenAccent: Color,
-    greenBg: Color,
-    onReadMushaf: () -> Unit,
-    onPagesUpdated: (Int) -> Unit,
-    onExit: () -> Unit
-) {
+private fun IntroductionScreen(onStartChallenge: () -> Unit, onExit: () -> Unit) {
+    KerangkaKunci(
+        judul = LocaleManager.L("social_lock_title"),
+        keterangan = LocaleManager.L("social_lock_time_desc"),
+        aksi = {
+            Button(onClick = onStartChallenge, modifier = TombolPenuh, shape = MaterialTheme.shapes.medium) {
+                Text(LocaleManager.L("btn_start_reading"), style = MaterialTheme.typography.titleMedium)
+            }
+            TextButton(onClick = onExit, modifier = Modifier.fillMaxWidth()) { Text(LocaleManager.L("btn_exit_later")) }
+        }
+    ) {
+        Text(LocaleManager.L("social_offer"), style = MaterialTheme.typography.headlineSmall)
+    }
+}
+
+@Composable
+private fun ReadingChallengeScreen(onReadMushaf: () -> Unit, onFinished: () -> Unit, onExit: () -> Unit) {
     val context = LocalContext.current
     val prefs = remember { PreferenceManager(context) }
-    
-    // Use state to properly trigger recomposition
-    var currentPages by remember { mutableIntStateOf(0) }
-    
-    // Monitor pages read
+    var currentPages by remember { mutableIntStateOf(prefs.getQuranPagesReadForUnlock()) }
+
     LaunchedEffect(Unit) {
         while (true) {
-            val pages = prefs.getQuranPagesReadForUnlock()
-            currentPages = pages
-            onPagesUpdated(pages)
+            currentPages = prefs.getQuranPagesReadForUnlock()
+            if (currentPages >= 5) onFinished()
             delay(1000)
         }
     }
-    
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Icon(Icons.AutoMirrored.Filled.MenuBook, contentDescription = null, tint = greenAccent, modifier = Modifier.size(60.dp))
-        
-        Spacer(modifier = Modifier.height(24.dp))
-        
-        Text(
-            text = LocaleManager.L("social_read_title"),
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold,
-            color = textPrim,
-            textAlign = TextAlign.Center
-        )
-        
-        Spacer(modifier = Modifier.height(16.dp))
-        
-        Text(
-            text = LocaleManager.L("social_read_desc"),
-            style = MaterialTheme.typography.bodyMedium,
-            color = textSec,
-            textAlign = TextAlign.Center
-        )
-        
-        Spacer(modifier = Modifier.height(32.dp))
-        
-        // Progress indicator
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = cardBg),
-            shape = RoundedCornerShape(16.dp)
-        ) {
-            Column(
-                modifier = Modifier.padding(20.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = LocaleManager.L("home_read_progress"),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = textSec
-                    )
-                    Text(
-                        text = LocaleManager.LF("social_read_count", currentPages),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = greenAccent
-                    )
-                }
-                
-                Spacer(modifier = Modifier.height(12.dp))
-                
-                LinearProgressIndicator(
-                    progress = { (currentPages.toFloat() / 5f).coerceIn(0f, 1f) },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(12.dp)
-                        .clip(CircleShape),
-                    color = greenAccent,
-                    trackColor = if (dark) Color(0xFF334155) else Color(0xFFE5E5E5)
-                )
-                
-                if (currentPages >= 5) {
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            Icons.Default.CheckCircle,
-                            contentDescription = null,
-                            tint = greenAccent,
-                            modifier = Modifier.size(24.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = LocaleManager.L("social_read_done"),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = greenAccent,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                }
+
+    KerangkaKunci(
+        judul = LocaleManager.L("social_read_title"),
+        selesai = currentPages,
+        total = 5,
+        aksi = {
+            Button(onClick = onReadMushaf, modifier = TombolPenuh, shape = MaterialTheme.shapes.medium) {
+                Icon(Icons.AutoMirrored.Filled.MenuBook, contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+                Text(LocaleManager.L("btn_open_mushaf"), style = MaterialTheme.typography.titleMedium)
             }
+            TextButton(onClick = onExit, modifier = Modifier.fillMaxWidth()) { Text(LocaleManager.L("social_lock_exit_short")) }
         }
-        
-        Spacer(modifier = Modifier.height(24.dp))
-        
-        OutlinedButton(
-            onClick = onReadMushaf,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(56.dp),
-            shape = RoundedCornerShape(16.dp),
-            border = BorderStroke(2.dp, greenAccent)
-        ) {
-            Icon(Icons.AutoMirrored.Filled.MenuBook, contentDescription = null, tint = greenAccent)
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = LocaleManager.L("btn_open_mushaf"),
-                fontWeight = FontWeight.Bold,
-                color = greenAccent
-            )
-        }
-        
-        Spacer(modifier = Modifier.height(16.dp))
-        
-        Text(
-            text = LocaleManager.L("social_lock_mushaf_hint"),
-            style = MaterialTheme.typography.bodySmall,
-            color = textSec,
-            textAlign = TextAlign.Center
-        )
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        TextButton(
-            onClick = onExit,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text(
-                text = LocaleManager.L("social_lock_exit_short"),
-                color = textSec,
-                style = MaterialTheme.typography.bodySmall,
-                textDecoration = TextDecoration.Underline
-            )
-        }
+    ) {
+        Text(LocaleManager.LF("social_read_count", currentPages), style = MaterialTheme.typography.displaySmall, color = greenAccent())
+        Spacer(Modifier.height(8.dp))
+        Text(LocaleManager.L("social_lock_mushaf_hint"), style = MaterialTheme.typography.bodyLarge, color = textSecC())
     }
 }
 
 @Composable
-fun ParentPasswordUnlockScreen(
-    dark: Boolean,
-    textPrim: Color,
-    textSec: Color,
-    cardBg: Color,
-    greenAccent: Color,
-    savedPassword: String,
-    onUnlock: () -> Unit
-) {
+private fun ParentPasswordUnlockScreen(savedPassword: String, onUnlock: () -> Unit) {
     var input by remember { mutableStateOf("") }
     var isError by remember { mutableStateOf(false) }
     val focusRequester = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
+    val periksa = {
+        if (input == savedPassword) {
+            keyboard?.hide()
+            onUnlock()
+        } else {
+            isError = true
+        }
+    }
 
     LaunchedEffect(Unit) {
         delay(500)
         focusRequester.requestFocus()
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+    KerangkaKunci(
+        judul = LocaleManager.L("password_dialog_title"),
+        keterangan = LocaleManager.L("social_password_desc"),
+        aksi = {
+            Button(onClick = periksa, modifier = TombolPenuh, shape = MaterialTheme.shapes.medium) {
+                Text(LocaleManager.L("btn_unlock"), style = MaterialTheme.typography.titleMedium)
+            }
+        }
     ) {
-        Icon(Icons.Default.Lock, contentDescription = null, tint = greenAccent, modifier = Modifier.size(60.dp))
-        
-        Spacer(modifier = Modifier.height(24.dp))
-        
-        Text(
-            text = LocaleManager.L("password_dialog_title"),
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold,
-            color = textPrim,
-            textAlign = TextAlign.Center
-        )
-        
-        Spacer(modifier = Modifier.height(16.dp))
-        
-        Text(
-            text = LocaleManager.L("social_password_desc"),
-            style = MaterialTheme.typography.bodyMedium,
-            color = textSec,
-            textAlign = TextAlign.Center
-        )
-        
-        Spacer(modifier = Modifier.height(32.dp))
-
         OutlinedTextField(
             value = input,
-            onValueChange = { 
+            onValueChange = {
                 input = it
                 isError = false
             },
-            modifier = Modifier
-                .fillMaxWidth()
-                .focusRequester(focusRequester),
-            placeholder = { Text(LocaleManager.L("password_enter"), color = textSec.copy(alpha = 0.5f)) },
+            modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
+            label = { Text(LocaleManager.L("password_enter")) },
             singleLine = true,
             isError = isError,
-            visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
-            keyboardOptions = KeyboardOptions(
-                keyboardType = androidx.compose.ui.text.input.KeyboardType.Password,
-                imeAction = ImeAction.Done
-            ),
-            keyboardActions = KeyboardActions(
-                onDone = {
-                    if (input == savedPassword) {
-                        keyboard?.hide()
-                        onUnlock()
-                    } else {
-                        isError = true
-                    }
-                }
-            ),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = greenAccent,
-                unfocusedBorderColor = textSec.copy(alpha = 0.3f),
-                focusedTextColor = textPrim,
-                unfocusedTextColor = textPrim,
-                errorBorderColor = Color.Red
-            )
+            supportingText = { if (isError) Text(LocaleManager.L("password_wrong"), style = MaterialTheme.typography.bodyMedium) },
+            visualTransformation = PasswordVisualTransformation(),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { periksa() }),
+            shape = MaterialTheme.shapes.medium
         )
-
-        if (isError) {
-            Text(
-                text = LocaleManager.L("password_wrong"),
-                color = Color.Red,
-                style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.padding(top = 8.dp)
-            )
-        }
-
-        Spacer(modifier = Modifier.height(32.dp))
-
-        Button(
-            onClick = {
-                if (input == savedPassword) {
-                    onUnlock()
-                } else {
-                    isError = true
-                }
-            },
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(56.dp),
-            shape = RoundedCornerShape(16.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = greenAccent)
-        ) {
-            Text(
-                text = LocaleManager.L("btn_unlock"),
-                fontWeight = FontWeight.Bold,
-                fontSize = 18.sp
-            )
-        }
     }
 }
 
 @Composable
-fun ChoiceScreen(
-    dark: Boolean,
-    textPrim: Color,
-    textSec: Color,
-    cardBg: Color,
-    greenAccent: Color,
-    greenBg: Color,
-    blueAccent: Color,
-    orangeAccent: Color,
-    onChooseContinue: () -> Unit,
-    onChooseIkhlas: () -> Unit
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+private fun ChoiceScreen(onChooseContinue: () -> Unit, onChooseIkhlas: () -> Unit) {
+    KerangkaKunci(
+        judul = LocaleManager.L("social_choice_title"),
+        keterangan = LocaleManager.L("social_choice_desc"),
+        selesai = 5,
+        total = 5
     ) {
-        Icon(Icons.Default.CheckCircle, contentDescription = null, tint = greenAccent, modifier = Modifier.size(60.dp))
-        
-        Spacer(modifier = Modifier.height(24.dp))
-        
-        Text(
-            text = LocaleManager.L("social_choice_title"),
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.Bold,
-            color = greenAccent,
-            textAlign = TextAlign.Center
-        )
-        
-        Spacer(modifier = Modifier.height(8.dp))
-        
-        Text(
-            text = LocaleManager.L("social_choice_desc"),
-            style = MaterialTheme.typography.bodyLarge,
-            color = textPrim,
-            textAlign = TextAlign.Center
-        )
-        
-        Spacer(modifier = Modifier.height(32.dp))
-        
-        Text(
-            text = LocaleManager.L("social_choice_question"),
-            style = MaterialTheme.typography.titleMedium,
-            color = textSec,
-            textAlign = TextAlign.Center
-        )
-        
-        Spacer(modifier = Modifier.height(24.dp))
-        
-        // Choice 1: Continue playing
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable { onChooseContinue() },
-            colors = CardDefaults.cardColors(containerColor = cardBg),
-            shape = RoundedCornerShape(16.dp),
-            elevation = CardDefaults.cardElevation(4.dp)
-        ) {
-            Row(
-                modifier = Modifier.padding(20.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(56.dp)
-                        .background(blueAccent.copy(alpha = 0.1f), CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        Icons.Default.PlayArrow,
-                        contentDescription = null,
-                        tint = blueAccent,
-                        modifier = Modifier.size(32.dp)
-                    )
-                }
-                Spacer(modifier = Modifier.width(16.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = LocaleManager.L("social_choice_continue"),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = textPrim
-                    )
-                    Text(
-                        text = LocaleManager.L("social_choice_continue_desc"),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = textSec
-                    )
-                }
-                Icon(
-                    Icons.Default.ChevronRight,
-                    contentDescription = null,
-                    tint = textSec
-                )
-            }
-        }
-        
-        Spacer(modifier = Modifier.height(16.dp))
-        
-        // Choice 2: Ikhlas
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable { onChooseIkhlas() },
-            colors = CardDefaults.cardColors(containerColor = orangeAccent.copy(alpha = 0.1f)),
-            shape = RoundedCornerShape(16.dp),
-            elevation = CardDefaults.cardElevation(4.dp)
-        ) {
-            Row(
-                modifier = Modifier.padding(20.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(56.dp)
-                        .background(orangeAccent.copy(alpha = 0.2f), CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        Icons.Default.FavoriteBorder,
-                        contentDescription = null,
-                        tint = orangeAccent,
-                        modifier = Modifier.size(32.dp)
-                    )
-                }
-                Spacer(modifier = Modifier.width(16.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = LocaleManager.L("social_choice_ikhlas"),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = orangeAccent
-                    )
-                    Text(
-                        text = LocaleManager.L("social_choice_ikhlas_desc"),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = textSec
-                    )
-                }
-                Icon(
-                    Icons.Default.ChevronRight,
-                    contentDescription = null,
-                    tint = textSec
-                )
-            }
-        }
-        
-        Spacer(modifier = Modifier.height(32.dp))
-        
-        Text(
-            text = LocaleManager.L("social_choice_footer"),
-            style = MaterialTheme.typography.bodySmall,
-            color = textSec,
-            textAlign = TextAlign.Center
-        )
+        Text(LocaleManager.L("social_choice_question"), style = MaterialTheme.typography.headlineSmall)
+        Spacer(Modifier.height(16.dp))
+        Pilihan("social_choice_ikhlas", "social_choice_ikhlas_desc", MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onPrimary, onChooseIkhlas)
+        Spacer(Modifier.height(12.dp))
+        Pilihan("social_choice_continue", "social_choice_continue_desc", cardAltBg(), textPrimC(), onChooseContinue)
     }
 }
 
 @Composable
-fun HardLockedScreen(
-    dark: Boolean,
-    textPrim: Color,
-    textSec: Color,
-    cardBg: Color,
-    orangeAccent: Color,
-    onDismiss: () -> Unit
-) {
+private fun Pilihan(judul: String, keterangan: String, warna: Color, teks: Color, onClick: () -> Unit) {
+    Surface(onClick = onClick, modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, color = warna, contentColor = teks) {
+        Column(Modifier.padding(20.dp)) {
+            Text(LocaleManager.L(judul), style = MaterialTheme.typography.titleLarge)
+            Text(LocaleManager.L(keterangan), style = MaterialTheme.typography.bodyLarge)
+        }
+    }
+}
+
+@Composable
+private fun HardLockedScreen(onDismiss: () -> Unit) {
     val context = LocalContext.current
-    val prefs = remember { PreferenceManager(context) }
-    val hardLockReason = remember { prefs.getHardLockReason() }
-    
-    val (titleText, messageText) = when (hardLockReason) {
-        "ikhlas" -> LocaleManager.L("hard_lock_ikhlas_title") to LocaleManager.L("hard_lock_ikhlas_message")
-        "limit_exceeded" -> LocaleManager.L("hard_lock_limit_title") to LocaleManager.L("hard_lock_limit_message")
-        else -> LocaleManager.L("hard_lock_default_title") to LocaleManager.L("hard_lock_default_message")
-    }
-    
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Icon(Icons.Default.Bedtime, contentDescription = null, tint = orangeAccent, modifier = Modifier.size(80.dp))
-        
-        Spacer(modifier = Modifier.height(24.dp))
-        
-        Text(
-            text = titleText,
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.Bold,
-            color = textPrim,
-            textAlign = TextAlign.Center
-        )
-        
-        Spacer(modifier = Modifier.height(16.dp))
-        
-        Text(
-            text = messageText,
-            style = MaterialTheme.typography.bodyLarge,
-            color = textSec,
-            textAlign = TextAlign.Center
-        )
-        
-        Spacer(modifier = Modifier.height(40.dp))
-        
-        Button(
-            onClick = onDismiss,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(56.dp),
-            shape = RoundedCornerShape(16.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = orangeAccent)
-        ) {
-            Text(
-                text = LocaleManager.L("btn_close"),
-                fontWeight = FontWeight.Bold,
-                fontSize = 18.sp
-            )
+    val kunci = remember {
+        when (PreferenceManager(context).getHardLockReason()) {
+            "ikhlas" -> "hard_lock_ikhlas"
+            "limit_exceeded" -> "hard_lock_limit"
+            else -> "hard_lock_default"
         }
+    }
+    KerangkaKunci(
+        judul = LocaleManager.L("${kunci}_title"),
+        aksi = {
+            Button(onClick = onDismiss, modifier = TombolPenuh, shape = MaterialTheme.shapes.medium) {
+                Text(LocaleManager.L("btn_close"), style = MaterialTheme.typography.titleMedium)
+            }
+        }
+    ) {
+        Text(LocaleManager.L("${kunci}_message"), style = MaterialTheme.typography.titleLarge)
     }
 }
