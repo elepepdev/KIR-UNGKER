@@ -325,8 +325,9 @@ private fun HalamanMushaf(page: Int, dbHelper: QuranDatabaseHelper, bar: Boolean
         }
         } }
 
-        AnimatedVisibility(bar, enter = slideInVertically { -it }, exit = slideOutVertically { -it }) {
-            Row(Modifier.fillMaxWidth().background(cardBg()).padding(top = atas).height(64.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        // Digeser 1,5 kali tingginya, supaya lunturannya ikut keluar layar
+        AnimatedVisibility(bar, enter = slideInVertically { -it * 3 / 2 }, exit = slideOutVertically { -it * 3 / 2 }) {
+            Row(Modifier.fillMaxWidth().luntur(cardBg()).background(cardBg()).padding(top = atas).height(64.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, LocaleManager.L("back")) }
                 Column(Modifier.weight(1f)) {
                     Text(LocaleManager.LF("mushaf_page_number", page), style = MaterialTheme.typography.titleMedium, maxLines = 1)
@@ -343,8 +344,8 @@ private fun HalamanMushaf(page: Int, dbHelper: QuranDatabaseHelper, bar: Boolean
             }
         }
 
-        AnimatedVisibility(bar, Modifier.align(Alignment.BottomCenter), enter = slideInVertically { it }, exit = slideOutVertically { it }) {
-            Row(Modifier.fillMaxWidth().background(cardBg()).padding(bottom = bawah).padding(horizontal = 8.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        AnimatedVisibility(bar, Modifier.align(Alignment.BottomCenter), enter = slideInVertically { it * 3 / 2 }, exit = slideOutVertically { it * 3 / 2 }) {
+            Row(Modifier.fillMaxWidth().luntur(cardBg(), keAtas = true).background(cardBg()).padding(bottom = bawah).padding(horizontal = 8.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = { onNav(page + 1) }, enabled = page < JUMLAH_HALAMAN) {
                     Icon(Icons.Default.ChevronLeft, LocaleManager.L("mushaf_next_page"))
                     if (page < JUMLAH_HALAMAN) Text("${page + 1}", style = MaterialTheme.typography.titleMedium)

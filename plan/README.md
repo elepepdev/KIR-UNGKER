@@ -45,7 +45,8 @@ Warna UNGKER mengikuti waktu sholat yang sedang berjalan. Membuka aplikasi saat 
 
 - Yang berani hanya bidang langit; sisanya tenang.
 - Daftar memakai baris dan jarak. Kartu hanya untuk benda yang bisa ditekan atau berdiri sendiri.
-- Dilarang: emoji, gradasi hiasan, label HURUF BESAR berjarak, ikon dalam kotak pastel, animasi muncul di setiap blok.
+- Pertemuan dua bidang warna selebar layar selalu melebur lewat `Modifier.luntur()`, tidak pernah berupa garis. Tombol, kartu, dan ubin tetap bertepi tegas.
+- Dilarang: emoji, gradasi hiasan di luar pertemuan itu, label HURUF BESAR berjarak, ikon dalam kotak pastel, animasi muncul di setiap blok.
 - Setiap perubahan keadaan bertransisi (ganti layar, data dimuat, angka, warna, baris muncul/hilang) lewat `Transisi.kt`; yang tidak berubah tidak bergerak.
 - Pakai komponen Material dari tema (tombol, sakelar, dialog); jangan membuat versi sendiri.
 - Kunci `UNGKER_PREF` tidak diubah, dan tidak ada pustaka baru.

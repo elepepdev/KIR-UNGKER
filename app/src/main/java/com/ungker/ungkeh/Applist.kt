@@ -20,6 +20,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
@@ -191,7 +192,7 @@ fun BarisAplikasi(app: AppInfo, terkunci: Boolean, dipakaiMs: Long?, sorot: Bool
     val latar by animateColorAsState(if (sorot) cardAltBg() else cardAltBg().copy(alpha = 0f), label = "sorot")
     Row(
         modifier.fillMaxWidth()
-            .background(latar)
+            .background(Brush.verticalGradient(0f to latar.copy(alpha = 0f), 0.25f to latar, 0.75f to latar, 1f to latar.copy(alpha = 0f)))
             .toggleable(terkunci, role = Role.Switch) { onUbah() }
             .heightIn(min = 64.dp).padding(horizontal = tepi, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically

@@ -168,8 +168,9 @@ fun LayarUtama(
         containerColor = pageBg(),
         contentWindowInsets = tepiLayar,
         bottomBar = {
-            AnimatedVisibility(!hideNavBar, enter = slideInVertically { it }, exit = slideOutVertically { it }) {
-                NavigationBar(containerColor = cardBg()) {
+            // Digeser 1,5 kali tingginya, supaya lunturannya ikut keluar layar
+            AnimatedVisibility(!hideNavBar, enter = slideInVertically { it * 3 / 2 }, exit = slideOutVertically { it * 3 / 2 }) {
+                NavigationBar(Modifier.luntur(cardBg(), keAtas = true), containerColor = cardBg()) {
                     listOf(
                         Triple("tab_home", Icons.Default.WbTwilight, TAB_HARI_INI),
                         Triple("tab_quran", Icons.AutoMirrored.Filled.MenuBook, TAB_QURAN),

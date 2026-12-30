@@ -8,8 +8,6 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.fadeIn
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
@@ -114,7 +112,7 @@ fun BerandaScreen(
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().verticalScroll(gulir)) {
             LangitHariIni(jadwal, isDarkMode, onToggleDarkMode)
-            Column(Modifier.hindariSamping().padding(horizontal = 20.dp, vertical = 24.dp)) {
+            Column(Modifier.hindariSamping().padding(start = 20.dp, end = 20.dp, top = 44.dp, bottom = 24.dp)) {
                 val r = ringkasan
                 AksesAplikasi(sisaMs, r?.terkunci, onTambahWaktu, onPilihAplikasi = { onBukaAplikasi(null) })
                 Spacer(Modifier.height(24.dp))
@@ -153,9 +151,10 @@ fun BerandaScreen(
         }
         // Setelah digulir, pita ini menjaga isi tidak terpotong lubang kamera
         val tergulir by remember { derivedStateOf { gulir.value > 0 } }
-        AnimatedVisibility(tergulir, enter = fadeIn(), exit = fadeOut()) {
-            Box(Modifier.fillMaxWidth().windowInsetsTopHeight(tepiLayar).background(halus(jadwal.langit.waktu.warna)))
-        }
+        // Bukan AnimatedVisibility: lapisan fadeIn memotong lunturan di luar tepi pita
+        val tampak by animateFloatAsState(if (tergulir) 1f else 0f, label = "pita")
+        val pita = halus(jadwal.langit.waktu.warna).copy(alpha = tampak)
+        Box(Modifier.fillMaxWidth().windowInsetsTopHeight(tepiLayar).luntur(pita).background(pita))
     }
 }
 
@@ -182,7 +181,7 @@ private fun LangitHariIni(jadwal: Jadwal, isDarkMode: Boolean, onToggleDarkMode:
             }
         }
         CompositionLocalProvider(LocalContentColor provides teks) {
-            Column(Modifier.fillMaxWidth().background(halus(langit.waktu.tanah)).hindariSamping().padding(top = 16.dp, bottom = 16.dp)) {
+            Column(Modifier.fillMaxWidth().luntur(halus(langit.waktu.tanah), jauh = 48.dp).background(halus(langit.waktu.tanah)).hindariSamping().padding(top = 16.dp, bottom = 16.dp)) {
                 Column(Modifier.padding(horizontal = 20.dp).semantics(mergeDescendants = true) {}) {
                     Ganti(langit.berikutnya) { Text(LocaleManager.prayerLabel(it.key), style = MaterialTheme.typography.titleLarge) }
                     val jam = jadwal.menitLagi / 60

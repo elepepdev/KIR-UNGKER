@@ -79,7 +79,7 @@ fun KerangkaKunci(
             }
         }
         CompositionLocalProvider(LocalContentColor provides halus(waktu.diAtasnya)) {
-            Column(Modifier.fillMaxWidth().background(halus(waktu.tanah)).hindariSamping().padding(horizontal = 24.dp, vertical = 16.dp)) {
+            Column(Modifier.fillMaxWidth().luntur(halus(waktu.tanah), jauh = 48.dp).background(halus(waktu.tanah)).hindariSamping().padding(horizontal = 24.dp, vertical = 16.dp)) {
                 Text(judul, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
                 if (keterangan != null) Text(keterangan, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 4.dp))
                 if (total > 1) Row(
@@ -97,7 +97,7 @@ fun KerangkaKunci(
         }
         CompositionLocalProvider(LocalContentColor provides if (penuh) halus(waktu.diAtasnya) else textPrimC()) {
             Column(
-                (if (pendek) Modifier else Modifier.weight(1f).verticalScroll(gulir)).fillMaxWidth().hindariSamping().padding(24.dp),
+                (if (pendek) Modifier else Modifier.weight(1f).verticalScroll(gulir)).fillMaxWidth().hindariSamping().padding(start = 24.dp, end = 24.dp, top = if (penuh) 24.dp else 44.dp, bottom = 24.dp),
                 verticalArrangement = if (tengah) Arrangement.Center else Arrangement.Top,
                 content = isi,
             )

@@ -19,14 +19,21 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathOperation
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
@@ -126,13 +133,41 @@ fun rememberJadwal(): Jadwal {
     return jadwal
 }
 
-/** Bidang langit: ciri khas UNGKER. Warna solid; tepi bawahnya adalah horizon tempat matahari/bulan terbit dan terbenam. */
+/**
+ * Warna penuh di [penuh], bening di [bening] (piksel, sumbu y). Melandai di kedua ujung; pudaran lurus masih
+ * menyisakan garis samar di tempat ia mulai dan berakhir.
+ */
+private fun DrawScope.pudar(warna: Color, penuh: Float, bening: Float) {
+    // Gradasinya seperempat lebih panjang dari bidangnya: piksel yang jatuh tepat di ujung gradasi salah warna saat digulir
+    val kadar = listOf(1f, 0.84f, 0.5f, 0.16f, 0f, 0f).map { warna.copy(alpha = warna.alpha * it) }
+    val kuas = Brush.linearGradient(kadar, Offset(0f, penuh), Offset(0f, penuh + (bening - penuh) * 1.25f))
+    val atas = minOf(penuh, bening)
+    drawRect(kuas, Offset(0f, atas), Size(size.width, maxOf(penuh, bening) - atas))
+}
+
+/**
+ * Warna bidang ini meluntur sejauh [jauh] melewati tepi bawahnya (atau atasnya, bila [keAtas]), di atas isi sebelahnya,
+ * supaya pertemuan dua warna tidak berupa garis. Pasang sebelum `background`.
+ */
+fun Modifier.luntur(warna: Color, keAtas: Boolean = false, jauh: Dp = 24.dp) = zIndex(1f).drawBehind {
+    if (size.height == 0f) return@drawBehind // HP tanpa lubang kamera: pitanya tidak ada
+    if (keAtas) pudar(warna, 0f, -jauh.toPx()) else pudar(warna, size.height, size.height + jauh.toPx())
+}
+
+/** Bidang langit: ciri khas UNGKER. Tepi bawahnya adalah horizon tempat matahari/bulan terbit dan terbenam, melebur ke warna tanah. */
 @Composable
 fun BidangLangit(langit: Langit, modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
     val latar = halus(langit.waktu.warna)
+    val tanah = halus(langit.waktu.tanah)
     val benda = if (langit.waktu == Waktu.ASHAR) Color.White else Color(0xFFFFE08A)
-    Box(modifier.background(latar).clipToBounds()) {
-        Canvas(Modifier.matchParentSize()) {
+    Box(modifier.background(tanah).clipToBounds()) {
+        Canvas(Modifier.matchParentSize().drawWithContent {
+            drawContent()
+            // Di atas matahari/bulan, supaya ia tenggelam ke kabut dan tidak terpotong rata
+            pudar(tanah, size.height, (size.height - 72.dp.toPx()).coerceAtLeast(0f))
+        }) {
+            // Baris terbawah dibiarkan warna tanah: saat digulir di antara dua piksel, warna langit bocor jadi garis
+            drawRect(latar, size = Size(size.width, (size.height - 2f).coerceAtLeast(0f)))
             val r = 26.dp.toPx()
             if (size.height < 4 * r) return@Canvas // terlalu pendek (keyboard terbuka): benda langit akan menutupi jam
             val p = langit.posisi
