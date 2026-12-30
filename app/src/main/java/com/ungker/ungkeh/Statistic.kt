@@ -1,34 +1,26 @@
 package com.ungker.ungkeh
 
-import androidx.compose.material.icons.filled.AutoAwesome
 import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.MenuBook
-import androidx.compose.material.icons.filled.PhoneAndroid
-import androidx.compose.material.icons.filled.Security
-import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -129,15 +121,18 @@ fun isDistractingApp(context: Context, packageName: String): Boolean {
     } catch (_: Exception) { false }
 }
 
-/** Ambil total distraction time hari ini dalam ms */
-fun getDistractionTodayMs(context: Context): Long {
+/** Pemakaian semua aplikasi sejak tengah malam, per paket. */
+fun pemakaianHariIni(context: Context): Map<String, Long> {
     val cal = Calendar.getInstance().apply {
         set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0)
         set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
     }
-    val usageMap = calcUsageFromEvents(context, cal.timeInMillis, System.currentTimeMillis())
-    return usageMap.entries.filter { isDistractingApp(context, it.key) }.sumOf { it.value }
+    return calcUsageFromEvents(context, cal.timeInMillis, System.currentTimeMillis())
 }
+
+/** Ambil total distraction time hari ini dalam ms */
+fun getDistractionTodayMs(context: Context): Long =
+    pemakaianHariIni(context).entries.filter { isDistractingApp(context, it.key) }.sumOf { it.value }
 
 /** Ambil total distraction time 7 hari terakhir (index 0 = hari ini) */
 fun getWeeklyDistractionMs(context: Context): LongArray {
@@ -160,12 +155,8 @@ fun getWeeklyDistractionMs(context: Context): LongArray {
 }
 
 /** Top 3 app distraction hari ini */
-fun getTopDistractingApps(context: Context): List<AppUsageStat> {
+fun getTopDistractingApps(context: Context, usageMap: Map<String, Long>): List<AppUsageStat> {
     val pm  = context.packageManager
-    val cal = Calendar.getInstance().apply {
-        set(Calendar.HOUR_OF_DAY,0); set(Calendar.MINUTE,0); set(Calendar.SECOND,0); set(Calendar.MILLISECOND,0)
-    }
-    val usageMap = calcUsageFromEvents(context, cal.timeInMillis, System.currentTimeMillis())
     return usageMap.entries
         .filter { it.value > 0 && isDistractingApp(context, it.key) }
         .mapNotNull { (pkg, ms) ->
@@ -179,7 +170,11 @@ fun getTopDistractingApps(context: Context): List<AppUsageStat> {
 fun Long.toHhMm(): String {
     val h = TimeUnit.MILLISECONDS.toHours(this)
     val m = TimeUnit.MILLISECONDS.toMinutes(this) % 60
-    return if (h > 0) LocaleManager.LF("time_hours_minutes", h, m) else LocaleManager.LF("time_minutes", m)
+    return when {
+        h == 0L -> LocaleManager.LF("time_minutes", m)
+        m == 0L -> LocaleManager.LF("time_hours", h)
+        else -> LocaleManager.LF("time_hours_minutes", h, m)
+    }
 }
 
 /**
@@ -244,546 +239,125 @@ fun getDetoxStreak(context: Context): Int {
     return sp.getInt("no_brainwash_streak", 0)
 }
 
-// ── Composable streak card ────────────────────────────────────────────────────
+// ─── Tampilan statistik di tab Layar ─────────────────────────────────────────
+
+data class Pemakaian(
+    val perPaket: Map<String, Long>,
+    /** Indeks 0 = hari ini. */
+    val mingguan: LongArray,
+    val teratas: List<AppUsageStat>,
+    val fokusMs: Long,
+    val ayat: Int,
+    val streakDetoks: Int,
+)
+
+fun muatPemakaian(context: Context): Pemakaian {
+    val sp = context.getSharedPreferences("UNGKER_PREF", Context.MODE_PRIVATE)
+    val hariIni = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
+    val perPaket = pemakaianHariIni(context)
+    return Pemakaian(
+        perPaket = perPaket,
+        mingguan = getWeeklyDistractionMs(context),
+        teratas = getTopDistractingApps(context, perPaket),
+        fokusMs = if (sp.getString("last_focus_date", "") == hariIni) sp.getLong("focus_time_today_ms", 0L) else 0L,
+        ayat = if (sp.getString("last_verse_date", "") == hariIni) sp.getInt("daily_verses", 0) else 0,
+        streakDetoks = getDetoxStreak(context),
+    )
+}
+
+private val TINGGI_BATANG = 120.dp
 
 @Composable
-fun StreakCard(
-    icon       : ImageVector,
-    streak     : Int,
-    label      : String,
-    sublabel   : String,
-    accentColor: Color,
-    modifier   : Modifier = Modifier
-) {
-    Card(
-        modifier  = modifier,
-        shape     = RoundedCornerShape(20.dp),
-        colors    = CardDefaults.cardColors(containerColor = cardBg()),
-        elevation = CardDefaults.cardElevation(2.dp)
+fun RingkasanPemakaian(p: Pemakaian?, batasMs: Long) {
+    if (p == null) {
+        // Setinggi grafik, supaya daftar aplikasi di bawahnya tidak melompat
+        Box(Modifier.fillMaxWidth().height(320.dp), Alignment.Center) { CircularProgressIndicator() }
+        return
+    }
+    // Menit bulat, supaya terpakai + sisa = batas dan warna batang sejalan dengan teksnya
+    val mingguan = p.mingguan.map { it / 60_000 * 60_000 }
+    val hariIni = mingguan[0]
+    val lewat = hariIni > batasMs
+    Text(hariIni.toHhMm(), style = MaterialTheme.typography.displayMedium)
+    Text(
+        if (lewat) LocaleManager.LF("screen_over_limit", (hariIni - batasMs).toHhMm(), batasMs.toHhMm())
+        else LocaleManager.LF("screen_of_limit", batasMs.toHhMm(), (batasMs - hariIni).toHhMm()),
+        style = MaterialTheme.typography.bodyLarge,
+        color = if (lewat) MaterialTheme.colorScheme.error else textSecC()
+    )
+    Spacer(Modifier.height(24.dp))
+    GrafikMingguan(mingguan, batasMs)
+    Spacer(Modifier.height(12.dp))
+    Text(LocaleManager.LF("screen_chart_desc", batasMs.toHhMm()), style = MaterialTheme.typography.bodyMedium, color = textSecC())
+}
+
+@Composable
+private fun GrafikMingguan(mingguan: List<Long>, batasMs: Long) {
+    val skala = maxOf(mingguan.max(), batasMs, 1L).toFloat()
+    val garis = textMutC()
+    val hari = listOf("stat_day_sun", "stat_day_mon", "stat_day_tue", "stat_day_wed", "stat_day_thu", "stat_day_fri", "stat_day_sat")
+    val nama = (0..6).map { lalu ->
+        val c = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -lalu) }
+        LocaleManager.L(hari[c.get(Calendar.DAY_OF_WEEK) - 1])
+    }
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = TINGGI_BATANG + 24.dp).drawBehind {
+            val y = size.height - TINGGI_BATANG.toPx() * (batasMs / skala)
+            drawLine(garis, Offset(0f, y), Offset(size.width, y), 1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx())))
+        },
+        verticalAlignment = Alignment.Bottom
     ) {
-        Row(
-            modifier = Modifier.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            // Lingkaran ikon + angka streak
-            Box(
-                modifier = Modifier
-                    .size(56.dp)
-                    .background(accentColor.copy(alpha = 0.12f), RoundedCornerShape(14.dp)),
-                contentAlignment = Alignment.Center
+        for (lalu in 6 downTo 0) {
+            val ms = mingguan[lalu]
+            Column(
+                Modifier.weight(1f).clearAndSetSemantics { contentDescription = "${nama[lalu]}, ${ms.toHhMm()}" },
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(icon, null, tint = accentColor, modifier = Modifier.size(20.dp))
-                    Text(
-                        "$streak",
-                        style      = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.ExtraBold,
-                        color      = accentColor
-                    )
-                }
-            }
-            Spacer(Modifier.width(14.dp))
-            Column {
-                Text(
-                    label,
-                    style      = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color      = textPrimC()
+                // Latar halaman supaya garis batas tidak mencoret angkanya
+                Text(ms.toHhMm(), style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center, color = if (lalu == 0) textPrimC() else textSecC(), modifier = Modifier.background(pageBg()))
+                Spacer(Modifier.height(4.dp))
+                Box(
+                    Modifier.width(28.dp).height(maxOf(TINGGI_BATANG * (ms / skala), 2.dp))
+                        .alpha(if (lalu == 0) 1f else 0.55f)
+                        .background(if (ms > batasMs) MaterialTheme.colorScheme.error else greenAccent(), RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
                 )
-                Text(
-                    sublabel,
-                    style     = MaterialTheme.typography.bodySmall,
-                    color     = textSecC(),
-                    lineHeight = 16.sp
-                )
-                // Mini flame bar — tiap titik = 1 hari, max 7
-                Spacer(Modifier.height(6.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    val show = minOf(streak, 7)
-                    repeat(show) {
-                        Box(
-                            Modifier
-                                .size(8.dp)
-                                .background(accentColor, RoundedCornerShape(2.dp))
-                        )
-                    }
-                    // Titik abu sisa (max 7)
-                    repeat((7 - show).coerceAtLeast(0)) {
-                        Box(
-                            Modifier
-                                .size(8.dp)
-                                .background(
-                                    if (LocalIsDarkMode.current) Color(0xFF334155)
-                                    else Color(0xFFE0E0E0),
-                                    RoundedCornerShape(2.dp)
-                                )
-                        )
-                    }
-                }
             }
+        }
+    }
+    Row(Modifier.fillMaxWidth().padding(top = 6.dp).clearAndSetSemantics { }) {
+        for (lalu in 6 downTo 0) {
+            Text(nama[lalu], style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center, color = if (lalu == 0) textPrimC() else textSecC(), modifier = Modifier.weight(1f))
         }
     }
 }
 
-// ══════════════════════════════════════════════════════════════════════════════
-// LAYAR STATISTIK
-// ══════════════════════════════════════════════════════════════════════════════
+@Composable
+fun RincianPemakaian(p: Pemakaian, batasMs: Long) {
+    Text(LocaleManager.L("screen_details"), style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
+    Spacer(Modifier.height(8.dp))
+    BarisAngka(LocaleManager.L("stat_total_verses"), "${p.ayat}")
+    BarisAngka(LocaleManager.L("stat_focus_time"), p.fokusMs.toHhMm())
+    BarisAngka(LocaleManager.LF("screen_days_under", batasMs.toHhMm()), "${p.streakDetoks}")
+
+    Spacer(Modifier.height(20.dp))
+    Text(LocaleManager.L("stat_screen_time_highest"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+    if (p.teratas.isEmpty()) {
+        Text(LocaleManager.L("stat_no_data"), style = MaterialTheme.typography.bodyMedium, color = textSecC(), modifier = Modifier.padding(top = 4.dp))
+    }
+    p.teratas.forEach { BarisAngka(it.name, it.usageMs.toHhMm()) }
+
+    val juz = TimeUnit.MILLISECONDS.toMinutes(p.mingguan[0]) / 35
+    if (juz > 0) {
+        Spacer(Modifier.height(12.dp))
+        Text(LocaleManager.LF("screen_juz", p.mingguan[0].toHhMm(), juz), style = MaterialTheme.typography.bodyLarge, color = greenAccent())
+    }
+}
 
 @Composable
-fun StatistikScreen() {
-    val context = LocalContext.current
-    val sp = remember { context.getSharedPreferences("UNGKER_PREF", Context.MODE_PRIVATE) }
-
-    // ── State ──────────────────────────────────────────────────────────────
-    var todayMs      by remember { mutableLongStateOf(0L) }
-    var weeklyMs     by remember { mutableStateOf(LongArray(7)) }
-    var topApps      by remember { mutableStateOf<List<AppUsageStat>>(emptyList()) }
-    var focusMs      by remember { mutableLongStateOf(0L) }
-    var detoxStreak  by remember { mutableIntStateOf(0) }
-    var isLoading    by remember { mutableStateOf(true) }
-
-    // Baca SharedPrefs dengan reset harian
-    val todayStr = remember { SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date()) }
-
-    LaunchedEffect(Unit) {
-        withContext(Dispatchers.IO) {
-            val tMs  = getDistractionTodayMs(context)
-            val wMs  = getWeeklyDistractionMs(context)
-            val apps = getTopDistractingApps(context)
-            val lastFocusDate = sp.getString("last_focus_date", "") ?: ""
-            val fMs  = if (lastFocusDate == todayStr) sp.getLong("focus_time_today_ms", 0L) else 0L
-            val ds   = getDetoxStreak(context)
-            withContext(Dispatchers.Main) {
-                todayMs      = tMs;  weeklyMs = wMs;  topApps = apps
-                focusMs      = fMs;  detoxStreak = ds;  isLoading = false
-            }
-        }
-    }
-
-    val userSocialMediaLimitMinutes = sp.getLong("social_media_limit_minutes", 60L) // Default 60 mins if not set
-    val userSocialMediaLimitMs = userSocialMediaLimitMinutes * 60 * 1000L
-
-    // ── BATAS HARIAN: Sesuai pilihan user = normal, 5/3x pilihan user = cukup, >5/3x pilihan user = kelewat batas ─
-    val normalLimitMs  = userSocialMediaLimitMs
-    val warnLimitMs    = userSocialMediaLimitMs * 5 / 3 // Proporsional dari normalLimitMs
-    val limitText      = userSocialMediaLimitMs.toHhMm()
-    val statusLabel    = when {
-        todayMs < normalLimitMs -> LocaleManager.L("stat_status_normal")
-        todayMs < warnLimitMs   -> LocaleManager.L("stat_status_warning")
-        else                    -> LocaleManager.L("stat_status_exceeded")
-    }
-    val statusColor = when (statusLabel) {
-        LocaleManager.L("stat_status_normal") -> Color(0xFF43A047)
-        LocaleManager.L("stat_status_warning") -> Color(0xFFFFA000)
-        else                                  -> Color(0xFFE53935)
-    }
-    val sisaMs = maxOf(0L, normalLimitMs - todayMs)
-
-    // ── Renungan: estimasi juz jika waktu dipakai baca Qur'an ─────────────
-    // 1 juz ≈ 35 menit = 2_100_000 ms
-    val estimatedJuz = (todayMs / 2_100_000L).toInt()
-
-    // Urutan hari untuk bar chart (index 6=hari paling lama lalu, 0=hari ini)
-    val dayLabels = remember {
-        val cal = Calendar.getInstance()
-        val dayNames = arrayOf(
-            LocaleManager.L("stat_day_sun"),
-            LocaleManager.L("stat_day_mon"),
-            LocaleManager.L("stat_day_tue"),
-            LocaleManager.L("stat_day_wed"),
-            LocaleManager.L("stat_day_thu"),
-            LocaleManager.L("stat_day_fri"),
-            LocaleManager.L("stat_day_sat")
-        )
-        Array(7) { i ->
-            val c = Calendar.getInstance()
-            c.timeInMillis = cal.timeInMillis - (6 - i) * 86_400_000L
-            dayNames[c.get(Calendar.DAY_OF_WEEK) - 1]
-        }
-    }
-    val weekReversed = remember(weeklyMs) { weeklyMs.reversedArray() }
-    val maxWeekMs    = remember(weeklyMs) { weeklyMs.maxOrNull()?.takeIf { it > 0 } ?: 1L }
-
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(pageBg()),
-        contentPadding = PaddingValues(bottom = 32.dp)
-    ) {
-        // ── HEADER ──────────────────────────────────────────────────────────
-        item {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(cardBg())
-                    .padding(start = 24.dp, end = 24.dp, top = 28.dp, bottom = 20.dp)
-            ) {
-                Text(LocaleManager.L("stat_title"),
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = textPrimC())
-                Text(LocaleManager.L("stat_subtitle"),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = textSecC())
-            }
-        }
-
-        // ── CARD: BATASAN HARIAN ─────────────────────────────────────────────
-        item {
-            Spacer(Modifier.height(16.dp))
-            
-            // Hitung blocked apps usage separately
-            var blockedAppsUsageMs by remember { mutableLongStateOf(0L) }
-            LaunchedEffect(todayMs) {
-                withContext(Dispatchers.IO) {
-                    val cal = Calendar.getInstance().apply {
-                        set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0)
-                        set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
-                    }
-                    val usageMap = calcUsageFromEvents(context, cal.timeInMillis, System.currentTimeMillis())
-                    val blockedApps = sp.getStringSet("blocked_apps", emptySet()) ?: emptySet()
-                    blockedAppsUsageMs = usageMap.entries.filter { it.key in blockedApps }.sumOf { it.value }
-                }
-            }
-            
-            val blockedApps = sp.getStringSet("blocked_apps", emptySet()) ?: emptySet()
-            val hasBlockedApps = blockedApps.isNotEmpty()
-            
-            Card(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                shape    = RoundedCornerShape(20.dp),
-                colors   = CardDefaults.cardColors(containerColor = cardBg()),
-                elevation = CardDefaults.cardElevation(2.dp)
-            ) {
-                Column(Modifier.padding(20.dp)) {
-                    Text(LocaleManager.L("stat_daily_limit"),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold, color = textPrimC())
-                    
-                    Spacer(Modifier.height(16.dp))
-                    
-                    // Bar 1: Total Social Media Usage
-                    val totalUsageColor = when {
-                        todayMs >= normalLimitMs -> Color(0xFFBC4749) // Red - over limit
-                        todayMs >= normalLimitMs * 0.75f -> Color(0xFFF59E0B) // Amber - 75-100%
-                        else -> Color(0xFF52B788) // Green - under limit
-                    }
-                    
-                    Text(LocaleManager.L("stat_total_social"),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = textSecC())
-                    Spacer(Modifier.height(4.dp))
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(todayMs.toHhMm(),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold, color = totalUsageColor)
-                        Text("/ $limitText",
-                            style = MaterialTheme.typography.bodySmall, color = textMutC())
-                    }
-                    Spacer(Modifier.height(6.dp))
-                    Box(
-                        Modifier.fillMaxWidth().height(12.dp)
-                            .clip(RoundedCornerShape(6.dp)).background(trackBg())
-                    ) {
-                        val frac = (todayMs.toFloat() / normalLimitMs).coerceIn(0f, 1f)
-                        Box(Modifier.fillMaxWidth(frac).fillMaxHeight()
-                            .clip(RoundedCornerShape(6.dp))
-                            .background(totalUsageColor))
-                    }
-                    
-                    // Bar 2: Blocked Apps Usage (only if blocked_apps is not empty)
-                    if (hasBlockedApps) {
-                        Spacer(Modifier.height(16.dp))
-                        
-                        val blockedUsageColor = when {
-                            blockedAppsUsageMs >= normalLimitMs -> Color(0xFFBC4749)
-                            blockedAppsUsageMs >= normalLimitMs * 0.75f -> Color(0xFFF59E0B)
-                            else -> Color(0xFF52B788)
-                        }
-                        
-                        Text(LocaleManager.L("stat_apps_blocked"),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = textSecC())
-                        Spacer(Modifier.height(4.dp))
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(blockedAppsUsageMs.toHhMm(),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold, color = blockedUsageColor)
-                            Text("/ $limitText",
-                                style = MaterialTheme.typography.bodySmall, color = textMutC())
-                        }
-                        Spacer(Modifier.height(6.dp))
-                        Box(
-                            Modifier.fillMaxWidth().height(12.dp)
-                                .clip(RoundedCornerShape(6.dp)).background(trackBg())
-                        ) {
-                            val frac = (blockedAppsUsageMs.toFloat() / normalLimitMs).coerceIn(0f, 1f)
-                            Box(Modifier.fillMaxWidth(frac).fillMaxHeight()
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(blockedUsageColor))
-                        }
-                    }
-                    
-                    Spacer(Modifier.height(12.dp))
-                    
-                    // Legend
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.size(8.dp).background(Color(0xFF52B788), RoundedCornerShape(2.dp)))
-                            Spacer(Modifier.width(4.dp))
-                            Text(LocaleManager.L("stat_less_75"), style = MaterialTheme.typography.labelSmall, color = textSecC())
-                        }
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.size(8.dp).background(Color(0xFFF59E0B), RoundedCornerShape(2.dp)))
-                            Spacer(Modifier.width(4.dp))
-                            Text(LocaleManager.L("stat_75_100"), style = MaterialTheme.typography.labelSmall, color = textSecC())
-                        }
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.size(8.dp).background(Color(0xFFBC4749), RoundedCornerShape(2.dp)))
-                            Spacer(Modifier.width(4.dp))
-                            Text(LocaleManager.L("stat_over_100"), style = MaterialTheme.typography.labelSmall, color = textSecC())
-                        }
-                    }
-                }
-            }
-        }
-
-        // ── CARD: STREAK DETOX MEDSOS ────────────────────────────────────────
-        item {
-            Spacer(Modifier.height(12.dp))
-            StreakCard(
-                icon        = Icons.Default.Security,
-                streak      = detoxStreak,
-                label       = LocaleManager.L("stat_detox_label"),
-                sublabel    = LocaleManager.LF("stat_detox_desc", detoxStreak, limitText),
-                accentColor = greenAccent(),
-                modifier    = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
-            )
-        }
-
-        // ── ROW: TOTAL AYAT + WAKTU FOKUS ────────────────────────────────────
-        item {
-            Spacer(Modifier.height(12.dp))
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Card(modifier = Modifier.weight(1f), shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = cardBg()),
-                    elevation = CardDefaults.cardElevation(2.dp)
-                ) {
-                    Column(Modifier.padding(20.dp)) {
-                        Box(modifier = Modifier.size(40.dp).clip(RoundedCornerShape(12.dp))
-                            .background(greenBgC()), contentAlignment = Alignment.Center
-                        ) { Icon(Icons.AutoMirrored.Filled.MenuBook, null, tint = greenAccent(), modifier = Modifier.size(20.dp)) }
-                        Spacer(Modifier.height(12.dp))
-                        val dailyV = run {
-                            val lastDate = sp.getString("last_verse_date", "") ?: ""
-                            val today2   = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
-                            if (lastDate == today2) sp.getInt("daily_verses", 0) else 0
-                        }
-                        Text("$dailyV", style = MaterialTheme.typography.headlineMedium,
-                            fontWeight = FontWeight.ExtraBold, color = textPrimC())
-                        Text(LocaleManager.L("stat_total_verses"), style = MaterialTheme.typography.bodySmall,
-                            color = textSecC())
-                    }
-                }
-                Card(modifier = Modifier.weight(1f), shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = cardBg()),
-                    elevation = CardDefaults.cardElevation(2.dp)
-                ) {
-                    Column(Modifier.padding(20.dp)) {
-                        Box(modifier = Modifier.size(40.dp).clip(RoundedCornerShape(12.dp))
-                            .background(if (LocalIsDarkMode.current) Color(0xFF1E3A5F) else Color(0xFFE3F2FD)),
-                            contentAlignment = Alignment.Center
-                        ) { Icon(Icons.Default.Timer, null, tint = if (LocalIsDarkMode.current) Color(0xFF60A5FA) else Color(0xFF1976D2), modifier = Modifier.size(20.dp)) }
-                        Spacer(Modifier.height(12.dp))
-                        Text(focusMs.toHhMm(), style = MaterialTheme.typography.headlineMedium,
-                            fontWeight = FontWeight.ExtraBold, color = textPrimC())
-                        Text(LocaleManager.L("stat_focus_time"), style = MaterialTheme.typography.bodySmall,
-                            color = textSecC())
-                    }
-                }
-            }
-        }
-
-        // ── CARD: GRAFIK BATANG 7 HARI ───────────────────────────────────────
-        item {
-            Spacer(Modifier.height(12.dp))
-            Card(
-                modifier  = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                shape     = RoundedCornerShape(20.dp),
-                colors    = CardDefaults.cardColors(containerColor = cardBg()),
-                elevation = CardDefaults.cardElevation(2.dp)
-            ) {
-                Column(Modifier.padding(20.dp)) {
-                    Text(LocaleManager.L("stat_entertainment"),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold, color = textPrimC())
-                    Text(LocaleManager.L("stat_duration_7days"),
-                        style = MaterialTheme.typography.bodySmall, color = textSecC())
-                    Spacer(Modifier.height(20.dp))
-                    if (isLoading) {
-                        Box(Modifier.fillMaxWidth().height(120.dp), Alignment.Center) {
-                            CircularProgressIndicator(color = Color(0xFFF05252), strokeWidth = 2.dp)
-                        }
-                    } else {
-                        val barInactive = if (LocalIsDarkMode.current)
-                            Brush.verticalGradient(listOf(Color(0xFF334155), Color(0xFF1E293B)))
-                        else
-                            Brush.verticalGradient(listOf(Color(0xFFE5E7EB), Color(0xFFD1D5DB)))
-                        Row(Modifier.fillMaxWidth().height(140.dp),
-                            horizontalArrangement = Arrangement.SpaceEvenly,
-                            verticalAlignment = Alignment.Bottom
-                        ) {
-                            weekReversed.forEachIndexed { idx, ms ->
-                                val isToday = idx == 6
-                                val frac = (ms.toFloat() / maxWeekMs).coerceIn(0f, 1f)
-                                val barH = if (ms == 0L) 8.dp else 8.dp + (100.dp - 8.dp) * frac
-                                val barColor = if (isToday || ms == maxWeekMs)
-                                    Brush.verticalGradient(listOf(Color(0xFFFF6B6B), Color(0xFFF05252)))
-                                else barInactive
-                                Column(horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.Bottom,
-                                    modifier = Modifier.weight(1f)
-                                ) {
-                                    Box(Modifier.width(26.dp).height(barH)
-                                        .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
-                                        .background(barColor))
-                                    Spacer(Modifier.height(6.dp))
-                                    Text(
-                                        ms.toHhMm(),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = if (isToday) Color(0xFFF05252) else textMutC(),
-                                        fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal
-                                    )
-                                    Spacer(Modifier.height(4.dp))
-
-                                    Text(dayLabels.getOrElse(idx) { "" },
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = if (isToday) Color(0xFFF05252) else textMutC(),
-                                        fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        // ── CARD: WAKTU LAYAR TERTINGGI ──────────────────────────────────────
-        item {
-            Spacer(Modifier.height(12.dp))
-            Card(
-                modifier  = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                shape     = RoundedCornerShape(20.dp),
-                colors    = CardDefaults.cardColors(containerColor = cardBg()),
-                elevation = CardDefaults.cardElevation(2.dp)
-            ) {
-                Column(Modifier.padding(20.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.PhoneAndroid, null, tint = textPrimC(), modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text(LocaleManager.L("stat_screen_time_highest"),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold, color = textPrimC())
-                    }
-                    Spacer(Modifier.height(16.dp))
-                    if (isLoading) {
-                        repeat(3) {
-                            Box(Modifier.fillMaxWidth().height(20.dp)
-                                .clip(RoundedCornerShape(4.dp)).background(trackBg()))
-                            Spacer(Modifier.height(16.dp))
-                        }
-                    } else if (topApps.isEmpty()) {
-                        Text(LocaleManager.L("stat_no_data"),
-                            style = MaterialTheme.typography.bodySmall, color = textMutC())
-                    } else {
-                        val maxMs = topApps.maxOf { it.usageMs }
-                        val appColors = listOf(Color(0xFFEC4899), Color(0xFF60A5FA), Color(0xFFEF4444))
-                        topApps.forEachIndexed { idx, app ->
-                            val frac  = (app.usageMs.toFloat() / maxMs).coerceIn(0f, 1f)
-                            val color = appColors.getOrElse(idx) { Color(0xFF6B7280) }
-                            Row(Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(app.name, style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = FontWeight.SemiBold, color = textPrimC())
-                                Text(app.usageMs.toHhMm(), style = MaterialTheme.typography.bodyMedium,
-                                    color = textSecC())
-                            }
-                            Spacer(Modifier.height(6.dp))
-                            Box(Modifier.fillMaxWidth().height(6.dp)
-                                .clip(RoundedCornerShape(3.dp)).background(trackBg())
-                            ) {
-                                Box(Modifier.fillMaxWidth(frac).fillMaxHeight()
-                                    .clip(RoundedCornerShape(3.dp)).background(color))
-                            }
-                            if (idx < topApps.size - 1) Spacer(Modifier.height(16.dp))
-                        }
-                    }
-                }
-            }
-        }
-
-        // ── CARD: RENUNGAN WAKTU ─────────────────────────────────────────────
-        item {
-            Spacer(Modifier.height(12.dp))
-            Box(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(Brush.linearGradient(listOf(Color(0xFF7C3AED), Color(0xFF4F46E5), Color(0xFF7C3AED))))
-                    .padding(24.dp)
-            ) {
-                Column {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.AutoAwesome, null, tint = Color.White.copy(alpha = 0.8f), modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text(LocaleManager.L("stat_reflection_title"), style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.Bold, color = Color.White.copy(alpha = 0.85f))
-                    }
-                    Spacer(Modifier.height(12.dp))
-                    Text(LocaleManager.L("stat_reflection_quote"),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.ExtraBold, color = Color.White, lineHeight = 26.sp)
-                    Spacer(Modifier.height(16.dp))
-                    Box(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
-                        .background(Color.White.copy(alpha = 0.15f)).padding(16.dp)
-                    ) {
-                        Column {
-                            Text(LocaleManager.L("stat_reflection_would"), style = MaterialTheme.typography.bodyMedium,
-                                color = Color.White.copy(alpha = 0.8f))
-                            Spacer(Modifier.height(4.dp))
-                            Row(verticalAlignment = Alignment.Bottom) {
-                                Text("$estimatedJuz", style = MaterialTheme.typography.displaySmall,
-                                    fontWeight = FontWeight.Black, color = Color.White)
-                                Spacer(Modifier.width(8.dp))
-                                Text(LocaleManager.L("stat_reflection_juz"), style = MaterialTheme.typography.titleLarge,
-                                    color = Color.White.copy(alpha = 0.85f),
-                                    modifier = Modifier.padding(bottom = 6.dp))
-                            }
-                            if (todayMs > 0) {
-                                val totalMin = TimeUnit.MILLISECONDS.toMinutes(todayMs)
-                                Text(LocaleManager.L("stat_reflection_from").replace("{0}", totalMin.toString()),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = Color.White.copy(alpha = 0.65f))
-                                Text(LocaleManager.L("stat_reflection_approx"), style = MaterialTheme.typography.labelSmall,
-                                    color = Color.White.copy(alpha = 0.5f),
-                                    modifier = Modifier.padding(top = 2.dp))
-                            } else {
-                                Text(LocaleManager.L("stat_no_data_reflection"),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = Color.White.copy(alpha = 0.65f))
-                            }
-                        }
-                    }
-                }
-            }
-            Spacer(Modifier.height(8.dp))
-        }
+private fun BarisAngka(label: String, nilai: String) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp).semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
+        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        Spacer(Modifier.width(12.dp))
+        Text(nilai, style = MaterialTheme.typography.titleMedium)
     }
 }

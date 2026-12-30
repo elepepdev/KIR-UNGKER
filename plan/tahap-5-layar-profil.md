@@ -14,12 +14,15 @@ Layar                       Profil
 +-------------------+       +-------------------+
 ```
 
-- [ ] Aplikasi dan Statistik menjadi satu alur
-- [ ] Aplikasi terkunci di atas; pencarian tetap ada
-- [ ] Konfirmasi janji dan password orang tua saat membuka kunci tetap berjalan
-- [ ] Lencana bergambar vektor khas per lencana
-- [ ] Pengaturan dikelompokkan: Kunci, Sholat, Tampilan, Orang tua
-- [ ] Tidak ada `ALL CAPS` berjarak dan sakelar buatan sendiri
+- [x] Aplikasi dan Statistik menjadi satu alur
+- [x] Aplikasi terkunci di atas; pencarian tetap ada
+- [x] Konfirmasi janji dan password orang tua saat membuka kunci tetap berjalan
+- [x] Lencana bergambar vektor khas per lencana
+- [x] Pengaturan dikelompokkan: Kunci, Sholat, Tampilan, Orang tua
+- [x] Tidak ada `ALL CAPS` berjarak dan sakelar buatan sendiri
+- [x] [Tangkapan layar](gambar/5-layar-profil.webp) (data grafiknya contoh)
+
+Pengaturan langsung tampil di Profil per kelompok, tanpa layar terpisah. Mode orang tua hanya ditampilkan statusnya, karena sejak dulu hanya bisa dipilih saat onboarding.
 
 **Berkas:** `Applist.kt`, `Statistic.kt`, `Profile.kt`, `LocaleManager.kt`.
 

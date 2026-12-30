@@ -167,7 +167,7 @@ private fun DaftarMushaf(onBuka: (Int) -> Unit, onSusunAyat: () -> Unit) {
 }
 
 @Composable
-private fun Baris(judul: String, keterangan: String, onClick: () -> Unit, ujung: @Composable () -> Unit) {
+fun Baris(judul: String, keterangan: String, onClick: () -> Unit, ujung: @Composable () -> Unit) {
     Row(
         Modifier.fillMaxWidth().clickable(onClick = onClick).heightIn(min = 64.dp).padding(horizontal = 20.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically

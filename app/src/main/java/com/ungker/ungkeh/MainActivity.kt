@@ -182,7 +182,7 @@ fun LayarUtama(
 
     var hideNavBar  by remember { mutableStateOf(false) }
     var selectedTab by remember { mutableIntStateOf(initialTab) }
-    var tampilStatistik by remember { mutableStateOf(false) }
+    var keDaftarAplikasi by remember { mutableStateOf(false) }
     var sorotPaket  by remember { mutableStateOf(highlightPackage) }
 
     val maxCreditLimit = 3_600_000L
@@ -209,7 +209,7 @@ fun LayarUtama(
                     ).forEach { (key, icon, index) ->
                         NavigationBarItem(
                             selected = selectedTab == index,
-                            onClick  = { selectedTab = index; sorotPaket = null },
+                            onClick  = { selectedTab = index; sorotPaket = null; keDaftarAplikasi = false },
                             label = { Text(LocaleManager.L(key)) },
                             icon = { Icon(icon, contentDescription = null) },
                             colors = NavigationBarItemDefaults.colors(
@@ -250,8 +250,8 @@ fun LayarUtama(
                         isDarkMode = isDarkMode,
                         onToggleDarkMode = onToggleDarkMode,
                         onBukaQuran = { selectedTab = TAB_QURAN },
-                        onBukaAplikasi = { paket -> sorotPaket = paket; tampilStatistik = false; selectedTab = TAB_LAYAR },
-                        onBukaStatistik = { tampilStatistik = true; selectedTab = TAB_LAYAR },
+                        onBukaAplikasi = { paket -> sorotPaket = paket; keDaftarAplikasi = true; selectedTab = TAB_LAYAR },
+                        onBukaStatistik = { sorotPaket = null; keDaftarAplikasi = false; selectedTab = TAB_LAYAR },
                         onTambahWaktu = {
                             val sp      = context.getSharedPreferences("UNGKER_PREF", Context.MODE_PRIVATE)
                             val lastRead = sp.getLong("last_read_tambah_time", 0L)
@@ -276,29 +276,10 @@ fun LayarUtama(
                         }
                     )
                     TAB_QURAN -> QuranScreen(onHideNavBar = { hideNavBar = it })
-                    TAB_LAYAR -> LayarTab(tampilStatistik, { tampilStatistik = it }, isDarkMode, sorotPaket)
-                    else -> ProfilScreen()
+                    TAB_LAYAR -> LayarScreen(keDaftarAplikasi, sorotPaket)
+                    else -> ProfilScreen(waktu, onToggleDarkMode)
                 } }
             }
         }
-    }
-}
-
-/** Aplikasi dan Statistik dalam satu tab. */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun LayarTab(tampilStatistik: Boolean, onPilih: (Boolean) -> Unit, isDarkMode: Boolean, sorotPaket: String?) {
-    Column(Modifier.fillMaxSize()) {
-        PrimaryTabRow(selectedTabIndex = if (tampilStatistik) 1 else 0, containerColor = pageBg()) {
-            listOf("tab_apps" to false, "tab_stats" to true).forEach { (key, statistik) ->
-                Tab(
-                    selected = tampilStatistik == statistik,
-                    onClick = { onPilih(statistik) },
-                    unselectedContentColor = textSecC(),
-                    text = { Text(LocaleManager.L(key), style = MaterialTheme.typography.titleMedium) }
-                )
-            }
-        }
-        if (tampilStatistik) StatistikScreen() else DaftarAplikasiScreen(isDarkMode = isDarkMode, highlightPackage = sorotPaket)
     }
 }

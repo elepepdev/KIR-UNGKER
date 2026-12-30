@@ -64,10 +64,10 @@
 | File | Fungsi |
 |------|--------|
 | `Mushaf.kt` | Quran reader (browse chapters/verses) |
-| `Profile.kt` | User profile & settings |
-| `Statistic.kt` | Usage statistics |
+| `Profile.kt` | Profile, badges, settings, `DialogIzin` (promise/parent password) |
+| `Statistic.kt` | Usage calculation, weekly chart and details shown in the "Layar" tab |
 | `Quizzes.kt` | Islamic quizzes |
-| `Applist.kt` | App list & blocker selection |
+| `Applist.kt` | "Layar" tab: usage summary, locked/unlocked app list, unlock dialogs |
 | `Berandawidgets.kt` | "Hari ini" tab: sky header, access time, setup warnings |
 
 ### Utilities

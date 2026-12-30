@@ -11,7 +11,7 @@ Warna UNGKER mengikuti waktu sholat yang sedang berjalan. Membuka aplikasi saat 
 | [2](tahap-2-hari-ini.md) | Hari ini dan navigasi | Selesai |
 | [3](tahap-3-layar-kunci.md) | Layar kunci | Selesai |
 | [4](tahap-4-quran.md) | Al-Qur'an dan kuis | Selesai |
-| [5](tahap-5-layar-profil.md) | Layar dan Profil | Belum |
+| [5](tahap-5-layar-profil.md) | Layar dan Profil | Selesai |
 | [6](tahap-6-onboarding.md) | Onboarding | Belum |
 | [7](tahap-7-rilis.md) | Penyempurnaan dan rilis | Belum |
 

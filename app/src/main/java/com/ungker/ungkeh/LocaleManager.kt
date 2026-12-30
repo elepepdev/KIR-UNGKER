@@ -59,9 +59,7 @@ object LocaleManager {
         // === MAIN TABS ===
         "tab_home" to Pair("Today", "Hari ini"),
         "tab_screen" to Pair("Screen", "Layar"),
-        "tab_apps" to Pair("Apps", "Aplikasi"),
         "tab_quran" to Pair("Qur'an", "Al-Qur'an"),
-        "tab_stats" to Pair("Stats", "Statistik"),
         "tab_profile" to Pair("Profile", "Profil"),
 
         // === HOME SCREEN ===
@@ -101,36 +99,12 @@ object LocaleManager {
         "sholat_picker_close" to Pair("Close", "Tutup"),
 
         // === APP LIST ===
-        "app_list_main_title" to Pair("FOCUS PROTECTION", "PROTEKSI FOKUS"),
-        "app_list_sub_title" to Pair("App List", "Daftar Aplikasi"),
-        "app_list_locked_count" to Pair("{0} Locked", "{0} Terkunci"),
-        "app_list_installed" to Pair("Installed Apps ({0})", "Aplikasi Terpasang ({0})"),
-        "app_list_btn_all" to Pair("ALL", "SEMUA"),
-        "app_list_btn_cancel" to Pair("UNBLOCK ALL", "BUKA SEMUA"),
 
         // === STATISTIC ===
-        "stat_title" to Pair("Statistics", "Statistik"),
-        "stat_subtitle" to Pair("Monitor your focus progress", "Pantau perkembangan fokusmu"),
-        "stat_daily_limit" to Pair("Daily Limit", "Batas Harian"),
-        "stat_total_social" to Pair("Total Social Media", "Total Media Sosial"),
-        "stat_apps_blocked" to Pair("Blocked Apps", "Aplikasi Terblokir"),
-        "stat_less_75" to Pair("< 75%", "< 75%"),
-        "stat_75_100" to Pair("75-100%", "75-100%"),
-        "stat_over_100" to Pair("> 100%", "> 100%"),
-        "stat_detox_desc" to Pair("Streak: {0}. Social media & games kept under {1} a day.", "Streak {0} hari. Medsos & game di bawah {1} per hari."),
-        "stat_total_verses" to Pair("Verses Read Today", "Ayat Dibaca Hari Ini"),
-        "stat_focus_time" to Pair("Focus Time", "Waktu Fokus"),
-        "stat_entertainment" to Pair("Entertainment & Social", "Hiburan & Medsos"),
-        "stat_duration_7days" to Pair("Hours per day, last 7 days", "Durasi (jam) 7 hari terakhir"),
-        "stat_screen_time_highest" to Pair("Highest Screen Time", "Waktu Layar Tertinggi"),
+        "stat_total_verses" to Pair("Verses read", "Ayat dibaca"),
+        "stat_focus_time" to Pair("Focus time", "Waktu fokus"),
+        "stat_screen_time_highest" to Pair("Most used", "Paling lama dipakai"),
         "stat_no_data" to Pair("No usage data today.", "Tidak ada data penggunaan hari ini."),
-        "stat_reflection_title" to Pair("Time Reflection", "Renungan Waktu"),
-        "stat_reflection_quote" to Pair("If I had spent my screen time reading the Qur'an", "Seandainya waktu layarku kupakai untuk membaca Al-Qur'an"),
-        "stat_reflection_would" to Pair("I would have read", "Aku bakal dapat"),
-        "stat_reflection_juz" to Pair("juz", "juz"),
-        "stat_reflection_from" to Pair("from today's {0} minutes of screen time", "dari {0} menit waktu layarmu hari ini"),
-        "stat_reflection_approx" to Pair("(1 juz ≈ 35 min reading)", "(1 juz ≈ 35 menit membaca)"),
-        "stat_no_data_reflection" to Pair("No usage data today", "Belum ada data penggunaan hari ini"),
 
         // === MUSHAF ===
         "mushaf_title" to Pair("The Qur'an", "Al-Qur'an"),
@@ -166,11 +140,10 @@ object LocaleManager {
         "quiz_try_again" to Pair("Try again", "Coba lagi"),
 
         // === PROFILE ===
-        "profile_edit_name" to Pair("Edit Name", "Edit Nama"),
-        "profile_stat_ayat" to Pair("Verses", "Ayat"),
-        "profile_stat_badge" to Pair("Badge", "Badge"),
-        "profile_stat_streak" to Pair("Streak", "Streak"),
-        "profile_badge_unlocked_count" to Pair("{0}/{1} unlocked", "{0}/{1} terbuka"),
+        "profile_edit_name" to Pair("Edit name", "Ubah nama"),
+        "profile_stat_ayat" to Pair("Verses read", "Ayat dibaca"),
+        "profile_stat_badge" to Pair("Badges", "Lencana"),
+        "profile_stat_streak" to Pair("Days under limit", "Hari di bawah batas"),
 
         // === SETTINGS ===
         "settings_deep_friction_title" to Pair("Deep Friction", "Deep Friction"),
@@ -180,7 +153,6 @@ object LocaleManager {
         "settings_prayer_notif_title" to Pair("Prayer Reminder", "Pengingat Sholat"),
         "settings_prayer_notif_desc" to Pair("Notification before the adhan", "Notifikasi sebelum adzan"),
         "settings_notif_before" to Pair("Notify {0} minutes before the adhan", "Notifikasi {0} menit sebelum adzan"),
-        "settings_notif_example" to Pair("Example: Dhuhr at 12:00, notified {0} minutes earlier", "Contoh: Dzuhur pukul 12.00, notifikasi {0} menit sebelumnya"),
 
         // === DEEP FRICTION ACTIVITY ===
         "df_question" to Pair("Why do you want to open {0} now?", "Kenapa kamu mau buka {0} sekarang?"),
@@ -233,8 +205,6 @@ object LocaleManager {
         "permission_disclosure_cancel" to Pair("Cancel", "Batal"),
 
         // === APP LIST ===
-        "app_list_protection_active" to Pair("Protection Active", "Proteksi Aktif"),
-        "app_list_no_protection" to Pair("No Protection Yet", "Belum Ada Proteksi"),
 
         // === SETTINGS ===
         "settings_language" to Pair("Language", "Bahasa"),
@@ -268,18 +238,15 @@ object LocaleManager {
         "social_lock_hard_desc" to Pair("You've used up the 30-minute bonus. See you tomorrow!", "Bonus 30 menit sudah habis. Sampai jumpa besok!"),
 
         // === CONFIGURE ===
-        "confirm_title" to Pair("Confirm", "Konfirmasi"),
-        "confirm_unblock" to Pair("Are you sure you want to unblock this app?", "Apakah kamu yakin mau membuka blokir aplikasi ini?"),
+        "confirm_unblock" to Pair("It will open without a reading challenge.", "Setelah ini bisa dibuka tanpa tantangan membaca."),
         "confirm_warning" to Pair("Come on, this is for your own good.", "Ayolah, ini untuk kebaikanmu sendiri."),
-        "confirm_yes" to Pair("Yes, I'm sure", "Yakin"),
-        "confirm_still" to Pair("Unblock anyway", "Tetap buka blokir"),
+        "confirm_yes" to Pair("Unlock", "Buka kunci"),
+        "confirm_still" to Pair("Unlock anyway", "Tetap buka kunci"),
 
         // === PROMISE DIALOG ===
         "promise_placeholder" to Pair("Type here...", "Ketik di sini..."),
-        "promise_confirm" to Pair("CONFIRM", "KONFIRMASI"),
 
         // === PARENT PASSWORD ===
-        "parent_password_error" to Pair("Wrong password!", "Password salah!"),
 
         // === GENERAL ===
         "back" to Pair("Back", "Kembali"),
@@ -294,6 +261,7 @@ object LocaleManager {
 
         // === TIME FORMATS ===
         "time_minutes" to Pair("{0}m", "{0}m"),
+        "time_hours" to Pair("{0}h", "{0}j"),
         "time_hours_minutes" to Pair("{0}h {1}m", "{0}j {1}m"),
 
         // === WIDGETS ===
@@ -301,40 +269,29 @@ object LocaleManager {
         "theme_dark" to Pair("Switch to Dark Mode", "Ganti ke Mode Gelap"),
 
         // === PROFILE SPECIFIC ===
-        "settings_header" to Pair("Settings", "Pengaturan"),
-        "active_features" to Pair("Active Features", "Fitur Aktif"),
         "input_name_placeholder" to Pair("Your name...", "Nama kamu..."),
         "button_cancel" to Pair("Cancel", "Batal"),
         "button_save" to Pair("Save", "Simpan"),
-        "feature_settings" to Pair("Feature Settings", "Pengaturan Fitur"),
-        "feature_settings_desc" to Pair("Manage Deep Friction & Prayer Lock", "Atur Deep Friction & Kunci Sholat"),
 
         // === PASSWORD DIALOG ===
         "password_placeholder" to Pair("Password", "Password"),
         "password_wrong" to Pair("Wrong password!", "Password salah!"),
-        "button_confirm" to Pair("Confirm", "Konfirmasi"),
 
         // === PROMISE DIALOG SPECIFIC ===
-        "promise_title_confirm" to Pair("CONFIRMATION", "KONFIRMASI"),
-        "promise_desc_type" to Pair("Type this promise to turn it off:", "Ketik janji berikut untuk menonaktifkan:"),
-        "button_batal" to Pair("CANCEL", "BATAL"),
+        "promise_desc_type" to Pair("Type this sentence to turn it off:", "Ketik kalimat ini untuk mematikannya:"),
 
         // === APP LIST SPECIFIC ===
         "app_search_placeholder" to Pair("Search apps...", "Cari aplikasi..."),
 
         // === ALERT DIALOGS ===
-        "dialog_warning_title" to Pair("WARNING", "PERINGATAN"),
 
         // === PARENT PASSWORD DIALOG ===
-        "parent_confirm_title" to Pair("PARENT CONFIRMATION", "KONFIRMASI ORANG TUA"),
-        "parent_confirm_desc" to Pair("Enter the parent password to unblock.", "Masukkan password orang tua untuk membuka blokir."),
-        "parent_password_field" to Pair("Password", "Password"),
-        "parent_unlock_button" to Pair("UNBLOCK", "BUKA BLOKIR"),
+        "parent_confirm_desc" to Pair("Enter the parent password to unlock.", "Masukkan password orang tua untuk membuka kunci."),
+        "parent_unlock_button" to Pair("Unlock", "Buka kunci"),
 
         // === PROMISE DIALOG ===
-        "promise_dialog_title" to Pair("SPIRITUAL PROMISE", "JANJI SPIRITUAL"),
-        "promise_dialog_desc" to Pair("Type this promise to unblock:", "Ketik janji berikut untuk membuka blokir:"),
-        "promise_dialog_placeholder" to Pair("Type here...", "Ketik di sini..."),
+        "promise_dialog_title" to Pair("Your promise", "Janjimu"),
+        "promise_dialog_desc" to Pair("Type this sentence to unlock:", "Ketik kalimat ini untuk membuka kunci:"),
 
         // === LOCK ACTIVITY ===
         "lock_game_cooldown_heading" to Pair("The Game Is on Cooldown", "Game Sedang Jeda"),
@@ -406,12 +363,9 @@ object LocaleManager {
 
         // === PROFILE ===
         "profile_promise_confirm" to Pair("I am turning this setting off with full awareness", "Aku menonaktifkan pengaturan ini dengan kesadaranku sendiri"),
-        "profile_photo" to Pair("Profile Photo", "Foto Profil"),
+        "profile_photo" to Pair("Profile photo", "Foto profil"),
 
         // === STATISTIC STATUS ===
-        "stat_status_normal" to Pair("NORMAL", "WAJAR"),
-        "stat_status_warning" to Pair("CAUTION", "WASPADA"),
-        "stat_status_exceeded" to Pair("OVER THE LIMIT", "KELEWAT BATAS"),
 
         // === DAY NAMES ===
         "stat_day_sun" to Pair("Sun", "Min"),
@@ -423,14 +377,12 @@ object LocaleManager {
         "stat_day_sat" to Pair("Sat", "Sab"),
 
         // === DETOX STREAK ===
-        "stat_detox_label" to Pair("Detox Streak", "Streak Detoks Medsos"),
 
         // === TIME OPTIONS ===
         "time_90min" to Pair("1 Hour 30 Minutes", "1 Jam 30 Menit"),
         "time_90min_desc" to Pair("Fairly relaxed", "Oke lah"),
 
         // === BADGE ===
-        "badge_cabinet" to Pair("Badge Cabinet", "Lemari Badge"),
 
         // === BERANDA WIDGETS - COMPATIBILITY ===
         "home_compatibility_oem_desc" to Pair("Once the UNGKER switch in settings is on, tap the button above to dismiss this warning.", "Setelah saklar UNGKER di pengaturan aktif, ketuk tombol di atas untuk menghilangkan peringatan ini."),
@@ -528,14 +480,13 @@ object LocaleManager {
         "channel_lock_desc" to Pair("Shows the app lock screen. Keep this on.", "Menampilkan layar kunci aplikasi. Jangan dinonaktifkan."),
         "channel_warning" to Pair("Warnings", "Peringatan"),
         "channel_warning_desc" to Pair("Alerts about apps that are not restricted yet. Vibrates without sound.", "Peringatan aplikasi yang belum dibatasi. Bergetar tanpa suara."),
-        "confirm_unblock_many" to Pair("Are you sure you want to unblock {0} apps?", "Apakah kamu yakin mau membuka blokir {0} aplikasi?"),
         "lock_mercy" to Pair("Good effort! Keep practising.", "Semangat! Terus berlatih ya."),
         "mushaf_error_empty" to Pair("Page not found or the database is empty.", "Halaman tidak ditemukan atau database kosong."),
         "mushaf_error_load" to Pair("Failed to load the Qur'an: {0}", "Gagal memuat Al-Qur'an: {0}"),
         "mushaf_next_page" to Pair("Next page", "Halaman berikutnya"),
         "mushaf_prev_page" to Pair("Previous page", "Halaman sebelumnya"),
         "notif_friction_text" to Pair("Give a reason before opening {0}", "Tulis alasan sebelum membuka {0}"),
-        "password_dialog_desc" to Pair("Enter the password to change settings.", "Masukkan password untuk mengubah pengaturan."),
+        "password_dialog_desc" to Pair("Enter the parent password to turn it off.", "Masukkan password orang tua untuk mematikannya."),
         "password_dialog_title" to Pair("Parent Password", "Password Orang Tua"),
         "perm_granted" to Pair("Granted", "Sudah diizinkan"),
         "quiz_error_count" to Pair("Only {0} verses available. Reduce the number of questions.", "Hanya tersedia {0} ayat. Kurangi jumlah soal."),
@@ -577,6 +528,34 @@ object LocaleManager {
         "mushaf_larger" to Pair("Larger text", "Perbesar huruf"),
         "mushaf_toggle_bars" to Pair("Show or hide the menu", "Tampilkan atau sembunyikan menu"),
         "quiz_correct" to Pair("Correct!", "Benar!"),
+        "screen_title" to Pair("Screen time", "Waktu layar"),
+        "screen_of_limit" to Pair("today, {1} left of your {0} limit", "hari ini, sisa {1} dari batas {0}"),
+        "screen_over_limit" to Pair("today, {0} over your {1} limit", "hari ini, lewat {0} dari batas {1}"),
+        "screen_chart_desc" to Pair("Social media, games and video over the last 7 days. The dashed line is your {0} limit.", "Medsos, game, dan video 7 hari terakhir. Garis putus-putus adalah batas {0}."),
+        "screen_locked" to Pair("Locked ({0})", "Terkunci ({0})"),
+        "screen_locked_used" to Pair("{0} used today", "Dipakai {0} hari ini"),
+        "screen_none_locked" to Pair("Turn on a switch below to lock an app.", "Nyalakan sakelar di bawah untuk mengunci aplikasi."),
+        "screen_unlocked" to Pair("Not locked ({0})", "Tidak terkunci ({0})"),
+        "screen_lock_all" to Pair("Lock all", "Kunci semua"),
+        "screen_unlock_all" to Pair("Unlock all", "Buka semua"),
+        "screen_used_today" to Pair("{0}, {1} today", "{0}, {1} hari ini"),
+        "screen_no_match" to Pair("No app matches \"{0}\".", "Tidak ada aplikasi bernama \"{0}\"."),
+        "screen_unlock_one" to Pair("Unlock {0}?", "Buka kunci {0}?"),
+        "screen_unlock_many" to Pair("Unlock {0} apps?", "Buka kunci {0} aplikasi?"),
+        "screen_keep_locked" to Pair("Keep locked", "Tetap kunci"),
+        "screen_details" to Pair("Today's details", "Rincian hari ini"),
+        "screen_days_under" to Pair("Days in a row under {0}", "Hari berturut-turut di bawah {0}"),
+        "screen_juz" to Pair("{0} is enough time to read {1} juz (1 juz takes about 35 minutes).", "{0} cukup untuk membaca {1} juz (1 juz sekitar 35 menit)."),
+        "settings_turn_off" to Pair("Turn off", "Matikan"),
+        "profile_change_photo" to Pair("Change photo", "Ganti foto"),
+        "profile_badge_earned" to Pair("Earned", "Sudah didapat"),
+        "settings_group_lock" to Pair("Lock", "Kunci"),
+        "settings_group_prayer" to Pair("Prayer", "Sholat"),
+        "settings_group_display" to Pair("Display", "Tampilan"),
+        "settings_group_parent" to Pair("Parent", "Orang tua"),
+        "settings_dark_mode" to Pair("Dark mode", "Mode gelap"),
+        "settings_parent_on" to Pair("Parent mode is on. Unlocking an app or turning off a setting needs the parent password.", "Mode orang tua aktif. Membuka kunci aplikasi atau mematikan setelan memerlukan password orang tua."),
+        "settings_parent_off" to Pair("Parent mode is off. It is chosen during the first setup.", "Mode orang tua tidak aktif. Mode ini dipilih saat pengaturan awal."),
         "social_warn_title" to Pair("Restriction Not Active Yet!", "Pembatasan Belum Aktif!")
     )
     
