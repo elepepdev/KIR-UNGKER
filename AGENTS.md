@@ -68,7 +68,7 @@
 | `Statistic.kt` | Usage statistics |
 | `Quizzes.kt` | Islamic quizzes |
 | `Applist.kt` | App list & blocker selection |
-| `Berandawidgets.kt` | Dashboard widgets |
+| `Berandawidgets.kt` | "Hari ini" tab: sky header, access time, setup warnings |
 
 ### Utilities
 | File | Fungsi |

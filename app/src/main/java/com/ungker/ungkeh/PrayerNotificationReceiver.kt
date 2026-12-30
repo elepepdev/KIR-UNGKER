@@ -38,7 +38,7 @@ class PrayerNotificationReceiver : BroadcastReceiver() {
         val contentText = LocaleManager.LF("notif_prayer_text", minutesBefore)
         
         val launchIntent = Intent(context, MainActivity::class.java).apply {
-            putExtra("initial_tab", 2)
+            putExtra("initial_tab", TAB_QURAN)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         }
         

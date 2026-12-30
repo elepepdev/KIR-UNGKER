@@ -165,9 +165,9 @@ class DeepFrictionManager(private val context: Context) {
         val result = mutableListOf<Pair<String, String>>()
         val blockedApps = prefs.getStringSet("blocked_apps", emptySet()) ?: emptySet()
         
+        val packages = context.packageManager.getInstalledApplications(0)
         for (pkgName in knownSocialMediaPackages) {
             try {
-                val packages = context.packageManager.getInstalledApplications(0)
                 val match = packages.find { it.packageName.lowercase().contains(pkgName) }
                 if (match != null && !blockedApps.contains(match.packageName)) {
                     val appName = context.packageManager.getApplicationLabel(match).toString()

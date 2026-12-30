@@ -1,19 +1,20 @@
 package com.ungker.ungkeh
 
+import android.content.Context
+import android.content.SharedPreferences
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
@@ -21,9 +22,12 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathOperation
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
+import java.util.Calendar
+import kotlin.math.roundToInt
 
 private const val SEHARI = 86400.0
 
@@ -33,8 +37,14 @@ enum class Waktu(val key: String, val warna: Color, val aksenGelap: Color, val d
     DZUHUR("Dzuhur", Color(0xFF0A6FB8), Color(0xFF5FB3F0)),
     ASHAR("Ashar", Color(0xFFF4B223), Color(0xFFF4B223), Color(0xFF17213A)),
     MAGHRIB("Maghrib", Color(0xFFCF3A5B), Color(0xFFF2798F)),
-    ISYA("Isya", Color(0xFF4B2A7D), Color(0xFFB79BF0)),
+    ISYA("Isya", Color(0xFF4B2A7D), Color(0xFFB79BF0));
+
+    /** Bagian di bawah horizon: warna yang sama, sedikit lebih gelap. */
+    val tanah = lerp(warna, Color.Black, 0.15f)
 }
+
+@Composable
+fun warnaWaktu(w: Waktu) = if (LocalIsDarkMode.current) w.aksenGelap else w.warna
 
 data class Langit(
     val waktu: Waktu,
@@ -70,7 +80,49 @@ fun hitungLangit(t: PrayerTimes, nowSec: Double): Langit {
     )
 }
 
-/** Bidang langit: ciri khas UNGKER. Warna solid; matahari/bulan berada di posisi waktu sebenarnya. */
+data class Jadwal(val waktu: PrayerTimes, val langit: Langit, val menitLagi: Int, val kota: String)
+
+/**
+ * Jadwal tampil dalam menit bulat, jadi "sekarang" diambil di tengah menitnya:
+ * pukul 15:24 Ashar 15:24 sudah masuk, dan sisa menit sama dengan selisih jam yang tertulis.
+ */
+fun jadwalPada(t: PrayerTimes, nowSec: Double, kota: String): Jadwal {
+    val langit = hitungLangit(t, nowSec - nowSec % 60 + 30)
+    val menit = ((langit.detikMenujuBerikutnya + 30) / 60).roundToInt().coerceAtLeast(1)
+    return Jadwal(t, langit, menit, kota)
+}
+
+/** Jadwal untuk lokasi tersimpan; diperbarui tiap ganti menit dan saat lokasi berubah. */
+@Composable
+fun rememberJadwal(): Jadwal {
+    val sp = LocalContext.current.getSharedPreferences("UNGKER_PREF", Context.MODE_PRIVATE)
+    fun hitung(): Jadwal {
+        val cal = Calendar.getInstance()
+        val tz = sp.getInt("sholat_tz", 7)
+        val t = hitungWaktuSholat(
+            cal.get(Calendar.YEAR), cal.get(Calendar.MONTH) + 1, cal.get(Calendar.DAY_OF_MONTH),
+            sp.getFloat("sholat_lat", -6.2088f).toDouble(), sp.getFloat("sholat_lng", 106.8456f).toDouble(), tz,
+        )
+        return jadwalPada(t, getNowSecInTz(tz), sp.getString("sholat_city_name", null) ?: "Jakarta")
+    }
+    var jadwal by remember { mutableStateOf(hitung()) }
+    DisposableEffect(sp) {
+        val pendengar = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key?.startsWith("sholat_") == true) jadwal = hitung()
+        }
+        sp.registerOnSharedPreferenceChangeListener(pendengar)
+        onDispose { sp.unregisterOnSharedPreferenceChangeListener(pendengar) }
+    }
+    LaunchedEffect(sp) {
+        while (true) {
+            jadwal = hitung()
+            delay(60_000 - System.currentTimeMillis() % 60_000)
+        }
+    }
+    return jadwal
+}
+
+/** Bidang langit: ciri khas UNGKER. Warna solid; tepi bawahnya adalah horizon tempat matahari/bulan terbit dan terbenam. */
 @Composable
 fun BidangLangit(langit: Langit, modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
     val latar = langit.waktu.warna
@@ -79,9 +131,9 @@ fun BidangLangit(langit: Langit, modifier: Modifier = Modifier, content: @Compos
         Canvas(Modifier.matchParentSize()) {
             val r = 26.dp.toPx()
             val p = langit.posisi
-            // Parabola: terbit di kiri bawah, puncak di tengah, terbenam di kanan bawah
-            val pusat = Offset(size.width * (0.1f + 0.8f * p), size.height * (0.85f - 0.6f * 4 * p * (1 - p)))
-            for (i in 3 downTo 1) drawCircle(Color.White.copy(alpha = 0.09f), r * (1f + 1.3f * i), pusat)
+            // Parabola: terbit di kiri, puncak di tengah, terbenam di kanan
+            val pusat = Offset(size.width * (0.12f + 0.76f * p), size.height * (1f - 0.55f * 4 * p * (1 - p)))
+            for (i in 2 downTo 1) drawCircle(Color.White.copy(alpha = 0.1f), r * (1f + 1.2f * i), pusat)
             if (langit.siang) {
                 drawCircle(benda, r, pusat)
             } else {
@@ -93,27 +145,3 @@ fun BidangLangit(langit: Langit, modifier: Modifier = Modifier, content: @Compos
         CompositionLocalProvider(LocalContentColor provides langit.waktu.diAtasnya) { content() }
     }
 }
-
-@Composable
-private fun ContohLangit(dark: Boolean) = UngkerTheme(dark) {
-    Column(Modifier.background(pageBg())) {
-        val t = hitungWaktuSholat(2026, 12, 29, -6.2088, 106.8456, 7)
-        listOf(5.0, 9.0, 16.5, 18.6, 23.0).forEach { jam ->
-            val l = hitungLangit(t, jam * 3600)
-            BidangLangit(l, Modifier.fillMaxWidth().height(112.dp)) {
-                Column(Modifier.align(Alignment.CenterStart).padding(20.dp)) {
-                    Text(LocaleManager.prayerLabel(l.berikutnya.key), style = MaterialTheme.typography.titleMedium)
-                    Text("%02d.%02d".format((l.detikMenujuBerikutnya / 3600).toInt(), (l.detikMenujuBerikutnya / 60 % 60).toInt()), style = MaterialTheme.typography.displayMedium)
-                }
-            }
-        }
-        Text(
-            "إِيَّاكَ نَعْبُدُ وَإِيَّاكَ نَسْتَعِينُ اهْدِنَا الصِّرَاطَ الْمُسْتَقِيمَ",
-            Modifier.fillMaxWidth().padding(20.dp),
-            color = textPrimC(), style = AyatStyle, textAlign = TextAlign.Right,
-        )
-    }
-}
-
-@Preview @Composable private fun LangitTerang() = ContohLangit(false)
-@Preview @Composable private fun LangitGelap() = ContohLangit(true)

@@ -52,4 +52,14 @@ class LangitTest {
         assertEquals(0.5f, l.posisi, 0.001f)
         assertEquals(0.5f, hitungLangit(waktu(), 0.0).posisi, 0.001f)
     }
+
+    /** Ashar 15:24:20 tertulis 15:24, jadi hitung mundurnya juga ke 15:24. */
+    @Test
+    fun countdownMatchesTheMinutesShown() {
+        val t = waktu().copy(asharSec = jam(15, 24) + 20)
+        assertEquals(1, jadwalPada(t, jam(15, 23) + 5, "").menitLagi)
+        assertEquals(1, jadwalPada(t, jam(15, 23) + 59, "").menitLagi)
+        assertEquals(84, jadwalPada(t, jam(14) + 40, "").menitLagi)
+        assertEquals(Waktu.MAGHRIB, jadwalPada(t, jam(15, 24), "").langit.berikutnya)
+    }
 }

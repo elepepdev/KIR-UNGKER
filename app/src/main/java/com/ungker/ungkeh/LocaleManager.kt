@@ -57,29 +57,33 @@ object LocaleManager {
         "name_placeholder" to Pair("Your name...", "Nama kamu..."),
 
         // === MAIN TABS ===
-        "tab_home" to Pair("Home", "Beranda"),
+        "tab_home" to Pair("Today", "Hari ini"),
+        "tab_screen" to Pair("Screen", "Layar"),
         "tab_apps" to Pair("Apps", "Aplikasi"),
         "tab_quran" to Pair("Qur'an", "Al-Qur'an"),
         "tab_stats" to Pair("Stats", "Statistik"),
         "tab_profile" to Pair("Profile", "Profil"),
 
         // === HOME SCREEN ===
-        "home_remaining_time" to Pair("Remaining Access Time", "Sisa Waktu Akses"),
-        "home_add_time" to Pair("Add", "Tambah"),
+        "home_remaining_time" to Pair("Access time left", "Sisa waktu akses"),
+        "home_add_time" to Pair("Read to add time", "Baca untuk tambah waktu"),
+        "home_next_hm" to Pair("in {0} h {1} min", "{0} jam {1} menit lagi"),
+        "home_next_m" to Pair("in {0} min", "{0} menit lagi"),
+        "home_access_locked" to Pair("Access locked", "Akses terkunci"),
+        "home_access_locked_desc" to Pair("Locked apps: {0}. Read the Qur'an to open them.", "{0} aplikasi dikunci. Baca Al-Qur'an untuk membukanya."),
+        "home_none_locked" to Pair("No apps locked yet", "Belum ada aplikasi dikunci"),
+        "home_none_locked_desc" to Pair("Choose the apps that distract you most.", "Pilih aplikasi yang paling sering mengalihkanmu."),
+        "home_choose_apps" to Pair("Choose apps", "Pilih aplikasi"),
+        "home_reading" to Pair("Read today", "Bacaan hari ini"),
+        "home_verses" to Pair("Verses: {0}", "{0} ayat"),
+        "home_reading_total" to Pair("Total verses: {0}", "Total {0} ayat"),
+        "home_usage" to Pair("Social media and games", "Medsos dan game"),
+        "home_usage_limit" to Pair("Daily limit {0}", "Batas {0} sehari"),
         "home_max_reached" to Pair("You already have the maximum time (1 hour)!", "Waktu sudah maksimal (1 jam)!"),
         "home_cooldown" to Pair("On cooldown! Wait {0}m {1}s", "Masih jeda! Tunggu {0}m {1}d lagi"),
-        "home_unprotected_title" to Pair("Apps Not Secured", "Aplikasi Belum Diamankan"),
-        "home_unprotected_desc" to Pair("{0} apps could lead to doomscrolling", "{0} aplikasi bisa bikin doomscrolling"),
+        "home_unprotected_title" to Pair("Apps not locked yet", "Aplikasi belum dikunci"),
         "home_others" to Pair("+{0} others", "+{0} lainnya"),
-        "home_see_app_list" to Pair("See in App List", "Lihat di Daftar Aplikasi"),
-        "home_greeting" to Pair("Assalamu'alaikum,", "Assalamu'alaikum,"),
-        "home_motivation_title" to Pair("Today's Motivation", "Motivasi Hari Ini"),
-        "home_activity_today" to Pair("Today's Activity", "Aktivitas Hari Ini"),
-        "home_stat_access" to Pair("Social Media & Game Access", "Akses Medsos & Game"),
-        "home_stat_locked" to Pair("Locked Apps", "Aplikasi Dikunci"),
         "home_read_progress" to Pair("Reading Progress", "Progres Membaca"),
-        "home_verses_today" to Pair("{0} Verses Today", "{0} Ayat Hari Ini"),
-        "home_total" to Pair("Total", "Total"),
         "home_streak_days" to Pair("{0}-day streak", "Streak {0} hari"),
         "home_compatibility_desc" to Pair("Your phone limits automatic lock screens. Enable the permissions below so UNGKER can work fully.", "Sistem HP-mu membatasi layar kunci otomatis. Aktifkan izin berikut agar UNGKER berfungsi penuh."),
         "home_already_enabled" to Pair("I've Enabled It", "Sudah Saya Aktifkan"),
@@ -95,7 +99,6 @@ object LocaleManager {
         // === JADWAL SHOLAT ===
         "sholat_card_title" to Pair("Prayer Schedule", "Jadwal Sholat"),
         "sholat_picker_title" to Pair("Select City", "Pilih Kota"),
-        "sholat_picker_desc" to Pair("Select the city closest to your location:", "Pilih kota terdekat dengan lokasimu:"),
         "sholat_picker_close" to Pair("Close", "Tutup"),
 
         // === APP LIST ===
@@ -305,7 +308,6 @@ object LocaleManager {
         "time_hours_minutes" to Pair("{0}h {1}m", "{0}j {1}m"),
 
         // === WIDGETS ===
-        "widget_read_quran" to Pair("Read Qur'an to add app access time", "Baca Al-Qur'an untuk menambah waktu akses aplikasi"),
         "theme_light" to Pair("Switch to Light Mode", "Ganti ke Mode Terang"),
         "theme_dark" to Pair("Switch to Dark Mode", "Ganti ke Mode Gelap"),
 

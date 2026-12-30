@@ -43,6 +43,12 @@ fun Activity.setStatusBarIcons(isDarkMode: Boolean) {
     WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = !isDarkMode
 }
 
+// Nilai extra "initial_tab"
+const val TAB_HARI_INI = 0
+const val TAB_QURAN = 1
+const val TAB_LAYAR = 2
+const val TAB_PROFIL = 3
+
 class MainActivity : ComponentActivity() {
     private var initialTabFromIntent = 0
     private var highlightPackageFromIntent: String? = null
@@ -106,7 +112,6 @@ class MainActivity : ComponentActivity() {
             } else {
                 val sharedPref = remember { getSharedPreferences("UNGKER_PREF", Context.MODE_PRIVATE) }
                 var isDarkMode by remember { mutableStateOf(sharedPref.getBoolean("dark_mode", false)) }
-                SideEffect { setStatusBarIcons(isDarkMode) }
 
                 UngkerTheme(isDarkMode) {
                     Surface(
@@ -172,69 +177,45 @@ fun LayarUtama(
 ) {
     val context = LocalContext.current
     val remainingTimeMillis by viewModel.remainingCredit.collectAsState()
+    val jadwal = rememberJadwal()
+    val waktu = jadwal.langit.waktu
 
-    val dark  = isDarkMode
-    val navBg = cardBg()
-    val bg    = pageBg()
-
-    // Cache statis untuk data yang tidak reaktif
-    var blockedCount by remember { mutableIntStateOf(0) }
-    var hideNavBar   by remember { mutableStateOf(false) }
-    var selectedTab  by remember { mutableIntStateOf(initialTab) }
+    var hideNavBar  by remember { mutableStateOf(false) }
+    var selectedTab by remember { mutableIntStateOf(initialTab) }
+    var tampilStatistik by remember { mutableStateOf(false) }
+    var sorotPaket  by remember { mutableStateOf(highlightPackage) }
 
     val maxCreditLimit = 3_600_000L
     val READ_COOLDOWN_MS = 5L * 60 * 1000L
     val READ_CREDIT_MS   = 5L * 60 * 1000L
 
-    // Track highlight package across tab changes
-    var pendingHighlight by remember { mutableStateOf(highlightPackage) }
-
-    LaunchedEffect(selectedTab) {
-        val sp = context.getSharedPreferences("UNGKER_PREF", Context.MODE_PRIVATE)
-        blockedCount = sp.getStringSet("blocked_apps", emptySet())?.size ?: 0
+    // Di Hari ini status bar berada di atas langit, bukan di atas latar halaman
+    SideEffect {
+        (context as? Activity)?.setStatusBarIcons(if (selectedTab == TAB_HARI_INI) waktu.diAtasnya == Color.White else isDarkMode)
     }
 
-    // Clear highlight after first use
-    LaunchedEffect(highlightPackage) {
-        if (highlightPackage != null) {
-            pendingHighlight = highlightPackage
-        }
-    }
-
-    BackHandler(enabled = selectedTab != 0) { selectedTab = 0 }
+    BackHandler(enabled = selectedTab != TAB_HARI_INI) { selectedTab = TAB_HARI_INI }
 
     Scaffold(
-        containerColor = bg,
+        containerColor = pageBg(),
         bottomBar = {
             if (!hideNavBar) {
-                NavigationBar(
-                    containerColor = navBg,
-                    tonalElevation = 8.dp
-                ) {
-                    val tabs = listOf(
-                        Triple(LocaleManager.L("tab_home"), Icons.Default.Home, 0),
-                        Triple(LocaleManager.L("tab_apps"), Icons.Default.Apps, 1),
-                        Triple(LocaleManager.L("tab_quran"), Icons.AutoMirrored.Filled.MenuBook, 2),
-                        Triple(LocaleManager.L("tab_stats"), Icons.Default.BarChart, 3),
-                        Triple(LocaleManager.L("tab_profile"), Icons.Default.Person, 4)
-                    )
-
-                    tabs.forEach { (label, icon, index) ->
+                NavigationBar(containerColor = cardBg()) {
+                    listOf(
+                        Triple("tab_home", Icons.Default.WbTwilight, TAB_HARI_INI),
+                        Triple("tab_quran", Icons.AutoMirrored.Filled.MenuBook, TAB_QURAN),
+                        Triple("tab_screen", Icons.Default.PhoneAndroid, TAB_LAYAR),
+                        Triple("tab_profile", Icons.Default.Person, TAB_PROFIL)
+                    ).forEach { (key, icon, index) ->
                         NavigationBarItem(
                             selected = selectedTab == index,
-                            onClick  = { selectedTab = index },
-                            label = { Text(label, fontSize = 10.sp) },
-                            icon = {
-                                Icon(
-                                    imageVector = icon,
-                                    contentDescription = label,
-                                    modifier = Modifier.size(24.dp)
-                                )
-                            },
+                            onClick  = { selectedTab = index; sorotPaket = null },
+                            label = { Text(LocaleManager.L(key)) },
+                            icon = { Icon(icon, contentDescription = null) },
                             colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = greenAccent(),
-                                selectedTextColor = greenAccent(),
-                                indicatorColor = greenAccent().copy(alpha = 0.1f),
+                                selectedIconColor = waktu.diAtasnya,
+                                selectedTextColor = textPrimC(),
+                                indicatorColor = waktu.warna,
                                 unselectedIconColor = textSecC(),
                                 unselectedTextColor = textSecC()
                             )
@@ -244,19 +225,8 @@ fun LayarUtama(
             }
         }
     ) { innerPadding ->
-        // Jika navbar disembunyikan, kita gunakan padding 0 di bawah agar konten menempel ke navigasi sistem
-        val adjustedPadding = if (hideNavBar) {
-            PaddingValues(
-                start = innerPadding.calculateStartPadding(androidx.compose.ui.unit.LayoutDirection.Ltr),
-                top = innerPadding.calculateTopPadding(),
-                end = innerPadding.calculateEndPadding(androidx.compose.ui.unit.LayoutDirection.Ltr),
-                bottom = 0.dp
-            )
-        } else {
-            innerPadding
-        }
-
-        Box(modifier = Modifier.padding(adjustedPadding)) {
+        // Jika navbar disembunyikan, konten menempel ke navigasi sistem
+        Box(modifier = Modifier.padding(bottom = if (hideNavBar) 0.dp else innerPadding.calculateBottomPadding())) {
             AnimatedContent(
                 targetState  = selectedTab,
                 transitionSpec = {
@@ -272,13 +242,16 @@ fun LayarUtama(
                 },
                 label = "TabTransition"
             ) { tab ->
-                when (tab) {
-                    0 -> BerandaScreen(
-                        remainingTimeMillis = remainingTimeMillis,
-                        progress    = if (remainingTimeMillis > 0) remainingTimeMillis.toFloat() / maxCreditLimit.toFloat() else 0f,
-                        blockedCount        = blockedCount,
-                        isDarkMode          = dark,
-                        onToggleDarkMode    = onToggleDarkMode,
+                // Hanya Hari ini yang menembus ke belakang status bar
+                Box(Modifier.padding(top = if (tab == TAB_HARI_INI) 0.dp else innerPadding.calculateTopPadding())) { when (tab) {
+                    TAB_HARI_INI -> BerandaScreen(
+                        jadwal = jadwal,
+                        sisaMs = remainingTimeMillis,
+                        isDarkMode = isDarkMode,
+                        onToggleDarkMode = onToggleDarkMode,
+                        onBukaQuran = { selectedTab = TAB_QURAN },
+                        onBukaAplikasi = { paket -> sorotPaket = paket; tampilStatistik = false; selectedTab = TAB_LAYAR },
+                        onBukaStatistik = { tampilStatistik = true; selectedTab = TAB_LAYAR },
                         onTambahWaktu = {
                             val sp      = context.getSharedPreferences("UNGKER_PREF", Context.MODE_PRIVATE)
                             val lastRead = sp.getLong("last_read_tambah_time", 0L)
@@ -302,17 +275,30 @@ fun LayarUtama(
                             }
                         }
                     )
-                    1 -> DaftarAplikasiScreen(isDarkMode = dark, highlightPackage = pendingHighlight)
-                    2 -> QuranScreen(onHideNavBar = { hideNavBar = it })
-                    3 -> StatistikScreen()
-                    4 -> ProfilScreen()
-                    else -> Column(
-                        modifier            = Modifier.fillMaxSize(),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) { Text(LocaleManager.L("home_page_unavailable"), color = textPrimC()) }
-                }
+                    TAB_QURAN -> QuranScreen(onHideNavBar = { hideNavBar = it })
+                    TAB_LAYAR -> LayarTab(tampilStatistik, { tampilStatistik = it }, isDarkMode, sorotPaket)
+                    else -> ProfilScreen()
+                } }
             }
         }
+    }
+}
+
+/** Aplikasi dan Statistik dalam satu tab. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun LayarTab(tampilStatistik: Boolean, onPilih: (Boolean) -> Unit, isDarkMode: Boolean, sorotPaket: String?) {
+    Column(Modifier.fillMaxSize()) {
+        PrimaryTabRow(selectedTabIndex = if (tampilStatistik) 1 else 0, containerColor = pageBg()) {
+            listOf("tab_apps" to false, "tab_stats" to true).forEach { (key, statistik) ->
+                Tab(
+                    selected = tampilStatistik == statistik,
+                    onClick = { onPilih(statistik) },
+                    unselectedContentColor = textSecC(),
+                    text = { Text(LocaleManager.L(key), style = MaterialTheme.typography.titleMedium) }
+                )
+            }
+        }
+        if (tampilStatistik) StatistikScreen() else DaftarAplikasiScreen(isDarkMode = isDarkMode, highlightPackage = sorotPaket)
     }
 }

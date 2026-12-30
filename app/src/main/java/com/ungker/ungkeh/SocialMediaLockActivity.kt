@@ -275,7 +275,7 @@ fun SocialMediaLockScreen(targetPackage: String?, isWarning: Boolean = false, on
                 onReadMushaf = {
                     // Open mushaf
                     val intent = Intent(context, MainActivity::class.java).apply {
-                        putExtra("initial_tab", 2)
+                        putExtra("initial_tab", TAB_QURAN)
                         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
                     }
                     context.startActivity(intent)
