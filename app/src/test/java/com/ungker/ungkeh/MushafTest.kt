@@ -12,6 +12,14 @@ class MushafTest {
     }
 
     @Test
+    fun tajwidColoursKeepTheTextWhole() {
+        val w = mapOf('g' to Color.Red)
+        val hasil = teksBertajwid(Verse(2, 1, "ab \u06D6 cde", "x", "0,1,g 1,4,b 6,7,g"), w)
+        assertEquals("ab\u06D6 cde", hasil.text)
+        assertEquals(listOf("a", "d"), hasil.spanStyles.filter { it.item.color == Color.Red }.map { hasil.text.substring(it.start, it.end) })
+    }
+
+    @Test
     fun juzRangesCoverEveryPageOnce() {
         assertEquals((1..604).toList(), (1..30).flatMap { JUZ_PAGE_START[it - 1]..akhirJuz(it) })
         (1..30).forEach { assertEquals(it, getJuzOfPage(akhirJuz(it))) }

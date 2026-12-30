@@ -33,7 +33,7 @@ Warna UNGKER mengikuti waktu sholat yang sedang berjalan. Membuka aplikasi saat 
 ## Huruf
 
 - Judul dan angka: Gabarito SemiBold (`display*`, `headline*`, `titleLarge`, `titleMedium`).
-- Isi: huruf sistem. Ayat: `AyatStyle` (Amiri Quran), tidak pernah ditebalkan.
+- Isi: huruf sistem. Ayat: `AyatStyle` (Scheherazade New), tidak pernah ditebalkan.
 
 ## Bar sistem
 

@@ -17,10 +17,13 @@ data class ChapterMeta(
     val id        : Int,
     val name      : String,
     val nameLatin : String,
-    val verseCount: Int
+    val verseCount: Int,
+    /** Halaman mushaf tempat surat ini dimulai. */
+    val halaman   : Int
 )
 
-data class Verse(val surahId: Int, val ayahId: Int, val text: String, val surahName: String)
+/** [tajwid]: ruas berwarna "awal,akhir,kode" dipisah spasi; kodenya di [Tajwid]. Disusun oleh tools/buat_quran.py. */
+data class Verse(val surahId: Int, val ayahId: Int, val text: String, val surahName: String, val tajwid: String = "")
 
 class QuranDatabaseHelper(context: Context) : SQLiteOpenHelper(context.applicationContext, DATABASE_NAME, null, DATABASE_VERSION) {
 
@@ -29,8 +32,7 @@ class QuranDatabaseHelper(context: Context) : SQLiteOpenHelper(context.applicati
     companion object {
         private const val TAG = "QuranDBHelper"
         private const val DATABASE_NAME = "quran.sqlite"
-        private const val PAGES_DATABASE_NAME = "quranpages.sqlite"
-        private const val DATABASE_VERSION = 2
+        private const val DATABASE_VERSION = 3
         private const val LONG_VERSE_THRESHOLD = 12
 
         private val HARAKAT_REGEX     = Regex("[\u0640\u064B-\u0652\u0670\u06D6-\u06ED]")
@@ -54,7 +56,7 @@ class QuranDatabaseHelper(context: Context) : SQLiteOpenHelper(context.applicati
     @Synchronized
     private fun prepareAssets() {
         copyDb(DATABASE_NAME)
-        copyDb(PAGES_DATABASE_NAME)
+        appContext.deleteDatabase("quranpages.sqlite") // versi lama; halamannya kini ada di tabel ayat
     }
 
     override fun getReadableDatabase(): SQLiteDatabase {
@@ -91,81 +93,29 @@ class QuranDatabaseHelper(context: Context) : SQLiteOpenHelper(context.applicati
     override fun onCreate(db: SQLiteDatabase?) {}
     override fun onUpgrade(db: SQLiteDatabase?, oldVersion: Int, newVersion: Int) {}
 
-    private var pagesDb: SQLiteDatabase? = null
-
-    private fun openPagesDb(): SQLiteDatabase? {
-        return try {
-            prepareAssets()
-            val pagesDbPath = appContext.getDatabasePath(PAGES_DATABASE_NAME)
-            if (!pagesDbPath.exists()) return null
-            if (pagesDb?.isOpen == true) return pagesDb
-            pagesDb = SQLiteDatabase.openDatabase(
-                pagesDbPath.absolutePath,
-                null,
-                SQLiteDatabase.OPEN_READONLY or SQLiteDatabase.NO_LOCALIZED_COLLATORS
-            )
-            pagesDb
-        } catch (e: Exception) {
-            Log.e(TAG, "Gagal membuka quranpages.sqlite: ${e.message}", e)
-            null
-        }
-    }
-
     fun getAllChaptersMeta(): List<ChapterMeta> {
         val chapters = mutableListOf<ChapterMeta>()
         try {
             val db = readableDatabase
-            db.rawQuery("SELECT id, name_ar, name_pron_en, verses_number FROM chapters ORDER BY id ASC", null).use { cursor ->
+            db.rawQuery("SELECT id, name_ar, name_pron_en, verses_number, halaman FROM chapters JOIN ayat ON surat = id AND ayat = 1 ORDER BY id ASC", null).use { cursor ->
                 while (cursor.moveToNext()) {
-                    chapters.add(ChapterMeta(cursor.getInt(0), cursor.getString(1) ?: "", cursor.getString(2) ?: "", cursor.getInt(3).coerceAtLeast(1)))
+                    chapters.add(ChapterMeta(cursor.getInt(0), cursor.getString(1) ?: "", cursor.getString(2) ?: "", cursor.getInt(3).coerceAtLeast(1), cursor.getInt(4)))
                 }
             }
         } catch (e: Exception) { Log.e(TAG, "getAllChaptersMeta error: ${e.message}", e) }
         return chapters
     }
 
-    suspend fun getVersesByPage(pageNumber: Int): List<Verse> = withContext(Dispatchers.IO) {
-        val verses = mutableListOf<Verse>()
-        if (pageNumber < 1 || pageNumber > 604) return@withContext verses
-        val mapping = mutableListOf<Pair<Int, Int>>()
-        val pDb = openPagesDb() ?: return@withContext verses
+    suspend fun getVersesByPage(pageNumber: Int): List<Verse> = bacaAyat("a.halaman = ?", pageNumber)
 
-        try {
-            pDb.rawQuery("SELECT soraid, ayaid FROM ayarects WHERE page = ? GROUP BY soraid, ayaid ORDER BY MIN(rowid) ASC", arrayOf(pageNumber.toString())).use { cursor ->
-                while (cursor.moveToNext()) mapping.add(cursor.getInt(0) to cursor.getInt(1))
-            }
-        } catch (e: Exception) { Log.e(TAG, "getVersesByPage error: ${e.message}", e) }
+    /** Basmalah pembuka surat, yaitu Al-Fatihah ayat 1. */
+    suspend fun getBismillah(): Verse? = bacaAyat("a.surat = 1 AND a.ayat = ?", 1).firstOrNull()
 
-        if (mapping.isEmpty()) return@withContext verses
-        val surahCache = mutableMapOf<Int, Pair<String, List<String>>>()
-
-        try {
-            val mainDb = readableDatabase
-            mapping.forEach { (surahId, ayahId) ->
-                val (surahName, allVerses) = surahCache.getOrPut(surahId) {
-                    var name = ""; var verseList = emptyList<String>()
-                    mainDb.rawQuery("SELECT name_ar, content FROM chapters WHERE id = ?", arrayOf(surahId.toString())).use { cursor ->
-                        if (cursor.moveToFirst()) {
-                            name = cursor.getString(0) ?: ""
-                            verseList = (cursor.getString(1) ?: "").split(VERSE_SPLIT_REGEX).filter { it.isNotBlank() }.map { it.trim() }
-                        }
-                    }
-                    name to verseList
-                }
-                if (ayahId >= 1 && ayahId <= allVerses.size) {
-                    verses.add(Verse(surahId, ayahId, allVerses[ayahId - 1], surahName))
-                }
-            }
-        } catch (e: Exception) { Log.e(TAG, "getVersesByPage - main db error: ${e.message}", e) }
-        return@withContext verses
-    }
-
-    override fun close() {
-        super.close()
-        try {
-            pagesDb?.close()
-            pagesDb = null
-        } catch (_: Exception) {}
+    private suspend fun bacaAyat(syarat: String, nilai: Int): List<Verse> = withContext(Dispatchers.IO) {
+        readableDatabase.rawQuery(
+            "SELECT a.surat, a.ayat, a.teks, c.name_ar, a.tajwid FROM ayat a JOIN chapters c ON c.id = a.surat WHERE $syarat ORDER BY a.surat, a.ayat",
+            arrayOf(nilai.toString())
+        ).use { k -> List(k.count) { k.moveToPosition(it); Verse(k.getInt(0), k.getInt(1), k.getString(2), k.getString(3), k.getString(4)) } }
     }
 
     fun getQuizVerses(surahId: Int, fromAyah: Int = 1, toAyah: Int = Int.MAX_VALUE, maxCount: Int = 10): Pair<String, List<String>> {

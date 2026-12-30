@@ -53,7 +53,7 @@
 |------|--------|
 | `data/PreferenceManager.kt` | SharedPreferences wrapper (credit, blocked apps, settings) |
 | `data/QuranRepository.kt` | Quran data access abstraction |
-| `QuranDatabaseHelper.kt` | SQLite helper for Quran database |
+| `QuranDatabaseHelper.kt` | SQLite helper; table `ayat` (Tanzil Uthmani text, tajweed ranges, page) for the reader, `chapters` (plain spelling) for quizzes and voice matching. Raise `DATABASE_VERSION` when the asset changes; rebuild it with `tools/buat_quran.py` |
 
 ### UI Components
 | File | Fungsi |
@@ -63,7 +63,7 @@
 ### Feature Screens
 | File | Fungsi |
 |------|--------|
-| `Mushaf.kt` | Quran reader (browse chapters/verses) |
+| `Mushaf.kt` | Quran reader, list by surah or juz, `Tajwid` colors |
 | `Profile.kt` | Profile, badges, settings, `DialogIzin` (promise/parent password) |
 | `Statistic.kt` | Usage calculation, weekly chart and details shown in the "Layar" tab |
 | `Quizzes.kt` | Islamic quizzes |

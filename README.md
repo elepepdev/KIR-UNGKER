@@ -39,7 +39,7 @@ Aplikasi mengunci aplikasi media sosial/game dan meminta pengguna menyelesaikan 
 ## Struktur singkat
 
 - `app/src/main/java/com/ungker/ungkeh/` — seluruh kode Kotlin (Jetpack Compose + Material 3)
-- `app/src/main/assets/quran.sqlite`, `quranpages.sqlite` — database Al-Qur'an (wajib ada)
+- `app/src/main/assets/quran.sqlite` — database Al-Qur'an (wajib ada), disusun oleh `tools/buat_quran.py`
 - `LocaleManager.kt` — semua teks UI (ID/EN); jangan pakai `strings.xml` untuk teks UI
 - Panduan arsitektur lebih lengkap ada di `GEMINI.md`
 

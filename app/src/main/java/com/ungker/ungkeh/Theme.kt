@@ -93,7 +93,7 @@ private val Gabarito = FontFamily(Font(R.font.gabarito_semibold, FontWeight.Semi
 
 /** Teks Al-Qur'an. Beratnya selalu Normal: tebal buatan merusak bentuk harakat. */
 val AyatStyle = TextStyle(
-    fontFamily = FontFamily(Font(R.font.amiri_quran)),
+    fontFamily = FontFamily(Font(R.font.scheherazade_new)),
     fontWeight = FontWeight.Normal,
     fontSize = 28.sp,
     lineHeight = 60.sp,

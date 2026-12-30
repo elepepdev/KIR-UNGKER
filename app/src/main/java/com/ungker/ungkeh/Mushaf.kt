@@ -10,7 +10,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -25,6 +30,7 @@ import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.LocalFireDepartment
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.TextDecrease
 import androidx.compose.material.icons.filled.TextIncrease
 import androidx.compose.material3.*
@@ -33,10 +39,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.input.ImeAction
@@ -56,6 +66,7 @@ import java.util.Locale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
 // ─── Konstanta dan Helper ───────────────────────────────────────────────────
@@ -90,6 +101,10 @@ fun QuranScreen(bawah: Dp, onHideNavBar: (Boolean) -> Unit) {
     val context  = LocalContext.current
     val dbHelper = remember(context) { QuranDatabaseHelper(context) }
     var halaman by rememberSaveable { mutableIntStateOf(DAFTAR) }
+    var surat by rememberSaveable { mutableIntStateOf(0) }
+    // Disimpan di sini supaya daftar tetap di tempatnya sepulang dari membaca
+    val daftarSurat by produceState(emptyList<ChapterMeta>()) { value = withContext(Dispatchers.IO) { dbHelper.getAllChaptersMeta() } }
+    val gulirDaftar = rememberLazyListState()
     var showSambungAyat by rememberSaveable { mutableStateOf(false) }
 
     // Nomor halaman saat membaca, selain itu DAFTAR atau SUSUN_AYAT
@@ -102,30 +117,31 @@ fun QuranScreen(bawah: Dp, onHideNavBar: (Boolean) -> Unit) {
         contentKey = { it.coerceAtMost(0) } // ganti halaman ditangani PembacaMushaf
     ) { l ->
         when (l) {
-            DAFTAR -> DaftarMushaf(bawah, onBuka = { halaman = it }, onSusunAyat = { showSambungAyat = true })
+            DAFTAR -> DaftarMushaf(bawah, daftarSurat, gulirDaftar, onBuka = { hal, s -> surat = s; halaman = hal }, onSusunAyat = { showSambungAyat = true })
             SUSUN_AYAT -> SambungAyatScreen(dbHelper = dbHelper, onBack = { showSambungAyat = false }, isMushafTab = true)
-            else -> PembacaMushaf(l, dbHelper, onHalaman = { halaman = it }, onBack = { halaman = DAFTAR })
+            else -> PembacaMushaf(l, surat, dbHelper, onHalaman = { surat = 0; halaman = it }, onBack = { halaman = DAFTAR })
         }
     }
 }
 
 @Composable
-private fun DaftarMushaf(bawah: Dp, onBuka: (Int) -> Unit, onSusunAyat: () -> Unit) {
+private fun DaftarMushaf(bawah: Dp, daftarSurat: List<ChapterMeta>, gulir: LazyListState, onBuka: (hal: Int, surat: Int) -> Unit, onSusunAyat: () -> Unit) {
     val context = LocalContext.current
     val sp = remember { context.getSharedPreferences("UNGKER_PREF", Context.MODE_PRIVATE) }
     val terakhir = remember { sp.getInt("mushaf_last_page", -1) }
     val penanda = remember { bacaPenanda(sp).sorted() }
     var streak by remember { mutableIntStateOf(0) }
+    var perJuz by remember { mutableStateOf(sp.getBoolean("mushaf_per_juz", false)) }
     LaunchedEffect(Unit) { streak = withContext(Dispatchers.IO) { getReadingStreak(context) } }
 
-    LazyColumn(Modifier.fillMaxSize().hindariAtas(), contentPadding = PaddingValues(top = 20.dp, bottom = 20.dp + bawah)) {
+    LazyColumn(Modifier.fillMaxSize().hindariAtas(), gulir, contentPadding = PaddingValues(top = 20.dp, bottom = 20.dp + bawah)) {
         item {
             Column(Modifier.padding(horizontal = 20.dp)) {
                 Text(LocaleManager.L("mushaf_title"), style = MaterialTheme.typography.headlineLarge)
                 Spacer(Modifier.height(16.dp))
                 val mulai = if (terakhir == -1) 1 else terakhir
                 val waktu = rememberJadwal().langit.waktu
-                Surface(onClick = { onBuka(mulai) }, modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = waktu.warna, contentColor = waktu.diAtasnya) {
+                Surface(onClick = { onBuka(mulai, 0) }, modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = waktu.warna, contentColor = waktu.diAtasnya) {
                     Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(LocaleManager.L(if (terakhir == -1) "mushaf_start" else "mushaf_continue"), style = MaterialTheme.typography.titleMedium)
@@ -145,14 +161,14 @@ private fun DaftarMushaf(bawah: Dp, onBuka: (Int) -> Unit, onSusunAyat: () -> Un
                     }
                 }
                 Spacer(Modifier.height(20.dp))
-                KeHalaman(onBuka)
+                KeHalaman { onBuka(it, 0) }
                 if (penanda.isNotEmpty()) {
                     Spacer(Modifier.height(20.dp))
                     Text(LocaleManager.L("mushaf_bookmark"), style = MaterialTheme.typography.titleMedium)
                     StableFlowLayout(Modifier.fillMaxWidth(), hSpacing = 8.dp) {
                         penanda.forEach { hal ->
                             AssistChip(
-                                onClick = { onBuka(hal) },
+                                onClick = { onBuka(hal, 0) },
                                 label = { Text(LocaleManager.LF("mushaf_page_number", hal)) },
                                 leadingIcon = { Icon(Icons.Default.Bookmark, contentDescription = null, tint = greenAccent(), modifier = Modifier.size(18.dp)) }
                             )
@@ -165,12 +181,29 @@ private fun DaftarMushaf(bawah: Dp, onBuka: (Int) -> Unit, onSusunAyat: () -> Un
                 Icon(Icons.Default.Extension, contentDescription = null, tint = greenAccent())
             }
             HorizontalDivider(Modifier.padding(horizontal = 20.dp, vertical = 8.dp), color = dividerC())
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
+                listOf("mushaf_by_surah", "mushaf_by_juz").forEachIndexed { i, key ->
+                    SegmentedButton(
+                        selected = perJuz == (i == 1),
+                        onClick = { perJuz = i == 1; sp.edit { putBoolean("mushaf_per_juz", perJuz) } },
+                        shape = SegmentedButtonDefaults.itemShape(i, 2),
+                    ) { Text(LocaleManager.L(key), style = MaterialTheme.typography.titleSmall) }
+                }
+            }
         }
-        items(30) { i ->
+        if (perJuz) items(30, key = { "juz$it" }) { i ->
             val awal = JUZ_PAGE_START[i]
-            Baris(LocaleManager.LF("mushaf_juz_of", i + 1), LocaleManager.LF("mushaf_page_range", awal, akhirJuz(i + 1)), { onBuka(awal) }) {
-                if (terakhir != -1 && getJuzOfPage(terakhir) == i + 1) {
-                    Text(LocaleManager.L("mushaf_last_read"), style = MaterialTheme.typography.titleMedium, color = greenAccent())
+            Box(Modifier.animateItem()) {
+                Baris(LocaleManager.LF("mushaf_juz_of", i + 1), LocaleManager.LF("mushaf_page_range", awal, akhirJuz(i + 1)), { onBuka(awal, 0) }) {
+                    if (terakhir != -1 && getJuzOfPage(terakhir) == i + 1) {
+                        Text(LocaleManager.L("mushaf_last_read"), style = MaterialTheme.typography.titleMedium, color = greenAccent())
+                    }
+                }
+            }
+        } else items(daftarSurat, key = { "surat${it.id}" }) { s ->
+            Box(Modifier.animateItem()) {
+                Baris("${s.id}. ${s.nameLatin}", LocaleManager.LF("mushaf_surah_info", s.verseCount, s.halaman), { onBuka(s.halaman, s.id) }) {
+                    Text(s.name, style = AyatStyle.copy(fontSize = 24.sp, lineHeight = 44.sp))
                 }
             }
         }
@@ -213,9 +246,12 @@ private fun KeHalaman(onBuka: (Int) -> Unit) {
     )
 }
 
-/** Membaca memenuhi layar: bar aplikasi hilang saat menggulir, muncul lagi saat diketuk atau di akhir halaman. */
+/**
+ * Membaca memenuhi layar: bar aplikasi hilang saat menggulir, muncul lagi saat diketuk atau di akhir halaman.
+ * [surat] yang dipilih dari daftar bisa mulai di tengah halaman, jadi halaman digulir ke judulnya; 0 = dari atas.
+ */
 @Composable
-private fun PembacaMushaf(halaman: Int, dbHelper: QuranDatabaseHelper, onHalaman: (Int) -> Unit, onBack: () -> Unit) {
+private fun PembacaMushaf(halaman: Int, surat: Int, dbHelper: QuranDatabaseHelper, onHalaman: (Int) -> Unit, onBack: () -> Unit) {
     var bar by remember { mutableStateOf(true) }
     var maju by remember { mutableStateOf(true) }
 
@@ -226,16 +262,20 @@ private fun PembacaMushaf(halaman: Int, dbHelper: QuranDatabaseHelper, onHalaman
         if (maju) (slideInHorizontally { -it } + fadeIn()).togetherWith(slideOutHorizontally { it } + fadeOut())
         else (slideInHorizontally { it } + fadeIn()).togetherWith(slideOutHorizontally { -it } + fadeOut())
     }, label = "Page") { hal ->
-        HalamanMushaf(hal, dbHelper, bar, onBar = { bar = it }, onBack = onBack, onNav = { maju = it > hal; bar = true; onHalaman(it) })
+        HalamanMushaf(hal, surat, dbHelper, bar, onBar = { bar = it }, onBack = onBack, onNav = { maju = it > hal; bar = true; onHalaman(it) })
     }
 }
 
 @Composable
-private fun HalamanMushaf(page: Int, dbHelper: QuranDatabaseHelper, bar: Boolean, onBar: (Boolean) -> Unit, onBack: () -> Unit, onNav: (Int) -> Unit) {
+private fun HalamanMushaf(page: Int, surat: Int, dbHelper: QuranDatabaseHelper, bar: Boolean, onBar: (Boolean) -> Unit, onBack: () -> Unit, onNav: (Int) -> Unit) {
     val context = LocalContext.current
     val sp = remember { context.getSharedPreferences("UNGKER_PREF", Context.MODE_PRIVATE) }
     var pageVerses by remember { mutableStateOf<List<Verse>>(emptyList()) }
-    var bismillah by remember { mutableStateOf("") }
+    var bismillah by remember { mutableStateOf<Verse?>(null) }
+    var tujuan by rememberSaveable { mutableIntStateOf(surat) }
+    var letakTujuan by remember { mutableIntStateOf(-1) }
+    var tajwid by remember { mutableStateOf(sp.getBoolean("mushaf_tajwid", true)) }
+    var legenda by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var ukuran by remember { mutableIntStateOf(sp.getInt("mushaf_font_size", 28).coerceIn(UKURAN_AYAT)) }
     val gulir = rememberScrollState()
@@ -249,7 +289,7 @@ private fun HalamanMushaf(page: Int, dbHelper: QuranDatabaseHelper, bar: Boolean
         // Auto bookmark current page
         sp.edit { putInt("mushaf_last_page", page) }
         try {
-            bismillah = withContext(Dispatchers.IO) { dbHelper.getVersesFromSurah(1).second.firstOrNull().orEmpty() }
+            bismillah = dbHelper.getBismillah()
             pageVerses = dbHelper.getVersesByPage(page)
             if (pageVerses.isEmpty()) errorMessage = LocaleManager.L("mushaf_error_empty")
         } catch (e: CancellationException) {
@@ -264,7 +304,11 @@ private fun HalamanMushaf(page: Int, dbHelper: QuranDatabaseHelper, bar: Boolean
     }
 
     LaunchedEffect(Unit) {
-        var sebelum = 0
+        if (tujuan != 0) {
+            gulir.scrollTo(snapshotFlow { letakTujuan }.first { it >= 0 })
+            tujuan = 0
+        }
+        var sebelum = gulir.value
         snapshotFlow { gulir.value }.collect { v ->
             if (v == 0 && sebelum > 0 || v > sebelum && isNearBottom) onBar(true) else if (v > sebelum) onBar(false)
             sebelum = v
@@ -296,6 +340,8 @@ private fun HalamanMushaf(page: Int, dbHelper: QuranDatabaseHelper, bar: Boolean
     val atas = tepiLayar.asPaddingValues().calculateTopPadding()
     val bawah = tepiLayar.asPaddingValues().calculateBottomPadding()
 
+    if (legenda) DialogTajwid(tajwid, { tajwid = it; sp.edit { putBoolean("mushaf_tajwid", it) } }) { legenda = false }
+
     Box(Modifier.fillMaxSize().background(pageBg())) {
         val pesan = errorMessage
         Ganti(if (pesan != null) 2 else if (pageVerses.isEmpty()) 0 else 1) { keadaan -> Box(Modifier.fillMaxSize()) {
@@ -309,17 +355,20 @@ private fun HalamanMushaf(page: Int, dbHelper: QuranDatabaseHelper, bar: Boolean
                     .clickable(remember { MutableInteractionSource() }, indication = null, onClickLabel = LocaleManager.L("mushaf_toggle_bars")) { onBar(!bar) }
                     .padding(start = 20.dp, end = 20.dp, top = atas + 72.dp, bottom = bawah + 96.dp)
             ) {
+                val warna = if (tajwid) Tajwid.entries.associate { it.kode to it.warna() } else emptyMap()
+                val gaya = AyatStyle.copy(fontSize = ukuran.sp, lineHeight = (ukuran * 2.15f).sp, textDirection = TextDirection.Rtl)
                 pageVerses.groupBy { it.surahId }.values.forEach { ayat ->
                     Text(
                         LocaleManager.LF("surah_format", ayat[0].surahName),
                         style = MaterialTheme.typography.titleLarge, color = greenAccent(), textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).semantics { heading() }
+                        modifier = Modifier.fillMaxWidth()
+                            .onPlaced { if (ayat[0].surahId == tujuan) letakTujuan = it.positionInParent().y.toInt() }
+                            .padding(vertical = 8.dp).semantics { heading() }
                     )
-                    val gaya = AyatStyle.copy(fontSize = ukuran.sp, lineHeight = (ukuran * 2.15f).sp, textDirection = TextDirection.Rtl)
                     if (ayat[0].ayahId == 1 && ayat[0].surahId != 1 && ayat[0].surahId != 9) {
-                        Text(bismillah, style = gaya.copy(textAlign = TextAlign.Center), modifier = Modifier.fillMaxWidth())
+                        Text(bismillah?.let { teksBertajwid(it, warna) } ?: AnnotatedString(""), style = gaya.copy(textAlign = TextAlign.Center), modifier = Modifier.fillMaxWidth())
                     }
-                    Text(teksAyat(ayat, greenAccent()), style = gaya.copy(textAlign = TextAlign.Justify), modifier = Modifier.fillMaxWidth())
+                    Text(teksAyat(ayat, textSecC(), warna), style = gaya.copy(textAlign = TextAlign.Justify), modifier = Modifier.fillMaxWidth())
                 }
             }
         }
@@ -336,6 +385,7 @@ private fun HalamanMushaf(page: Int, dbHelper: QuranDatabaseHelper, bar: Boolean
                 fun ubahUkuran(baru: Int) { ukuran = baru; sp.edit { putInt("mushaf_font_size", baru) } }
                 IconButton(onClick = { ubahUkuran(ukuran - LANGKAH_UKURAN) }, enabled = ukuran - LANGKAH_UKURAN in UKURAN_AYAT) { Icon(Icons.Default.TextDecrease, LocaleManager.L("mushaf_smaller")) }
                 IconButton(onClick = { ubahUkuran(ukuran + LANGKAH_UKURAN) }, enabled = ukuran + LANGKAH_UKURAN in UKURAN_AYAT) { Icon(Icons.Default.TextIncrease, LocaleManager.L("mushaf_larger")) }
+                IconButton(onClick = { legenda = true }) { Icon(Icons.Default.Palette, LocaleManager.L("tajwid_title")) }
                 var penanda by remember { mutableStateOf(bacaPenanda(sp)) }
                 IconToggleButton(checked = page in penanda, onCheckedChange = {
                     penanda = if (it) penanda + page else penanda - page
@@ -371,13 +421,66 @@ private fun HalamanMushaf(page: Int, dbHelper: QuranDatabaseHelper, bar: Boolean
     }
 }
 
+/** Kelompok hukum tajwid yang diwarnai; [kode] dipakai di kolom `tajwid` (tools/buat_quran.py). */
+enum class Tajwid(val kode: Char, val key: String, private val terang: Color, private val gelap: Color) {
+    DIAM('s', "tajwid_silent", Color(0xFF6B7690), Color(0xFF8D99B8)),
+    MAD_ASLI('2', "tajwid_mad_2", Color(0xFFA35F00), Color(0xFFF4B223)),
+    MAD_ARIDH('a', "tajwid_mad_246", Color(0xFFC24A12), Color(0xFFFF9A5C)),
+    MAD_WAJIB('w', "tajwid_mad_45", Color(0xFFD0203F), Color(0xFFFF7088)),
+    MAD_LAZIM('l', "tajwid_mad_6", Color(0xFF8E0F3C), Color(0xFFFF9CCB)),
+    GUNNAH('g', "tajwid_ghunnah", Color(0xFF0C7A57), Color(0xFF4CC79A)),
+    IDGAM_DENGUNG('b', "tajwid_idgham_ghunnah", Color(0xFF7A3DB8), Color(0xFFC39BFF)),
+    IDGAM('n', "tajwid_idgham", Color(0xFF8A5A3C), Color(0xFFD9B08C)),
+    IKHFA('i', "tajwid_ikhfa", Color(0xFF557A00), Color(0xFFB6D94C)),
+    IQLAB('q', "tajwid_iqlab", Color(0xFF00779A), Color(0xFF4FD0E8)),
+    QALQALAH('k', "tajwid_qalqalah", Color(0xFF1F5FD0), Color(0xFF7FB2FF));
+
+    @Composable fun warna() = campurTema(terang, gelap)
+}
+
+@Composable
+private fun DialogTajwid(aktif: Boolean, onAktif: (Boolean) -> Unit, onTutup: () -> Unit) = AlertDialog(
+    onDismissRequest = onTutup,
+    title = { LayarPenuh(); Text(LocaleManager.L("tajwid_title")) },
+    text = {
+        Column(Modifier.verticalScroll(rememberScrollState())) {
+            Row(
+                Modifier.fillMaxWidth().toggleable(aktif, role = Role.Switch, onValueChange = onAktif).heightIn(min = 56.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(LocaleManager.L("tajwid_show"), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = textPrimC())
+                Switch(checked = aktif, onCheckedChange = null)
+            }
+            Tajwid.entries.forEach { t ->
+                Row(Modifier.padding(vertical = 8.dp)) {
+                    Box(Modifier.padding(top = 3.dp).size(18.dp).background(t.warna(), CircleShape))
+                    Text(LocaleManager.L(t.key), Modifier.padding(start = 14.dp), style = MaterialTheme.typography.bodyLarge, color = textPrimC())
+                }
+            }
+        }
+    },
+    confirmButton = { TextButton(onClick = onTutup) { Text(LocaleManager.L("about_close")) } }
+)
+
 // Di database tanda waqaf dipisah spasi; tanpa ini tandanya melayang di antara dua kata
 private val SPASI_WAQAF = Regex("\\s+(?=[\u06D6-\u06DC])")
 
-/** Ayat mengalir seperti di mushaf; nomornya di dalam tanda akhir ayat (U+06DD), yang digambar Amiri Quran melingkari angka. */
-fun teksAyat(ayat: List<Verse>, warnaNomor: Color, sdk: Int = Build.VERSION.SDK_INT) = buildAnnotatedString {
+/** Kode tajwid yang tidak ada di [warna] ditulis dengan warna teks biasa. */
+fun teksBertajwid(v: Verse, warna: Map<Char, Color>) = buildAnnotatedString {
+    var n = 0
+    fun tulis(sampai: Int) { append(v.text.substring(n, sampai).replace(SPASI_WAQAF, "")); n = sampai }
+    if (v.tajwid.isNotEmpty()) v.tajwid.split(' ').forEach { ruas ->
+        val (awal, akhir, kode) = ruas.split(',')
+        tulis(awal.toInt())
+        withStyle(SpanStyle(color = warna[kode[0]] ?: Color.Unspecified)) { tulis(akhir.toInt()) }
+    }
+    tulis(v.text.length)
+}
+
+/** Ayat mengalir seperti di mushaf; nomornya di dalam tanda akhir ayat (U+06DD), yang digambar hurufnya melingkari angka. */
+fun teksAyat(ayat: List<Verse>, warnaNomor: Color, warna: Map<Char, Color> = emptyMap(), sdk: Int = Build.VERSION.SDK_INT) = buildAnnotatedString {
     ayat.forEach { v ->
-        append(v.text.replace(SPASI_WAQAF, ""))
+        append(teksBertajwid(v, warna))
         append('\u00A0')
         withStyle(SpanStyle(color = warnaNomor)) {
             val nomor = v.ayahId.toString().map { '\u0660' + (it - '0') }.joinToString("")

@@ -1,0 +1,5 @@
+Tajweed colour data: quran-tajweed by Collin Fair (cpfair)
+https://github.com/cpfair/quran-tajweed
+Licensed under Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+Changes: offsets moved to the current Tanzil text and widened to whole letters; related rules share one colour.

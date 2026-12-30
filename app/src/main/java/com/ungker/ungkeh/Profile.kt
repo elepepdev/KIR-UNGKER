@@ -403,7 +403,7 @@ private fun Tentang() {
     Text("UNGKER ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodyMedium, color = textSecC(), modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
     if (buka) {
         val isi = remember {
-            listOf("Gabarito-OFL.txt", "AmiriQuran-OFL.txt").joinToString("\n\n") { context.assets.open("licenses/$it").bufferedReader().use { b -> b.readText() } }
+            listOf("Tanzil.txt", "Tajwid.txt", "ScheherazadeNew-OFL.txt", "Gabarito-OFL.txt").joinToString("\n\n") { context.assets.open("licenses/$it").bufferedReader().use { b -> b.readText() } }
         }
         AlertDialog(
             onDismissRequest = { buka = false },
