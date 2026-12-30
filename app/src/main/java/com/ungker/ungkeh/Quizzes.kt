@@ -1,72 +1,59 @@
 package com.ungker.ungkeh
 
+import android.os.Build
+import android.view.HapticFeedbackConstants
+import android.view.View
 import androidx.activity.compose.BackHandler
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.SearchOff
-import androidx.compose.material.icons.filled.School
-import androidx.compose.material.icons.filled.Lightbulb
-import androidx.compose.material.icons.filled.EmojiEvents
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -77,11 +64,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -232,144 +220,51 @@ fun QuizSetup(
         }
     }
 
-    Scaffold(
-        topBar = {
-            @OptIn(ExperimentalMaterial3Api::class)
-            TopAppBar(
-                title = { 
-                    Text(LocaleManager.L("quiz_title"), fontWeight = FontWeight.ExtraBold, letterSpacing = 0.5.sp, color = textPrimC()) 
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, null, tint = greenAccent())
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
-            )
-        },
-        containerColor = pageBg()
-    ) { p ->
-        Box(modifier = Modifier.padding(p).fillMaxSize()) {
-            if (selectedSurah == null) {
-                Column(Modifier.fillMaxSize()) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 20.dp, vertical = 8.dp)
-                    ) {
-                        OutlinedTextField(
-                            value = searchQuery,
-                            onValueChange = { searchQuery = it },
-                            placeholder = { Text(LocaleManager.L("quiz_search_placeholder"), color = textMutC()) },
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(16.dp),
-                            leadingIcon = { Icon(Icons.Default.Search, null, tint = greenAccent()) },
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = greenAccent(),
-                                unfocusedBorderColor = borderC(),
-                                focusedContainerColor = cardBg(),
-                                unfocusedContainerColor = cardBg(),
-                                focusedTextColor = textPrimC(),
-                                unfocusedTextColor = textPrimC()
-                            ),
-                            singleLine = true
-                        )
-                    }
-
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(20.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-                        item {
-                            Text(
-                                LocaleManager.L("quiz_select_surah"),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = textPrimC(),
-                                modifier = Modifier.padding(bottom = 4.dp)
-                            )
-                        }
-
-                        items(filteredSurahs) { surah ->
-                            SurahQuizCard(surah = surah) { selectedSurah = surah }
-                        }
-                        
-                        if (filteredSurahs.isEmpty() && surahs.isNotEmpty()) {
-                            item {
-                                Box(Modifier.fillMaxWidth().padding(40.dp), contentAlignment = Alignment.Center) {
-                                    Text(LocaleManager.L("quiz_not_found"), color = textMutC())
-                                }
-                            }
-                        }
-                    }
-                }
-            } else {
-                Box(modifier = Modifier.fillMaxSize()) {
-                    QuizConfig(selectedSurah!!, isMushafTab = isMushafTab, onBack = { selectedSurah = null }, onStart = onStart)
-                }
+    val surah = selectedSurah
+    Column(Modifier.fillMaxSize().background(pageBg()).statusBarsPadding()) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = { if (surah != null) selectedSurah = null else onBack() }) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = LocaleManager.L("back"))
+            }
+            Text(surah?.nameLatin ?: LocaleManager.L("quiz_select_surah"), style = MaterialTheme.typography.titleLarge)
+        }
+        if (surah != null) {
+            QuizConfig(surah, isMushafTab = isMushafTab, onStart = onStart)
+            return@Column
+        }
+        OutlinedTextField(
+            value = searchQuery,
+            onValueChange = { searchQuery = it },
+            placeholder = { Text(LocaleManager.L("quiz_search_placeholder")) },
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+            shape = MaterialTheme.shapes.medium,
+            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+            singleLine = true
+        )
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().imePadding(),
+            contentPadding = PaddingValues(top = 8.dp, bottom = 8.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding())
+        ) {
+            items(filteredSurahs) { BarisSurah(it) { selectedSurah = it } }
+            if (filteredSurahs.isEmpty() && surahs.isNotEmpty()) {
+                item { Text(LocaleManager.L("quiz_not_found"), color = textSecC(), modifier = Modifier.padding(20.dp)) }
             }
         }
     }
 }
 
 @Composable
-fun SurahQuizCard(surah: ChapterMeta, onClick: () -> Unit) {
-    Card(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = cardBg()),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+private fun BarisSurah(surah: ChapterMeta, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).heightIn(min = 64.dp).padding(horizontal = 20.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
-            modifier = Modifier.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .background(greenBgC(), RoundedCornerShape(14.dp)),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = "${surah.id}",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Black,
-                    color = greenAccent()
-                )
-            }
-            
-            Spacer(Modifier.width(16.dp))
-            
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = surah.nameLatin,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = textPrimC()
-                )
-                Text(
-                    text = LocaleManager.LF("quiz_verse_count", surah.verseCount),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = textSecC()
-                )
-            }
-            
-            Text(
-                text = surah.name,
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-                color = greenAccent()
-            )
-            
-            Icon(
-                imageVector = Icons.Default.ChevronRight,
-                contentDescription = null,
-                tint = textMutC(),
-                modifier = Modifier.padding(start = 8.dp)
-            )
+        Text("${surah.id}", style = MaterialTheme.typography.titleMedium, color = greenAccent(), modifier = Modifier.width(44.dp))
+        Column(Modifier.weight(1f)) {
+            Text(surah.nameLatin, style = MaterialTheme.typography.titleMedium)
+            Text(LocaleManager.LF("quiz_verse_count", surah.verseCount), style = MaterialTheme.typography.bodyMedium, color = textSecC())
         }
+        Text(surah.name, style = AyatStyle.copy(fontSize = 22.sp, lineHeight = 44.sp))
     }
 }
 
@@ -377,7 +272,6 @@ fun SurahQuizCard(surah: ChapterMeta, onClick: () -> Unit) {
 fun QuizConfig(
     surah: ChapterMeta,
     isMushafTab: Boolean,
-    onBack: () -> Unit,
     onStart: (SambungQuizState) -> Unit
 ) {
     var fromInput by remember { mutableStateOf("1") }
@@ -405,73 +299,38 @@ fun QuizConfig(
     }
 
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(24.dp)
-            .verticalScroll(rememberScrollState())
+        Modifier.fillMaxSize().imePadding().navigationBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack, modifier = Modifier.background(greenBgC(), CircleShape).size(36.dp)) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, null, tint = greenAccent(), modifier = Modifier.size(20.dp))
-            }
-            Spacer(Modifier.width(16.dp))
-            Column {
-                Text(LocaleManager.L("quiz_config_title"), style = MaterialTheme.typography.labelMedium, color = textSecC())
-                Text(surah.nameLatin, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black, color = textPrimC())
-            }
-        }
+        Text(LocaleManager.L("quiz_config_tip"), style = MaterialTheme.typography.bodyLarge, color = textSecC())
 
         Spacer(Modifier.height(32.dp))
-
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(containerColor = greenAccent().copy(alpha = 0.05f))
-        ) {
-            Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(48.dp).background(cardBg(), CircleShape), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Default.Lightbulb, null, tint = greenAccent(), modifier = Modifier.size(24.dp))
-                }
-                Spacer(Modifier.width(16.dp))
-                Text(
-                    LocaleManager.L("quiz_config_tip"),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = textPrimC()
+        Text(LocaleManager.L("quiz_verse_range"), style = MaterialTheme.typography.titleMedium)
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            listOf(
+                Triple("quiz_from_ayah", fromInput) { v: String -> fromInput = v },
+                Triple("quiz_to_ayah", toInput) { v: String -> toInput = v },
+            ).forEach { (label, isi, ubah) ->
+                OutlinedTextField(
+                    value = isi,
+                    onValueChange = { if (it.length <= 3) ubah(it.filter { c -> c.isDigit() }) },
+                    label = { Text(LocaleManager.L(label)) },
+                    modifier = Modifier.weight(1f),
+                    shape = MaterialTheme.shapes.medium,
+                    singleLine = true,
+                    isError = errorMsg != null,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                 )
             }
         }
 
         Spacer(Modifier.height(32.dp))
-
-        Text(LocaleManager.L("quiz_verse_range"), fontWeight = FontWeight.Bold, color = textPrimC())
-        Spacer(Modifier.height(12.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            ConfigInputField(
-                value = fromInput,
-                label = LocaleManager.L("quiz_from_ayah"),
-                onValueChange = { if (it.length <= 3) fromInput = it.filter { c -> c.isDigit() } },
-                modifier = Modifier.weight(1f)
-            )
-            ConfigInputField(
-                value = toInput,
-                label = LocaleManager.L("quiz_to_ayah"),
-                onValueChange = { if (it.length <= 3) toInput = it.filter { c -> c.isDigit() } },
-                modifier = Modifier.weight(1f)
-            )
+        Text(LocaleManager.L("quiz_question_count"), style = MaterialTheme.typography.titleMedium)
+        if (availableAyahCount > 0) {
+            Text(LocaleManager.LF("quiz_available_verses", availableAyahCount), style = MaterialTheme.typography.bodyMedium, color = textSecC())
         }
+        Spacer(Modifier.height(8.dp))
 
-        Spacer(Modifier.height(32.dp))
-
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(LocaleManager.L("quiz_question_count"), fontWeight = FontWeight.Bold, color = textPrimC())
-            Spacer(Modifier.weight(1f))
-            if (availableAyahCount > 0) {
-                Text(LocaleManager.LF("quiz_available_verses", availableAyahCount), style = MaterialTheme.typography.bodySmall, color = greenAccent())
-            }
-        }
-        
-        Spacer(Modifier.height(12.dp))
-        
         val durations = remember(availableAyahCount) {
             val defaults = listOf(5, 10, 15, 20)
             val possible = defaults.filter { it <= availableAyahCount }.toMutableList()
@@ -488,48 +347,26 @@ fun QuizConfig(
             }
         }
 
-        StableFlowLayout(hSpacing = 10.dp, vSpacing = 10.dp, modifier = Modifier.fillMaxWidth()) {
+        StableFlowLayout(hSpacing = 8.dp, modifier = Modifier.fillMaxWidth()) {
             durations.forEach { num ->
-                val sel = jumlahSoal == num
                 FilterChip(
-                    selected = sel,
+                    selected = jumlahSoal == num,
                     onClick = { jumlahSoal = num },
-                    label = { Text(LocaleManager.LF("quiz_question_option", num), fontWeight = FontWeight.Bold) },
-                    shape = RoundedCornerShape(12.dp),
+                    label = { Text(LocaleManager.LF("quiz_question_option", num), style = MaterialTheme.typography.titleMedium) },
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = greenAccent(),
-                        selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
-                        containerColor = cardBg(),
-                        labelColor = textSecC()
-                    ),
-                    border = FilterChipDefaults.filterChipBorder(
-                        borderColor = borderC(),
-                        selectedBorderColor = Color.Transparent,
-                        borderWidth = 1.dp,
-                        enabled = true,
-                        selected = sel
+                        selectedLabelColor = MaterialTheme.colorScheme.onPrimary
                     )
                 )
             }
         }
 
-        if (errorMsg != null) {
-            Spacer(Modifier.height(20.dp))
-            Surface(
-                color = Color(0xFFEF4444).copy(alpha = 0.1f),
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.Info, null, tint = Color(0xFFEF4444), modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(errorMsg!!, color = Color(0xFFEF4444), style = MaterialTheme.typography.bodySmall)
-                }
-            }
+        errorMsg?.let {
+            Spacer(Modifier.height(16.dp))
+            Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyLarge)
         }
 
-        Spacer(Modifier.height(40.dp))
-        
+        Spacer(Modifier.height(32.dp))
         Button(
             onClick = {
                 onStart(SambungQuizState(
@@ -540,36 +377,13 @@ fun QuizConfig(
                     verses = listOf("__CONFIG__", surah.id.toString(), currentFrom.toString(), currentTo.toString(), jumlahSoal.toString())
                 ))
             },
-            modifier = Modifier.fillMaxWidth().height(56.dp),
-            shape = RoundedCornerShape(16.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = greenAccent()),
+            modifier = TombolPenuh,
+            shape = MaterialTheme.shapes.medium,
             enabled = errorMsg == null && fromInput.isNotBlank() && toInput.isNotBlank()
         ) {
-            Text(LocaleManager.L("quiz_start_button"), fontWeight = FontWeight.Black, fontSize = 16.sp, letterSpacing = 1.sp)
+            Text(LocaleManager.L("quiz_start_button"), style = MaterialTheme.typography.titleMedium)
         }
-        Spacer(Modifier.height(24.dp))
     }
-}
-
-@Composable
-fun ConfigInputField(value: String, label: String, onValueChange: (String) -> Unit, modifier: Modifier) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = onValueChange,
-        label = { Text(label) },
-        modifier = modifier,
-        shape = RoundedCornerShape(16.dp),
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedBorderColor = greenAccent(),
-            unfocusedBorderColor = borderC(),
-            focusedContainerColor = cardBg(),
-            unfocusedContainerColor = cardBg(),
-            focusedTextColor = textPrimC(),
-            unfocusedTextColor = textPrimC()
-        )
-    )
 }
 
 @Composable
@@ -601,27 +415,17 @@ fun SambungQuizPlay(
     }
 
     if (isLoading) {
-        Box(Modifier.fillMaxSize().background(pageBg()), Alignment.Center) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                CircularProgressIndicator(color = greenAccent())
-                Spacer(Modifier.height(12.dp))
-                Text(LocaleManager.L("quiz_preparing"), color = textSecC(), fontWeight = FontWeight.Bold)
-            }
-        }
+        Box(Modifier.fillMaxSize().background(pageBg()), Alignment.Center) { CircularProgressIndicator() }
         return
     }
 
     if (verses.isEmpty()) {
-        Box(Modifier.fillMaxSize().background(pageBg()), Alignment.Center) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(32.dp)) {
-                Icon(Icons.Default.SearchOff, null, tint = textMutC(), modifier = Modifier.size(64.dp))
-                Spacer(Modifier.height(16.dp))
-                Text(LocaleManager.L("quiz_no_verses"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = textPrimC())
-                Text(LocaleManager.L("quiz_no_verses_desc"), color = textSecC(), textAlign = TextAlign.Center)
-                Spacer(Modifier.height(24.dp))
-                Button(onClick = onBack, colors = ButtonDefaults.buttonColors(containerColor = greenAccent())) {
-                    Text(LocaleManager.L("mushaf_back"))
-                }
+        Column(Modifier.fillMaxSize().background(pageBg()).padding(24.dp), verticalArrangement = Arrangement.Center) {
+            Text(LocaleManager.L("quiz_no_verses"), style = MaterialTheme.typography.headlineSmall)
+            Text(LocaleManager.L("quiz_no_verses_desc"), style = MaterialTheme.typography.bodyLarge, color = textSecC())
+            Spacer(Modifier.height(24.dp))
+            Button(onClick = onBack, modifier = TombolPenuh, shape = MaterialTheme.shapes.medium) {
+                Text(LocaleManager.L("mushaf_back"), style = MaterialTheme.typography.titleMedium)
             }
         }
         return
@@ -634,261 +438,159 @@ fun SambungQuizPlay(
     var isError      by remember { mutableStateOf(false) }
 
     if (isFinished) {
-        Box(modifier = Modifier.fillMaxSize().background(
-            if (score >= verses.size * 0.7) greenAccent() else Color(0xFF1565C0)
-        ), contentAlignment = Alignment.Center) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-                modifier = Modifier.padding(32.dp)
-            ) {
-                Icon(if (score >= verses.size * 0.7) Icons.Default.EmojiEvents else Icons.Default.School, null, tint = Color.White, modifier = Modifier.size(72.dp))
-                Text(
-                    if (score >= verses.size * 0.7) LocaleManager.L("quiz_amazing") else LocaleManager.L("quiz_keep_practicing"),
-                    style = MaterialTheme.typography.headlineLarge,
-                    fontWeight = FontWeight.Black, color = Color.White
-                )
-                Text(LocaleManager.LF("quiz_result_correct", score, verses.size),
-                    style = MaterialTheme.typography.titleLarge, color = Color.White.copy(0.9f))
-                Text(LocaleManager.LF("surah_format", state.surahName),
-                    style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(0.7f))
-                
-                if (state.isMushafTab) {
-                    Surface(color = Color.White.copy(0.2f), shape = RoundedCornerShape(8.dp)) {
-                        Text(LocaleManager.L("quiz_training_mode"), modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp), color = Color.White, style = MaterialTheme.typography.labelSmall)
-                    }
+        val lulus = score >= verses.size * 0.7
+        val latar = if (lulus) MaterialTheme.colorScheme.primary else Waktu.DZUHUR.warna
+        val teks = if (lulus) MaterialTheme.colorScheme.onPrimary else Waktu.DZUHUR.diAtasnya
+        CompositionLocalProvider(LocalContentColor provides teks) {
+            Column(Modifier.fillMaxSize().background(latar).safeDrawingPadding().padding(24.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
+                    Text(LocaleManager.L(if (lulus) "quiz_amazing" else "quiz_keep_practicing"), style = MaterialTheme.typography.displayMedium)
+                    Spacer(Modifier.height(8.dp))
+                    Text(LocaleManager.LF("quiz_result_correct", score, verses.size), style = MaterialTheme.typography.titleLarge)
+                    if (state.isMushafTab) Text(LocaleManager.L("quiz_training_mode"), style = MaterialTheme.typography.bodyLarge)
                 }
-
-                Spacer(Modifier.height(16.dp))
                 Button(
                     onClick = onFinish,
-                    colors = ButtonDefaults.buttonColors(containerColor = Color.White),
-                    modifier = Modifier.fillMaxWidth().height(52.dp),
-                    shape = RoundedCornerShape(16.dp)
+                    colors = ButtonDefaults.buttonColors(containerColor = teks, contentColor = latar),
+                    modifier = TombolPenuh,
+                    shape = MaterialTheme.shapes.medium
                 ) {
-                    Text(LocaleManager.L("quiz_done"), fontWeight = FontWeight.Bold,
-                        color = if (score >= verses.size * 0.7) greenAccent() else Color(0xFF1565C0))
+                    Text(LocaleManager.L("quiz_done"), style = MaterialTheme.typography.titleMedium)
                 }
             }
         }
         return
     }
 
-    Box(modifier = Modifier.fillMaxSize().background(pageBg())) {
-        AnimatedContent(
-            targetState = currentIdx,
-            transitionSpec = {
-                (fadeIn(tween(400)) + scaleIn(initialScale = 0.95f)).togetherWith(fadeOut(tween(400)))
-            },
-            label = "QuizTransition"
-        ) { targetIdx ->
-            val currentVerse = verses.getOrNull(targetIdx) ?: ""
-            val currentCorrectWords = remember(targetIdx, verses) {
-                currentVerse.split(Regex("\\s+"))
-                    .map { it.trim() }
-                    .filter { token ->
-                        token.any { c ->
-                            c.code in 0x0621..0x063A ||
-                                    c.code in 0x0641..0x064A ||
-                                    c.code in 0x0671..0x06D3
-                        }
-                    }
+    val view = LocalView.current
+    val correctWords = remember(currentIdx, verses) {
+        verses[currentIdx].split(Regex("\\s+"))
+            .map { it.trim() }
+            .filter { token ->
+                token.any { c -> c.code in 0x0621..0x063A || c.code in 0x0641..0x064A || c.code in 0x0671..0x06D3 }
             }
-            val shuffledWords = remember(targetIdx, verses) { currentCorrectWords.shuffled() }
-            val currentSelectedWords = remember(targetIdx, verses) { mutableStateListOf<String>() }
-            val currentAvailableWords = remember(targetIdx, verses) {
-                mutableStateListOf<String>().apply { addAll(shuffledWords) }
-            }
-            
-            LaunchedEffect(currentSelectedWords.size) {
-                if (currentSelectedWords.size == currentCorrectWords.size && currentCorrectWords.isNotEmpty() && !isSuccess && !isError) {
-                    delay(QUIZ_AUTOCHECK_DELAY_MS)
-                    if (currentSelectedWords.size == currentCorrectWords.size) {
-                        if (currentSelectedWords.toList() == currentCorrectWords) {
-                            isSuccess = true
-                            score++
-                            
-                            if (!state.isMushafTab) {
-                                CreditUtils.addCredit(context, 60_000L, verseCount = 1)
-                            }
-                            
-                            delay(QUIZ_NEXT_QUESTION_DELAY_MS)
-                            if (currentIdx < verses.size - 1) {
-                                currentIdx++
-                                isSuccess = false
-                                isError   = false
-                            } else {
-                                isFinished = true
-                            }
-                        } else {
-                            isError = true
-                        }
-                    }
-                }
-            }
-            
-            // Animasi staggered untuk chip saat ayat baru muncul
-            var chipsVisible by remember(targetIdx) { mutableStateOf(false) }
-            LaunchedEffect(targetIdx) {
-                delay(100)
-                chipsVisible = true
-            }
+    }
+    val shuffledWords = remember(currentIdx, verses) { correctWords.shuffled() }
+    val selectedWords = remember(currentIdx, verses) { mutableStateListOf<String>() }
+    val availableWords = remember(currentIdx, verses) { mutableStateListOf<String>().apply { addAll(shuffledWords) } }
 
-            Column(modifier = Modifier.fillMaxSize().navigationBarsPadding().padding(20.dp),
-                horizontalAlignment = Alignment.CenterHorizontally) {
+    LaunchedEffect(currentIdx, selectedWords.size) {
+        if (selectedWords.size == correctWords.size && correctWords.isNotEmpty() && !isSuccess && !isError) {
+            delay(QUIZ_AUTOCHECK_DELAY_MS)
+            val benar = selectedWords.toList() == correctWords
+            view.getarHasil(benar)
+            if (benar) {
+                isSuccess = true
+                score++
 
-                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, null, tint = textPrimC())
-                    }
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(state.surahName, fontWeight = FontWeight.Bold, color = textPrimC())
-                        Text(LocaleManager.LF("quiz_question_num", targetIdx + 1, verses.size),
-                            style = MaterialTheme.typography.bodySmall, color = textSecC())
-                    }
-                    Surface(color = greenBgC(), shape = RoundedCornerShape(12.dp)) {
-                        Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.Star, null, tint = greenAccent(), modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text("$score", fontWeight = FontWeight.Bold, color = greenAccent())
-                        }
-                    }
+                if (!state.isMushafTab) {
+                    CreditUtils.addCredit(context, 60_000L, verseCount = 1)
                 }
 
-                Spacer(Modifier.height(12.dp))
-                val progress = (targetIdx.toFloat() + (if (isSuccess) 1f else 0f)) / verses.size
-                val animatedProgress by animateFloatAsState(targetValue = progress, animationSpec = spring(), label = "progress")
-                
-                LinearProgressIndicator(
-                    progress = { animatedProgress },
-                    modifier = Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(5.dp)),
-                    color = greenAccent(),
-                    trackColor = trackBg()
-                )
-
-                Spacer(Modifier.height(24.dp))
-                Text(LocaleManager.L("quiz_instruction"),
-                    style = MaterialTheme.typography.bodyLarge, color = textSecC(), fontWeight = FontWeight.Medium)
-                
-                if (state.isMushafTab) {
-                    Text(LocaleManager.L("quiz_training_mode"), style = MaterialTheme.typography.labelSmall, color = textMutC())
+                delay(QUIZ_NEXT_QUESTION_DELAY_MS)
+                if (currentIdx < verses.size - 1) {
+                    currentIdx++
+                    isSuccess = false
+                } else {
+                    isFinished = true
                 }
+            } else {
+                isError = true
+            }
+        }
+    }
 
-                Spacer(Modifier.height(16.dp))
+    Column(Modifier.fillMaxSize().background(pageBg()).statusBarsPadding().navigationBarsPadding()) {
+        Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 20.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = LocaleManager.L("back")) }
+            Column(Modifier.weight(1f)) {
+                Text(LocaleManager.LF("surah_format", state.surahName), style = MaterialTheme.typography.titleLarge)
+                Text(LocaleManager.LF("quiz_question_num", currentIdx + 1, verses.size), style = MaterialTheme.typography.bodyMedium, color = textSecC())
+            }
+        }
+        val progress by animateFloatAsState((currentIdx + if (isSuccess) 1 else 0).toFloat() / verses.size, label = "progress")
+        LinearProgressIndicator(
+            progress = { progress },
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp).height(6.dp),
+            trackColor = trackBg()
+        )
 
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 140.dp)
-                        .border(2.dp,
-                            when {
-                                isSuccess -> greenAccent()
-                                isError   -> Color(0xFFE53935)
-                                else      -> borderC()
-                            },
-                            RoundedCornerShape(20.dp))
-                        .background(
-                            when {
-                                isSuccess -> greenBgC()
-                                isError   -> Color(0xFFFFEBEE).copy(alpha = if (LocalIsDarkMode.current) 0.1f else 1f)
-                                else      -> cardBg()
-                            },
-                            RoundedCornerShape(20.dp))
-                        .animateContentSize()
-                        .padding(16.dp),
-                    contentAlignment = Alignment.TopStart
-                ) {
-                    if (currentSelectedWords.isEmpty()) {
-                        Text(
-                            LocaleManager.L("quiz_tap_hint"),
-                            color = textMutC(), textAlign = TextAlign.Center,
-                            modifier = Modifier.align(Alignment.Center)
-                        )
-                    }
-
-                    StableFlowLayout(
-                        modifier = Modifier.fillMaxWidth(),
-                        hSpacing = 8.dp,
-                        vSpacing = 12.dp,
-                        arabRtl = true
-                    ) {
-                        currentSelectedWords.forEachIndexed { index, word ->
-                            WordItem(word, isAnswer = true) {
-                                currentSelectedWords.removeAt(index)
-                                currentAvailableWords.add(word)
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp)) {
+            Text(
+                LocaleManager.L(if (isSuccess) "quiz_correct" else if (isError) "lock_puzzle_error" else "quiz_instruction"),
+                style = MaterialTheme.typography.bodyLarge,
+                color = if (isSuccess) greenAccent() else if (isError) MaterialTheme.colorScheme.error else textSecC(),
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+            )
+            Spacer(Modifier.height(12.dp))
+            Box(Modifier.fillMaxWidth().heightIn(min = 148.dp).background(cardAltBg(), MaterialTheme.shapes.large).padding(12.dp)) {
+                if (selectedWords.isEmpty()) {
+                    Text(
+                        LocaleManager.L("quiz_tap_hint"), color = textSecC(), textAlign = TextAlign.Center,
+                        modifier = Modifier.align(Alignment.Center)
+                    )
+                }
+                StableFlowLayout(modifier = Modifier.fillMaxWidth(), hSpacing = 8.dp, vSpacing = 8.dp, arabRtl = true) {
+                    selectedWords.forEachIndexed { index, word ->
+                        UbinKata(word, benar = if (isError || isSuccess) word == correctWords[index] else null) {
+                            // Mengubah susunan saat jeda "benar" akan membatalkan perpindahan soal
+                            if (!isSuccess) {
+                                availableWords.add(selectedWords.removeAt(index))
                                 isError = false
                             }
                         }
                     }
                 }
-
-                Spacer(Modifier.height(32.dp))
-
-                StableFlowLayout(
-                    modifier = Modifier.fillMaxWidth(),
-                    hSpacing = 10.dp,
-                    vSpacing = 12.dp,
-                    arabRtl = true
-                ) {
-                    currentAvailableWords.forEachIndexed { index, word ->
-                        AnimatedVisibility(
-                            visible = chipsVisible,
-                            enter = fadeIn(tween(400, delayMillis = index * 50)) + scaleIn(initialScale = 0.8f, animationSpec = tween(400, delayMillis = index * 50))
-                        ) {
-                            WordItem(word, isAnswer = false) {
-                                currentSelectedWords.add(word)
-                                currentAvailableWords.removeAt(index)
-                            }
-                        }
-                    }
-                }
-
-                Spacer(Modifier.weight(1f))
-
-                if (isError) {
-                    Button(
-                        onClick = {
-                            currentAvailableWords.clear()
-                            currentAvailableWords.addAll(shuffledWords)
-                            currentSelectedWords.clear()
-                            isError = false
-                        },
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE53935)),
-                        modifier = Modifier.fillMaxWidth().height(56.dp),
-                        shape = RoundedCornerShape(16.dp)
-                    ) {
-                        Text(LocaleManager.L("quiz_try_again"), fontWeight = FontWeight.Bold)
-                    }
+            }
+            Spacer(Modifier.height(24.dp))
+            StableFlowLayout(modifier = Modifier.fillMaxWidth(), hSpacing = 8.dp, vSpacing = 8.dp, centered = true) {
+                availableWords.forEachIndexed { index, word ->
+                    UbinKata(word) { selectedWords.add(availableWords.removeAt(index)) }
                 }
             }
         }
 
-        AnimatedVisibility(visible = isSuccess, enter = fadeIn() + scaleIn(animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy))) {
-            Box(Modifier.fillMaxSize().background(Color.White.copy(0.3f)), contentAlignment = Alignment.Center) {
-                Surface(color = greenAccent(), shape = CircleShape, modifier = Modifier.size(80.dp), shadowElevation = 8.dp) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(Icons.Default.Check, null, tint = Color.White, modifier = Modifier.size(48.dp))
-                    }
-                }
+        if (isError) {
+            Button(
+                onClick = {
+                    availableWords.clear()
+                    availableWords.addAll(shuffledWords)
+                    selectedWords.clear()
+                    isError = false
+                },
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp).then(TombolPenuh),
+                shape = MaterialTheme.shapes.medium
+            ) {
+                Text(LocaleManager.L("quiz_try_again"), style = MaterialTheme.typography.titleMedium)
             }
         }
     }
 }
 
+/** Ubin kata untuk Susun Ayat dan layar kunci. [benar] null berarti belum diperiksa. */
 @Composable
-fun WordItem(word: String, isAnswer: Boolean, onClick: () -> Unit) {
-    Surface(
-        onClick = onClick,
-        color = if (isAnswer) greenAccent().copy(0.1f) else cardBg(),
-        shape = RoundedCornerShape(12.dp),
-        border = BorderStroke(1.5.dp, if (isAnswer) greenAccent().copy(0.5f) else borderC()),
-        shadowElevation = if (isAnswer) 0.dp else 2.dp
-    ) {
-        Text(
-            text = word,
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-            style = AyatStyle.copy(fontSize = 22.sp, lineHeight = 44.sp),
-            color = textPrimC()
-        )
+fun UbinKata(word: String, benar: Boolean? = null, onClick: () -> Unit) {
+    val tanda = when (benar) {
+        true -> MaterialTheme.colorScheme.primary
+        false -> MaterialTheme.colorScheme.error
+        null -> borderC()
     }
+    Surface(onClick = onClick, color = cardBg(), contentColor = textPrimC(), shape = MaterialTheme.shapes.medium, border = BorderStroke(if (benar == null) 1.dp else 2.dp, tanda)) {
+        Row(Modifier.padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (benar != null) Icon(
+                if (benar) Icons.Default.Check else Icons.Default.Close,
+                contentDescription = LocaleManager.L(if (benar) "lock_word_right" else "lock_word_wrong"),
+                tint = tanda,
+                modifier = Modifier.padding(end = 6.dp).size(20.dp)
+            )
+            Text(word, style = AyatStyle.copy(fontSize = 24.sp, lineHeight = 52.sp))
+        }
+    }
+}
+
+fun View.getarHasil(benar: Boolean) {
+    performHapticFeedback(
+        if (Build.VERSION.SDK_INT >= 30) (if (benar) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.REJECT)
+        else if (benar) HapticFeedbackConstants.VIRTUAL_KEY else HapticFeedbackConstants.LONG_PRESS
+    )
 }

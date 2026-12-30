@@ -242,8 +242,8 @@ fun LayarUtama(
                 },
                 label = "TabTransition"
             ) { tab ->
-                // Hanya Hari ini yang menembus ke belakang status bar
-                Box(Modifier.padding(top = if (tab == TAB_HARI_INI) 0.dp else innerPadding.calculateTopPadding())) { when (tab) {
+                // Hari ini, pembaca mushaf, dan kuis mengurus status bar sendiri
+                Box(Modifier.padding(top = if (tab == TAB_HARI_INI || hideNavBar) 0.dp else innerPadding.calculateTopPadding())) { when (tab) {
                     TAB_HARI_INI -> BerandaScreen(
                         jadwal = jadwal,
                         sisaMs = remainingTimeMillis,

@@ -1,60 +1,63 @@
 package com.ungker.ungkeh
 
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.activity.compose.BackHandler
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material.icons.filled.LocalFireDepartment
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Extension
-import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.ChevronLeft
-import androidx.compose.material.icons.filled.BookmarkBorder
-import androidx.compose.material.icons.filled.Bookmark
-import androidx.compose.material.icons.automirrored.filled.MenuBook
+import android.app.Activity
 import android.content.Context
+import android.content.SharedPreferences
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.*
-import androidx.compose.animation.core.*
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.ChevronLeft
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Extension
+import androidx.compose.material.icons.filled.LocalFireDepartment
+import androidx.compose.material.icons.filled.TextDecrease
+import androidx.compose.material.icons.filled.TextIncrease
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.edit
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import com.ungker.ungkeh.data.PreferenceManager
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
-import com.ungker.ungkeh.data.PreferenceManager
-import com.ungker.ungkeh.UnlockManager
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 // ─── Konstanta dan Helper ───────────────────────────────────────────────────
 
@@ -72,182 +75,91 @@ fun getJuzOfPage(page: Int): Int {
     return juz
 }
 
+fun akhirJuz(juz: Int) = JUZ_PAGE_START.getOrNull(juz)?.minus(1) ?: JUMLAH_HALAMAN
+
+private const val JUMLAH_HALAMAN = 604
+private val UKURAN_AYAT = 20..44
+private const val LANGKAH_UKURAN = 4
+
+private fun bacaPenanda(sp: SharedPreferences) =
+    sp.getStringSet("mushaf_bookmarks", emptySet())?.mapNotNull { it.toIntOrNull() }?.toSet() ?: emptySet()
+
 @Composable
 fun QuranScreen(onHideNavBar: (Boolean) -> Unit = {}) {
     val context  = LocalContext.current
     val dbHelper = remember(context) { QuranDatabaseHelper(context) }
-    var showMushaf      by remember { mutableStateOf(false) }
+    var halaman by remember { mutableIntStateOf(-1) }
     var showSambungAyat by remember { mutableStateOf(false) }
 
     when {
-        showMushaf      -> MushafScreen(dbHelper = dbHelper, onBack = { showMushaf = false }, onHideNavBar = onHideNavBar)
+        halaman != -1   -> PembacaMushaf(halaman, dbHelper, onHalaman = { halaman = it }, onBack = { halaman = -1 }, onHideNavBar = onHideNavBar)
         showSambungAyat -> SambungAyatScreen(dbHelper = dbHelper, onBack = { showSambungAyat = false }, onHideNavBar = onHideNavBar, isMushafTab = true)
-        else -> QuranHubScreen(onMushaf = { showMushaf = true }, onSambungAyat = { showSambungAyat = true })
+        else -> DaftarMushaf(onBuka = { halaman = it }, onSusunAyat = { showSambungAyat = true })
     }
 }
 
 @Composable
-fun QuranHubScreen(onMushaf: () -> Unit, onSambungAyat: () -> Unit) {
-    val context = LocalContext.current
-    var readingStreak by remember { mutableIntStateOf(0) }
-
-    LaunchedEffect(Unit) { withContext(Dispatchers.IO) { readingStreak = getReadingStreak(context) } }
-
-    Column(modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Spacer(modifier = Modifier.height(32.dp))
-        Text(LocaleManager.L("mushaf_title"), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold, color = textPrimC())
-        Text(LocaleManager.L("mushaf_subtitle"), style = MaterialTheme.typography.bodyMedium, color = textSecC())
-        Spacer(modifier = Modifier.height(20.dp))
-
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = if (readingStreak > 0) Color(0xFFFFF3E0) else cardBg()),
-            elevation = CardDefaults.cardElevation(1.dp)
-        ) {
-            Row(modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(modifier = Modifier.size(52.dp).background(if (readingStreak > 0) Color(0xFFFFE0B2) else greenBgC(), RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(if (readingStreak > 0) Icons.Default.LocalFireDepartment else Icons.AutoMirrored.Filled.MenuBook, null, tint = if (readingStreak > 0) Color(0xFFE65100) else greenAccent(), modifier = Modifier.size(20.dp))
-                        if (readingStreak > 0) Text("$readingStreak", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.ExtraBold, color = Color(0xFFE65100))
-                    }
-                }
-                Spacer(Modifier.width(16.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(if (readingStreak > 0) LocaleManager.LF("home_streak_days", readingStreak) else LocaleManager.L("quran_streak_start"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = if (readingStreak > 0) Color(0xFFE65100) else textPrimC())
-                    Text(if (readingStreak > 0) LocaleManager.L("quran_streak_desc") else LocaleManager.L("quran_streak_start_desc"), style = MaterialTheme.typography.bodySmall, color = textSecC())
-                }
-            }
-        }
-
-        Spacer(modifier = Modifier.height(20.dp))
-
-        Card(modifier = Modifier.fillMaxWidth().clickable { onMushaf() }, colors = CardDefaults.cardColors(containerColor = cardBg()), shape = RoundedCornerShape(24.dp), elevation = CardDefaults.cardElevation(2.dp)) {
-            Row(modifier = Modifier.padding(24.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(modifier = Modifier.size(64.dp).background(greenBgC(), RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) { Icon(Icons.AutoMirrored.Filled.MenuBook, null, tint = greenAccent(), modifier = Modifier.size(32.dp)) }
-                Spacer(modifier = Modifier.width(20.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(LocaleManager.L("mushaf_page_title"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = textPrimC())
-                    Text(LocaleManager.L("mushaf_read_desc"), style = MaterialTheme.typography.bodySmall, color = textSecC())
-                }
-                Icon(Icons.Default.ChevronRight, null, tint = greenAccent())
-            }
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        Card(modifier = Modifier.fillMaxWidth().clickable { onSambungAyat() }, colors = CardDefaults.cardColors(containerColor = cardBg()), shape = RoundedCornerShape(24.dp), elevation = CardDefaults.cardElevation(2.dp)) {
-            Row(modifier = Modifier.padding(24.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(modifier = Modifier.size(64.dp).background(Color(0xFFFFF3E0), RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) { Icon(Icons.Default.Extension, null, tint = Color(0xFFE65100), modifier = Modifier.size(32.dp)) }
-                Spacer(modifier = Modifier.width(20.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(LocaleManager.L("mushaf_puzzle"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = textPrimC())
-                    Text(LocaleManager.L("mushaf_puzzle_desc"), style = MaterialTheme.typography.bodySmall, color = textSecC())
-                }
-                Icon(Icons.Default.ChevronRight, null, tint = Color(0xFFE65100))
-            }
-        }
-    }
-}
-
-@Composable
-fun MushafScreen(dbHelper: QuranDatabaseHelper, onBack: () -> Unit, onHideNavBar: (Boolean) -> Unit = {}) {
-    var selectedPage by remember { mutableIntStateOf(-1) }
-    var navForward by remember { mutableStateOf(true) }
-
-    LaunchedEffect(selectedPage) {
-        onHideNavBar(selectedPage != -1)
-    }
-
-    // Tanpa ini tombol Back menutup aplikasi
-    BackHandler { if (selectedPage != -1) selectedPage = -1 else onBack() }
-
-    if (selectedPage != -1) {
-        AnimatedContent(targetState = selectedPage, transitionSpec = {
-            if (navForward) (slideInHorizontally { -it } + fadeIn()).togetherWith(slideOutHorizontally { it } + fadeOut())
-            else (slideInHorizontally { it } + fadeIn()).togetherWith(slideOutHorizontally { -it } + fadeOut())
-        }, label = "Page") { animatedPage ->
-            MushafPageReader(
-                page = animatedPage,
-                dbHelper = dbHelper,
-                onBack = { selectedPage = -1 },
-                onNav = { newPage -> navForward = newPage > selectedPage; selectedPage = newPage }
-            )
-        }
-    } else {
-        MushafPagePicker(onBack = onBack, onOpenPage = { selectedPage = it })
-    }
-}
-
-@Composable
-private fun PillLabel(icon: ImageVector, text: String, color: Color) {
-    Row(modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icon(icon, null, tint = color, modifier = Modifier.size(14.dp))
-        Spacer(Modifier.width(4.dp))
-        Text(text, style = MaterialTheme.typography.labelMedium, color = color, fontWeight = FontWeight.Bold)
-    }
-}
-
-@Composable
-fun MushafPagePicker(onBack: () -> Unit, onOpenPage: (Int) -> Unit) {
+private fun DaftarMushaf(onBuka: (Int) -> Unit, onSusunAyat: () -> Unit) {
     val context = LocalContext.current
     val sp = remember { context.getSharedPreferences("UNGKER_PREF", Context.MODE_PRIVATE) }
-    var bookmarks by remember { mutableStateOf(sp.getStringSet("mushaf_bookmarks", emptySet())?.mapNotNull { it.toIntOrNull() }?.toSet() ?: emptySet()) }
-    var lastPage  by remember { mutableIntStateOf(sp.getInt("mushaf_last_page", -1)) }
-    var searchQuery by remember { mutableStateOf("") }
+    val terakhir = remember { sp.getInt("mushaf_last_page", -1) }
+    val penanda = remember { bacaPenanda(sp).sorted() }
+    var streak by remember { mutableIntStateOf(0) }
+    LaunchedEffect(Unit) { streak = withContext(Dispatchers.IO) { getReadingStreak(context) } }
 
-    val filteredPages = remember(searchQuery) {
-        val q = searchQuery.trim()
-        if (q.isBlank()) (1..604).toList()
-        else (1..604).filter { it.toString().startsWith(q) }
-    }
-
-    Column(modifier = Modifier.fillMaxSize().background(pageBg()).navigationBarsPadding()) {
-        Row(modifier = Modifier.fillMaxWidth().padding(start = 4.dp, top = 12.dp, end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, null, tint = textPrimC()) }
-            Text(LocaleManager.L("mushaf_page_title"), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = textPrimC(), modifier = Modifier.weight(1f))
-            
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (lastPage != -1) {
-                    Surface(onClick = { onOpenPage(lastPage) }, shape = RoundedCornerShape(10.dp), color = Color(0xFFFFF3E0)) {
-                        PillLabel(Icons.Default.History, LocaleManager.LF("mushaf_continue_page_btn", lastPage), Color(0xFFE65100))
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 20.dp)) {
+        item {
+            Column(Modifier.padding(horizontal = 20.dp)) {
+                Text(LocaleManager.L("mushaf_title"), style = MaterialTheme.typography.headlineLarge)
+                Spacer(Modifier.height(16.dp))
+                val mulai = if (terakhir == -1) 1 else terakhir
+                val waktu = rememberJadwal().langit.waktu
+                Surface(onClick = { onBuka(mulai) }, modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = waktu.warna, contentColor = waktu.diAtasnya) {
+                    Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(LocaleManager.L(if (terakhir == -1) "mushaf_start" else "mushaf_continue"), style = MaterialTheme.typography.titleMedium)
+                            Text(LocaleManager.LF("mushaf_page_number", mulai), style = MaterialTheme.typography.displaySmall)
+                            Text(LocaleManager.LF("mushaf_juz_of", getJuzOfPage(mulai)), style = MaterialTheme.typography.bodyLarge)
+                        }
+                        Icon(Icons.AutoMirrored.Filled.MenuBook, contentDescription = null, modifier = Modifier.size(40.dp))
                     }
                 }
-                if (bookmarks.isNotEmpty()) {
-                    Surface(onClick = { onOpenPage(bookmarks.max()) }, shape = RoundedCornerShape(10.dp), color = greenBgC()) {
-                        PillLabel(Icons.Default.Bookmark, LocaleManager.L("mushaf_bookmark"), greenAccent())
+                Spacer(Modifier.height(20.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.LocalFireDepartment, contentDescription = null, tint = if (streak > 0) warnaWaktu(Waktu.MAGHRIB) else textMutC())
+                    Spacer(Modifier.width(12.dp))
+                    Column {
+                        Text(if (streak > 0) LocaleManager.LF("home_streak_days", streak) else LocaleManager.L("quran_streak_start"), style = MaterialTheme.typography.titleMedium)
+                        Text(LocaleManager.L(if (streak > 0) "quran_streak_desc" else "quran_streak_start_desc"), style = MaterialTheme.typography.bodyMedium, color = textSecC())
+                    }
+                }
+                Spacer(Modifier.height(20.dp))
+                KeHalaman(onBuka)
+                if (penanda.isNotEmpty()) {
+                    Spacer(Modifier.height(20.dp))
+                    Text(LocaleManager.L("mushaf_bookmark"), style = MaterialTheme.typography.titleMedium)
+                    StableFlowLayout(Modifier.fillMaxWidth(), hSpacing = 8.dp) {
+                        penanda.forEach { hal ->
+                            AssistChip(
+                                onClick = { onBuka(hal) },
+                                label = { Text(LocaleManager.LF("mushaf_page_number", hal)) },
+                                leadingIcon = { Icon(Icons.Default.Bookmark, contentDescription = null, tint = greenAccent(), modifier = Modifier.size(18.dp)) }
+                            )
+                        }
                     }
                 }
             }
+            Spacer(Modifier.height(12.dp))
+            Baris(LocaleManager.L("mushaf_puzzle"), LocaleManager.L("mushaf_puzzle_desc"), onSusunAyat) {
+                Icon(Icons.Default.Extension, contentDescription = null, tint = greenAccent())
+            }
+            HorizontalDivider(Modifier.padding(horizontal = 20.dp, vertical = 8.dp), color = dividerC())
         }
-        OutlinedTextField(value = searchQuery, onValueChange = { searchQuery = it.take(10) }, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), placeholder = { Text(LocaleManager.L("mushaf_search_placeholder"), color = textMutC()) }, leadingIcon = { Icon(Icons.Default.Search, null, tint = textSecC()) }, singleLine = true, shape = RoundedCornerShape(14.dp))
-        LazyVerticalGrid(columns = GridCells.Fixed(4), modifier = Modifier.weight(1f), contentPadding = PaddingValues(16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            var lastJuz = -1
-            filteredPages.forEach { pageNum ->
-                val pageJuz = getJuzOfPage(pageNum)
-                if (searchQuery.isBlank() && pageJuz != lastJuz && JUZ_PAGE_START.contains(pageNum)) {
-                    lastJuz = pageJuz
-                    item(key = "sep_$pageJuz", span = { GridItemSpan(4) }) {
-                        Row(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            HorizontalDivider(modifier = Modifier.weight(1f), color = dividerC())
-                            Surface(color = greenAccent(), shape = RoundedCornerShape(20.dp), modifier = Modifier.padding(horizontal = 10.dp)) {
-                                Text(text = LocaleManager.LF("mushaf_juz_of", pageJuz), modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp), color = MaterialTheme.colorScheme.onPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                            }
-                            HorizontalDivider(modifier = Modifier.weight(1f), color = dividerC())
-                        }
-                    }
-                }
-                val isBookmarked = bookmarks.contains(pageNum)
-                item(key = "p_$pageNum") {
-                    Card(modifier = Modifier.fillMaxWidth().aspectRatio(1f).clickable { onOpenPage(pageNum) }, colors = CardDefaults.cardColors(containerColor = if (isBookmarked) greenBgC() else cardBg()), shape = RoundedCornerShape(12.dp), border = BorderStroke(if (isBookmarked) 2.dp else 1.dp, if (isBookmarked) greenAccent() else borderC())) {
-                        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                if (isBookmarked) Icon(Icons.Default.Bookmark, null, tint = greenAccent(), modifier = Modifier.size(12.dp))
-                                Text(LocaleManager.L("mushaf_page_label"), fontSize = 10.sp, color = if (isBookmarked) greenAccent() else textSecC())
-                                Text(pageNum.toString(), fontWeight = FontWeight.Bold, color = if (isBookmarked) greenAccent() else textPrimC())
-                            }
-                        }
-                    }
+        items(30) { i ->
+            val awal = JUZ_PAGE_START[i]
+            Baris(LocaleManager.LF("mushaf_juz_of", i + 1), LocaleManager.LF("mushaf_page_range", awal, akhirJuz(i + 1)), { onBuka(awal) }) {
+                if (terakhir != -1 && getJuzOfPage(terakhir) == i + 1) {
+                    Text(LocaleManager.L("mushaf_last_read"), style = MaterialTheme.typography.titleMedium, color = greenAccent())
                 }
             }
         }
@@ -255,196 +167,228 @@ fun MushafPagePicker(onBack: () -> Unit, onOpenPage: (Int) -> Unit) {
 }
 
 @Composable
-fun MushafPageReader(page: Int, dbHelper: QuranDatabaseHelper, onBack: () -> Unit, onNav: (Int) -> Unit) {
+private fun Baris(judul: String, keterangan: String, onClick: () -> Unit, ujung: @Composable () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).heightIn(min = 64.dp).padding(horizontal = 20.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(judul, style = MaterialTheme.typography.titleMedium)
+            Text(keterangan, style = MaterialTheme.typography.bodyMedium, color = textSecC())
+        }
+        ujung()
+    }
+}
+
+@Composable
+private fun KeHalaman(onBuka: (Int) -> Unit) {
+    var isi by remember { mutableStateOf("") }
+    val hal = isi.toIntOrNull()?.takeIf { it in 1..JUMLAH_HALAMAN }
+    OutlinedTextField(
+        value = isi,
+        onValueChange = { isi = it.filter { c -> c.isDigit() }.take(3) },
+        modifier = Modifier.fillMaxWidth(),
+        label = { Text(LocaleManager.L("mushaf_go_to_page")) },
+        singleLine = true,
+        isError = isi.isNotEmpty() && hal == null,
+        shape = MaterialTheme.shapes.medium,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Go),
+        keyboardActions = KeyboardActions(onGo = { hal?.let(onBuka) }),
+        trailingIcon = {
+            IconButton(onClick = { hal?.let(onBuka) }, enabled = hal != null) {
+                Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = LocaleManager.L("mushaf_open"))
+            }
+        }
+    )
+}
+
+/** Membaca memenuhi layar: bar sistem dan bar aplikasi hilang saat menggulir, muncul lagi saat diketuk atau di akhir halaman. */
+@Composable
+private fun PembacaMushaf(halaman: Int, dbHelper: QuranDatabaseHelper, onHalaman: (Int) -> Unit, onBack: () -> Unit, onHideNavBar: (Boolean) -> Unit) {
+    val window = (LocalContext.current as Activity).window
+    var bar by remember { mutableStateOf(true) }
+    var maju by remember { mutableStateOf(true) }
+
+    BackHandler(onBack = onBack)
+    DisposableEffect(Unit) {
+        onHideNavBar(true)
+        onDispose { onHideNavBar(false) }
+    }
+    DisposableEffect(bar) {
+        val controller = WindowCompat.getInsetsController(window, window.decorView)
+        controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        if (!bar) controller.hide(WindowInsetsCompat.Type.systemBars())
+        onDispose { controller.show(WindowInsetsCompat.Type.systemBars()) }
+    }
+
+    // Halaman berikutnya datang dari kiri, seperti membuka mushaf
+    AnimatedContent(targetState = halaman, transitionSpec = {
+        if (maju) (slideInHorizontally { -it } + fadeIn()).togetherWith(slideOutHorizontally { it } + fadeOut())
+        else (slideInHorizontally { it } + fadeIn()).togetherWith(slideOutHorizontally { -it } + fadeOut())
+    }, label = "Page") { hal ->
+        HalamanMushaf(hal, dbHelper, bar, onBar = { bar = it }, onBack = onBack, onNav = { maju = it > hal; bar = true; onHalaman(it) })
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun HalamanMushaf(page: Int, dbHelper: QuranDatabaseHelper, bar: Boolean, onBar: (Boolean) -> Unit, onBack: () -> Unit, onNav: (Int) -> Unit) {
     val context = LocalContext.current
     val sp = remember { context.getSharedPreferences("UNGKER_PREF", Context.MODE_PRIVATE) }
     var pageVerses by remember { mutableStateOf<List<Verse>>(emptyList()) }
-    var isPageLoading by remember { mutableStateOf(true) }
+    var bismillah by remember { mutableStateOf("") }
     var errorMessage by remember { mutableStateOf<String?>(null) }
-    val scrollState = rememberLazyListState()
+    var ukuran by remember { mutableIntStateOf(sp.getInt("mushaf_font_size", 28).coerceIn(UKURAN_AYAT)) }
+    val gulir = rememberScrollState()
+    val dekatAkhir = with(LocalDensity.current) { 48.dp.roundToPx() }
 
-    var secondsRemaining by remember(page) { mutableIntStateOf(45) }
-    var hasAwardedCredit by remember(page) { mutableStateOf(false) }
-
-    val isNearBottom by remember {
-        derivedStateOf {
-            val layoutInfo = scrollState.layoutInfo
-            val totalItemsCount = layoutInfo.totalItemsCount
-            val lastVisibleItemIndex = (layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0) + 1
-            lastVisibleItemIndex >= totalItemsCount - 1 && totalItemsCount > 0
-        }
-    }
+    var secondsRemaining by remember { mutableIntStateOf(45) }
+    var hasAwardedCredit by remember { mutableStateOf(false) }
+    val isNearBottom by remember { derivedStateOf { pageVerses.isNotEmpty() && gulir.value >= gulir.maxValue - dekatAkhir } }
 
     LaunchedEffect(page) {
-        isPageLoading = true
-        errorMessage = null
         // Auto bookmark current page
         sp.edit { putInt("mushaf_last_page", page) }
-        
-        withContext(Dispatchers.IO) {
-            try {
-                val list = dbHelper.getVersesByPage(page)
-                if (list.isEmpty()) {
-                    withContext(Dispatchers.Main) { 
-                        errorMessage = LocaleManager.L("mushaf_error_empty")
-                        isPageLoading = false 
-                    }
-                } else {
-                    withContext(Dispatchers.Main) { 
-                        pageVerses = list
-                        isPageLoading = false 
-                    }
-                }
-            } catch (e: Exception) {
-                withContext(Dispatchers.Main) {
-                    errorMessage = LocaleManager.LF("mushaf_error_load", e.message.orEmpty())
-                    isPageLoading = false
-                }
-            }
+        try {
+            bismillah = withContext(Dispatchers.IO) { dbHelper.getVersesFromSurah(1).second.firstOrNull().orEmpty() }
+            pageVerses = dbHelper.getVersesByPage(page)
+            if (pageVerses.isEmpty()) errorMessage = LocaleManager.L("mushaf_error_empty")
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            errorMessage = LocaleManager.LF("mushaf_error_load", e.message.orEmpty())
         }
-
-        secondsRemaining = 45
-        while(secondsRemaining > 0) {
+        while (secondsRemaining > 0) {
             delay(1000)
             secondsRemaining--
         }
     }
 
-    var bookmarks by remember { mutableStateOf(sp.getStringSet("mushaf_bookmarks", emptySet())?.mapNotNull { it.toIntOrNull() }?.toSet() ?: emptySet()) }
-    val isBookmarked = bookmarks.contains(page)
-    fun toggleBookmark() {
-        val newSet = if (isBookmarked) bookmarks - page else bookmarks + page
-        bookmarks = newSet; sp.edit {putStringSet("mushaf_bookmarks", newSet.map { it.toString() }.toSet())}
+    LaunchedEffect(Unit) {
+        var sebelum = 0
+        snapshotFlow { gulir.value }.collect { v ->
+            if (v == 0 && sebelum > 0 || v > sebelum && isNearBottom) onBar(true) else if (v > sebelum) onBar(false)
+            sebelum = v
+        }
     }
 
-    Scaffold(
-        containerColor = pageBg(),
-        topBar = {
-            Row(modifier = Modifier.fillMaxWidth().background(cardBg()).padding(horizontal = 4.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { onBack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, null, tint = textPrimC()) }
-                Column(modifier = Modifier.weight(1f)) { 
-                    Text(LocaleManager.LF("mushaf_page_number", page), fontWeight = FontWeight.Bold, color = textPrimC())
-                    Text(LocaleManager.LF("mushaf_juz_of", getJuzOfPage(page)), style = MaterialTheme.typography.bodySmall, color = greenAccent())
-                }
-                IconButton(onClick = { if (page > 1) onNav(page - 1) }, enabled = page > 1) { Icon(Icons.Default.ChevronLeft, LocaleManager.L("mushaf_prev_page"), tint = if (page > 1) greenAccent() else textMutC()) }
-                IconButton(onClick = { if (page < 604) onNav(page + 1) }, enabled = page < 604) { Icon(Icons.Default.ChevronRight, LocaleManager.L("mushaf_next_page"), tint = if (page < 604) greenAccent() else textMutC()) }
-                IconButton(onClick = { toggleBookmark() }) { Icon(if (isBookmarked) Icons.Default.Bookmark else Icons.Default.BookmarkBorder, LocaleManager.L("mushaf_bookmark"), tint = if (isBookmarked) greenAccent() else textSecC()) }
-            }
-        },
-        bottomBar = {
-            val juzIdx = JUZ_PAGE_START.indexOfLast { it <= page }
-            val juzStart = if (juzIdx == -1) 1 else JUZ_PAGE_START[juzIdx]
-            val juzEnd = if (juzIdx != -1 && juzIdx < JUZ_PAGE_START.size - 1) JUZ_PAGE_START[juzIdx + 1] - 1 else 604
-            val juzProgress = (page - juzStart).toFloat() / (juzEnd - juzStart).coerceAtLeast(1).toFloat()
-            val currentJuz = if (juzIdx == -1) 1 else juzIdx + 1
+    fun tandaiDibaca() {
+        if (secondsRemaining > 0 || !isNearBottom || hasAwardedCredit) return
+        hasAwardedCredit = true
+        val prefs = PreferenceManager(context)
 
-            Surface(
-                modifier = Modifier.fillMaxWidth().height(80.dp),
-                color = cardBg(),
-                tonalElevation = 8.dp,
-                shadowElevation = 8.dp,
-                shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+        // Selalu catat sesi membaca untuk streak, apapun kondisinya
+        val todayStr = SimpleDateFormat("yyyyMMdd", Locale.getDefault()).format(Date())
+        val hour     = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+        val sessions = sp.getStringSet("reading_sessions", emptySet())?.toMutableSet() ?: mutableSetOf()
+        // Format: "yyyyMMdd_HH_read" — pakai yyyyMMdd tanpa tanda hubung agar split("_") aman
+        sessions.add("${todayStr}_${hour}_read")
+        sp.edit { putStringSet("reading_sessions", sessions) }
+
+        if (UnlockManager.isUnlockChallengeActive(prefs)) {
+            // Sedang dalam unlock challenge: catat halaman untuk unlock, tidak dapat kredit waktu
+            UnlockManager.recordPageRead(prefs)
+        } else {
+            // Normal: update statistik ayat
+            CreditUtils.updateStatsOnly(context, verseCount = pageVerses.size)
+        }
+    }
+
+    // Tinggi bar sistem dianggap tetap, supaya ayat tidak melompat saat bar disembunyikan
+    val atas = WindowInsets.statusBarsIgnoringVisibility.asPaddingValues().calculateTopPadding()
+    val bawah = WindowInsets.navigationBarsIgnoringVisibility.asPaddingValues().calculateBottomPadding()
+
+    Box(Modifier.fillMaxSize().background(pageBg())) {
+        val pesan = errorMessage
+        if (pesan != null) {
+            Text(pesan, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.error, modifier = Modifier.align(Alignment.Center).padding(24.dp))
+        } else if (pageVerses.isEmpty()) {
+            CircularProgressIndicator(Modifier.align(Alignment.Center))
+        } else {
+            Column(
+                Modifier.fillMaxSize().verticalScroll(gulir)
+                    .clickable(remember { MutableInteractionSource() }, indication = null, onClickLabel = LocaleManager.L("mushaf_toggle_bars")) { onBar(!bar) }
+                    .padding(start = 20.dp, end = 20.dp, top = atas + 72.dp, bottom = bawah + 96.dp)
             ) {
-                Row(
-                    modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(LocaleManager.LF("mushaf_progress_juz", currentJuz), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = textPrimC())
-                            Spacer(Modifier.weight(1f))
-                            Text("${(juzProgress * 100).toInt()}%", style = MaterialTheme.typography.labelMedium, color = greenAccent(), fontWeight = FontWeight.Bold)
-                        }
-                        Spacer(Modifier.height(8.dp))
-                        Box(modifier = Modifier.fillMaxWidth().height(10.dp).background(trackBg(), RoundedCornerShape(5.dp))) {
-                            Box(modifier = Modifier.fillMaxWidth(juzProgress).fillMaxHeight().background(
-                                Brush.horizontalGradient(listOf(Color(0xFF52B788), Color(0xFF2D6A4F))),
-                                RoundedCornerShape(5.dp)
-                            ))
-                        }
-                        Spacer(Modifier.height(4.dp))
-                        Text(LocaleManager.LF("mushaf_page_of", page, juzEnd), style = MaterialTheme.typography.labelSmall, color = textSecC())
+                pageVerses.groupBy { it.surahId }.values.forEach { ayat ->
+                    Text(
+                        LocaleManager.LF("surah_format", ayat[0].surahName),
+                        style = MaterialTheme.typography.titleLarge, color = greenAccent(), textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).semantics { heading() }
+                    )
+                    val gaya = AyatStyle.copy(fontSize = ukuran.sp, lineHeight = (ukuran * 2.15f).sp, textDirection = TextDirection.Rtl)
+                    if (ayat[0].ayahId == 1 && ayat[0].surahId != 1 && ayat[0].surahId != 9) {
+                        Text(bismillah, style = gaya.copy(textAlign = TextAlign.Center), modifier = Modifier.fillMaxWidth())
                     }
+                    Text(teksAyat(ayat, greenAccent()), style = gaya.copy(textAlign = TextAlign.Justify), modifier = Modifier.fillMaxWidth())
                 }
             }
-        },
-        floatingActionButton = {
-            ExtendedFloatingActionButton(
-                onClick = {
-                    if (secondsRemaining == 0 && isNearBottom && !hasAwardedCredit) {
-                        hasAwardedCredit = true
-                        val prefs = PreferenceManager(context) // Get PreferenceManager instance
+        }
 
-                        // Selalu catat sesi membaca untuk streak, apapun kondisinya
-                        val todayStr = SimpleDateFormat("yyyyMMdd", Locale.getDefault()).format(Date())
-                        val hour     = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
-                        val sessions = sp.getStringSet("reading_sessions", emptySet())?.toMutableSet() ?: mutableSetOf()
-                        // Format: "yyyyMMdd_HH_read" — pakai yyyyMMdd tanpa tanda hubung agar split("_") aman
-                        sessions.add("${todayStr}_${hour}_read")
-                        sp.edit { putStringSet("reading_sessions", sessions) }
+        AnimatedVisibility(bar, enter = slideInVertically { -it }, exit = slideOutVertically { -it }) {
+            Row(Modifier.fillMaxWidth().background(cardBg()).padding(top = atas).height(64.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, LocaleManager.L("back")) }
+                Column(Modifier.weight(1f)) {
+                    Text(LocaleManager.LF("mushaf_page_number", page), style = MaterialTheme.typography.titleMedium, maxLines = 1)
+                    Text(LocaleManager.LF("mushaf_juz_of", getJuzOfPage(page)), style = MaterialTheme.typography.bodyMedium, color = textSecC(), maxLines = 1)
+                }
+                fun ubahUkuran(baru: Int) { ukuran = baru; sp.edit { putInt("mushaf_font_size", baru) } }
+                IconButton(onClick = { ubahUkuran(ukuran - LANGKAH_UKURAN) }, enabled = ukuran - LANGKAH_UKURAN in UKURAN_AYAT) { Icon(Icons.Default.TextDecrease, LocaleManager.L("mushaf_smaller")) }
+                IconButton(onClick = { ubahUkuran(ukuran + LANGKAH_UKURAN) }, enabled = ukuran + LANGKAH_UKURAN in UKURAN_AYAT) { Icon(Icons.Default.TextIncrease, LocaleManager.L("mushaf_larger")) }
+                var penanda by remember { mutableStateOf(bacaPenanda(sp)) }
+                IconToggleButton(checked = page in penanda, onCheckedChange = {
+                    penanda = if (it) penanda + page else penanda - page
+                    sp.edit { putStringSet("mushaf_bookmarks", penanda.map(Int::toString).toSet()) }
+                }) { Icon(if (page in penanda) Icons.Default.Bookmark else Icons.Default.BookmarkBorder, LocaleManager.L("mushaf_bookmark")) }
+            }
+        }
 
-                        if (UnlockManager.isUnlockChallengeActive(prefs)) {
-                            // Sedang dalam unlock challenge: catat halaman untuk unlock, tidak dapat kredit waktu
-                            UnlockManager.recordPageRead(prefs)
-                        } else {
-                            // Normal: update statistik ayat
-                            CreditUtils.updateStatsOnly(context, verseCount = pageVerses.size)
-                        }
+        AnimatedVisibility(bar, Modifier.align(Alignment.BottomCenter), enter = slideInVertically { it }, exit = slideOutVertically { it }) {
+            Row(Modifier.fillMaxWidth().background(cardBg()).padding(bottom = bawah).padding(horizontal = 8.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = { onNav(page + 1) }, enabled = page < JUMLAH_HALAMAN) {
+                    Icon(Icons.Default.ChevronLeft, LocaleManager.L("mushaf_next_page"))
+                    if (page < JUMLAH_HALAMAN) Text("${page + 1}", style = MaterialTheme.typography.titleMedium)
+                }
+                Button(
+                    onClick = ::tandaiDibaca,
+                    enabled = !hasAwardedCredit && secondsRemaining == 0 && isNearBottom,
+                    modifier = Modifier.weight(1f).heightIn(min = 52.dp),
+                    shape = MaterialTheme.shapes.medium,
+                    colors = ButtonDefaults.buttonColors(disabledContainerColor = cardAltBg(), disabledContentColor = textPrimC())
+                ) {
+                    if (hasAwardedCredit) {
+                        Icon(Icons.Default.Check, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
                     }
-                },
-                containerColor = if (hasAwardedCredit || (secondsRemaining == 0 && isNearBottom)) greenAccent() else cardAltBg(),
-                contentColor = if (hasAwardedCredit || (secondsRemaining == 0 && isNearBottom)) MaterialTheme.colorScheme.onPrimary else textPrimC(),
-                icon = { Icon(if (hasAwardedCredit) Icons.Default.Check else if (!isNearBottom) Icons.Default.KeyboardArrowDown else Icons.Default.Star, null) },
-                text = {
                     Text(
                         if (hasAwardedCredit) LocaleManager.L("mushaf_finish")
                         else if (!isNearBottom) LocaleManager.L("mushaf_scroll_down")
-                        else if (secondsRemaining > 0) "${LocaleManager.L("mushaf_reading")} ($secondsRemaining)"
+                        else if (secondsRemaining > 0) LocaleManager.LF("mushaf_reading", secondsRemaining)
                         else LocaleManager.L("mushaf_read"),
-                        fontWeight = FontWeight.Bold
+                        style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center
                     )
-                },
-                modifier = Modifier.offset(y = (-10).dp).navigationBarsPadding()
-            )
-        }
-    ) { innerPadding ->
-        if (isPageLoading) {
-            Box(Modifier.fillMaxSize().padding(innerPadding), Alignment.Center) { 
-                CircularProgressIndicator(color = greenAccent()) 
-            }
-        } else if (errorMessage != null) {
-            Box(Modifier.fillMaxSize().padding(innerPadding).padding(24.dp), Alignment.Center) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(Icons.Default.Warning, null, tint = Color.Red, modifier = Modifier.size(48.dp))
-                    Spacer(Modifier.height(16.dp))
-                    Text(
-                        errorMessage!!,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = Color.Red,
-                        textAlign = TextAlign.Center
-                    )
-                    Spacer(Modifier.height(24.dp))
-                    Button(
-                        onClick = { onBack() },
-                        colors = ButtonDefaults.buttonColors(containerColor = greenAccent())
-                    ) {
-                        Text(LocaleManager.L("mushaf_back"))
-                    }
                 }
-            }
-        } else {
-            LazyColumn(
-                state = scrollState,
-                modifier = Modifier.fillMaxSize().padding(innerPadding),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(24.dp)
-            ) {
-                itemsIndexed(pageVerses) { _, verse ->
-                    Text(text = verse.text, style = AyatStyle.copy(textAlign = TextAlign.Right, color = textPrimC()), modifier = Modifier.fillMaxWidth())
-                    Surface(color = greenBgC(), shape = CircleShape, modifier = Modifier.padding(top = 8.dp)) { Text("${verse.surahName} : ${verse.ayahId}", modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp), style = MaterialTheme.typography.labelSmall, color = greenAccent()) }
-                    HorizontalDivider(modifier = Modifier.padding(top = 16.dp), color = dividerC())
+                TextButton(onClick = { onNav(page - 1) }, enabled = page > 1) {
+                    if (page > 1) Text("${page - 1}", style = MaterialTheme.typography.titleMedium)
+                    Icon(Icons.Default.ChevronRight, LocaleManager.L("mushaf_prev_page"))
                 }
             }
         }
+    }
+}
+
+// Di database tanda waqaf dipisah spasi; tanpa ini tandanya melayang di antara dua kata
+private val SPASI_WAQAF = Regex("\\s+(?=[\u06D6-\u06DC])")
+
+/** Ayat mengalir seperti di mushaf; nomornya di dalam tanda akhir ayat (U+06DD), yang digambar Amiri Quran melingkari angka. */
+fun teksAyat(ayat: List<Verse>, warnaNomor: Color) = buildAnnotatedString {
+    ayat.forEach { v ->
+        append(v.text.replace(SPASI_WAQAF, ""))
+        append('\u00A0')
+        withStyle(SpanStyle(color = warnaNomor)) {
+            append('\u06DD')
+            v.ayahId.toString().forEach { append('\u0660' + (it - '0')) }
+        }
+        append(' ')
     }
 }

@@ -134,33 +134,24 @@ object LocaleManager {
 
         // === MUSHAF ===
         "mushaf_title" to Pair("The Qur'an", "Al-Qur'an"),
-        "mushaf_subtitle" to Pair("Select an activity", "Pilih aktivitas yang ingin kamu lakukan"),
-        "mushaf_read" to Pair("I've Read It", "Sudah Baca"),
-        "mushaf_read_desc" to Pair("Read the Qur'an page by page", "Baca Al-Qur'an per halaman"),
+        "mushaf_read" to Pair("Mark as read", "Tandai dibaca"),
         "mushaf_puzzle" to Pair("Arrange Verses", "Susun Ayat"),
         "mushaf_puzzle_desc" to Pair("Put the pieces of your chosen verses in order", "Susun potongan ayat pilihanmu"),
-        "mushaf_page_title" to Pair("Mushaf", "Mushaf"),
         "mushaf_bookmark" to Pair("Bookmark", "Penanda"),
-        "mushaf_search_placeholder" to Pair("Search page (1-604)", "Cari halaman (1–604)"),
-        "mushaf_page_label" to Pair("Page", "Hal"),
-        "mushaf_progress_juz" to Pair("Juz {0} Progress", "Progres Juz {0}"),
         "mushaf_page_of" to Pair("Page {0} of {1}", "Halaman {0} dari {1}"),
         "mushaf_back" to Pair("Back", "Kembali"),
 
         // === QUIZ / SAMBUNG AYAT ===
-        "quiz_title" to Pair("Arrange Verses", "Susun Ayat"),
         "quiz_search_placeholder" to Pair("Search surah or number...", "Cari surah atau nomor..."),
         "quiz_select_surah" to Pair("Choose a Surah You've Memorized", "Pilih Surah Hafalanmu"),
         "quiz_not_found" to Pair("Surah not found", "Surah tidak ditemukan"),
-        "quiz_config_title" to Pair("Session Configuration", "Konfigurasi Sesi"),
         "quiz_config_tip" to Pair("Select the range of verses you have memorized for more effective practice.", "Pilih rentang ayat yang sudah kamu hafal agar kuis lebih efektif."),
         "quiz_verse_range" to Pair("Verse Range", "Rentang Ayat"),
         "quiz_from_ayah" to Pair("From verse", "Dari ayat"),
         "quiz_to_ayah" to Pair("To verse", "Sampai ayat"),
         "quiz_question_count" to Pair("Number of Questions", "Jumlah Soal"),
         "quiz_available_verses" to Pair("{0} verses selected", "{0} ayat terpilih"),
-        "quiz_start_button" to Pair("START NOW", "MULAI SEKARANG"),
-        "quiz_preparing" to Pair("Preparing verses...", "Menyiapkan hafalan..."),
+        "quiz_start_button" to Pair("Start", "Mulai"),
         "quiz_no_verses" to Pair("No matching verses found.", "Tidak ada ayat yang cocok."),
         "quiz_no_verses_desc" to Pair("The verse range may be too short, or the verses are too short to arrange.", "Mungkin rentangnya terlalu pendek, atau ayatnya terlalu pendek untuk disusun."),
         "quiz_amazing" to Pair("Amazing!", "Luar Biasa!"),
@@ -172,7 +163,7 @@ object LocaleManager {
         "surah_format" to Pair("Surah {0}", "Surah {0}"),
         "quiz_instruction" to Pair("Arrange these verse fragments:", "Susunlah potongan ayat ini:"),
         "quiz_tap_hint" to Pair("Tap words below to arrange the verse", "Ketuk kata di bawah untuk menyusun ayat"),
-        "quiz_try_again" to Pair("TRY AGAIN", "COBA LAGI"),
+        "quiz_try_again" to Pair("Try again", "Coba lagi"),
 
         // === PROFILE ===
         "profile_edit_name" to Pair("Edit Name", "Edit Nama"),
@@ -262,9 +253,9 @@ object LocaleManager {
 
         // === MUSHAF ===
         "mushaf_last_page" to Pair("Continue Page", "Lanjut Hal"),
-        "mushaf_reading" to Pair("Reading", "Membaca"),
-        "mushaf_scroll_down" to Pair("Scroll Down", "Gulir ke Bawah"),
-        "mushaf_finish" to Pair("Done", "Selesai"),
+        "mushaf_reading" to Pair("Wait {0} s", "Tunggu {0} detik"),
+        "mushaf_scroll_down" to Pair("Read to the end", "Baca sampai akhir"),
+        "mushaf_finish" to Pair("Read", "Sudah dibaca"),
 
         // === LOCK SCREEN ===
         "lock_title" to Pair("Break Time", "Waktu Istirahat"),
@@ -370,7 +361,6 @@ object LocaleManager {
         // === MUSHAF ===
         "mushaf_page_number" to Pair("Page {0}", "Halaman {0}"),
         "mushaf_juz_of" to Pair("Juz {0}", "Juz {0}"),
-        "mushaf_continue_page_btn" to Pair("Continue Page {0}", "Lanjut Hal {0}"),
 
         // === ONBOARDING ===
         "onboarding_password_min" to Pair("At least 4 characters", "Minimal 4 karakter"),
@@ -577,6 +567,16 @@ object LocaleManager {
         "lock_word_right" to Pair("right", "benar"),
         "lock_word_wrong" to Pair("wrong place", "salah tempat"),
         "sholat_pledge_mismatch" to Pair("Some letters don't match yet.", "Ada huruf yang belum sama."),
+        "mushaf_continue" to Pair("Continue reading", "Lanjutkan membaca"),
+        "mushaf_start" to Pair("Start reading", "Mulai membaca"),
+        "mushaf_go_to_page" to Pair("Go to page (1–604)", "Ke halaman (1–604)"),
+        "mushaf_last_read" to Pair("Last read", "Terakhir dibaca"),
+        "mushaf_open" to Pair("Open page", "Buka halaman"),
+        "mushaf_page_range" to Pair("Pages {0}–{1}", "Halaman {0}–{1}"),
+        "mushaf_smaller" to Pair("Smaller text", "Perkecil huruf"),
+        "mushaf_larger" to Pair("Larger text", "Perbesar huruf"),
+        "mushaf_toggle_bars" to Pair("Show or hide the menu", "Tampilkan atau sembunyikan menu"),
+        "quiz_correct" to Pair("Correct!", "Benar!"),
         "social_warn_title" to Pair("Restriction Not Active Yet!", "Pembatasan Belum Aktif!")
     )
     

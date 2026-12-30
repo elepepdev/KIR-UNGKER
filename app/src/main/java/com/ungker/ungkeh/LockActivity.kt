@@ -20,16 +20,13 @@ import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -41,6 +38,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -284,6 +282,7 @@ class LockActivity : ComponentActivity() {
             }
         }
 
+        val view = LocalView.current
         KerangkaKunci(
             judul = judulKunci(),
             keterangan = LocaleManager.LF("lock_task_game", 3, hadiahMs(true) / 60_000L),
@@ -307,6 +306,7 @@ class LockActivity : ComponentActivity() {
                 LaunchedEffect(selectedWords.size) {
                     if (selectedWords.size == correctWords.size && correctWords.isNotEmpty() && !isSuccess && !isError) {
                         delay(TimerConstants.AUTOCHECK_DELAY_MS)
+                        view.getarHasil(benar = selectedWords.toList() == correctWords)
                         if (selectedWords.toList() != correctWords) {
                             isError = true
                         } else if (indexAyatSekarang < daftarAyatTarget.size - 1) {
@@ -355,27 +355,6 @@ class LockActivity : ComponentActivity() {
         }
 
         AnimatedVisibility(visible = isSuccess, enter = fadeIn()) { LayarBerhasil(isGameMode = true) }
-    }
-
-    /** [benar] null berarti belum diperiksa. */
-    @Composable
-    private fun UbinKata(word: String, benar: Boolean? = null, onClick: () -> Unit) {
-        val tanda = when (benar) {
-            true -> MaterialTheme.colorScheme.primary
-            false -> MaterialTheme.colorScheme.error
-            null -> borderC()
-        }
-        Surface(onClick = onClick, color = cardBg(), contentColor = textPrimC(), shape = MaterialTheme.shapes.medium, border = BorderStroke(if (benar == null) 1.dp else 2.dp, tanda)) {
-            Row(Modifier.padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (benar != null) Icon(
-                    if (benar) Icons.Default.Check else Icons.Default.Close,
-                    contentDescription = LocaleManager.L(if (benar) "lock_word_right" else "lock_word_wrong"),
-                    tint = tanda,
-                    modifier = Modifier.padding(end = 6.dp).size(20.dp)
-                )
-                Text(word, style = AyatStyle.copy(fontSize = 24.sp, lineHeight = 52.sp))
-            }
-        }
     }
 
     override fun onDestroy() {
