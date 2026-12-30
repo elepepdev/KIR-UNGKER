@@ -20,6 +20,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -326,7 +327,7 @@ private fun GrafikMingguan(mingguan: List<Long>, batasMs: Long) {
     }
     Row(Modifier.fillMaxWidth().padding(top = 6.dp).clearAndSetSemantics { }) {
         for (lalu in 6 downTo 0) {
-            Text(nama[lalu], style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center, color = if (lalu == 0) textPrimC() else textSecC(), modifier = Modifier.weight(1f))
+            Text(nama[lalu], softWrap = false, overflow = TextOverflow.Visible, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center, color = if (lalu == 0) textPrimC() else textSecC(), modifier = Modifier.weight(1f))
         }
     }
 }

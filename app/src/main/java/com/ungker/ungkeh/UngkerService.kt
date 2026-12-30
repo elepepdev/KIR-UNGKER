@@ -12,6 +12,7 @@ import android.media.AudioAttributes
 import android.media.RingtoneManager
 import android.graphics.Color
 import androidx.annotation.RequiresApi
+import androidx.compose.ui.graphics.toArgb
 import androidx.core.app.NotificationCompat
 import androidx.core.content.edit
 import kotlinx.coroutines.*
@@ -172,7 +173,8 @@ class UngkerService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT
         val pendingIntent = PendingIntent.getActivity(this, 0, settingsIntent, pendingFlags)
         val notification = NotificationCompat.Builder(this, CHANNEL_PERMISSION)
-            .setSmallIcon(android.R.drawable.ic_lock_idle_lock)
+            .setSmallIcon(R.drawable.ic_notif)
+            .setColor(LightTheme.green.toArgb())
             .setContentTitle(LocaleManager.L("service_permission_required"))
             .setContentText(LocaleManager.L("service_usage_perm_click"))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
@@ -232,7 +234,8 @@ class UngkerService : Service() {
     private fun buildGuardianNotification() = NotificationCompat.Builder(this, CHANNEL_GUARDIAN)
         .setContentTitle(LocaleManager.L("service_active"))
         .setContentText(LocaleManager.L("service_protecting"))
-        .setSmallIcon(android.R.drawable.ic_lock_idle_lock)
+        .setSmallIcon(R.drawable.ic_notif)
+            .setColor(LightTheme.green.toArgb())
         .setPriority(NotificationCompat.PRIORITY_LOW)
         .setOngoing(true)
         .build()
@@ -615,7 +618,8 @@ class UngkerService : Service() {
         val fullScreenPendingIntent = PendingIntent.getActivity(this, notifId, lockIntent, pendingFlags)
 
         val notification = NotificationCompat.Builder(this, CHANNEL_LOCK)
-            .setSmallIcon(android.R.drawable.ic_lock_idle_lock)
+            .setSmallIcon(R.drawable.ic_notif)
+            .setColor(LightTheme.green.toArgb())
             .setContentTitle(notifTitle)
             .setContentText(notifText)
             .setPriority(NotificationCompat.PRIORITY_MAX)
@@ -657,7 +661,8 @@ class UngkerService : Service() {
             val fullScreenPendingIntent = PendingIntent.getActivity(this, NOTIF_ID_UNBLOCKED_WARN, lockIntent, pendingFlags)
 
             val notification = NotificationCompat.Builder(this, CHANNEL_WARNING)
-                .setSmallIcon(android.R.drawable.ic_dialog_alert)
+                .setSmallIcon(R.drawable.ic_notif)
+            .setColor(LightTheme.green.toArgb())
                 .setContentTitle(LocaleManager.LF("service_not_secured", appName))
                 .setContentText(LocaleManager.L("service_app_not_enabled"))
                 .setPriority(NotificationCompat.PRIORITY_MAX)

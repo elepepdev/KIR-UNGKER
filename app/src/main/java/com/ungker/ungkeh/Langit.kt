@@ -2,6 +2,8 @@ package com.ungker.ungkeh
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -42,6 +44,10 @@ enum class Waktu(val key: String, val warna: Color, val aksenGelap: Color, val d
     /** Bagian di bawah horizon: warna yang sama, sedikit lebih gelap. */
     val tanah = lerp(warna, Color.Black, 0.15f)
 }
+
+/** Pergantian waktu sholat memudar pelan; Compose otomatis melewatinya bila animasi sistem dimatikan. */
+@Composable
+fun halus(warna: Color) = animateColorAsState(warna, tween(1500), label = "waktu").value
 
 @Composable
 fun warnaWaktu(w: Waktu) = if (LocalIsDarkMode.current) w.aksenGelap else w.warna
@@ -125,7 +131,7 @@ fun rememberJadwal(): Jadwal {
 /** Bidang langit: ciri khas UNGKER. Warna solid; tepi bawahnya adalah horizon tempat matahari/bulan terbit dan terbenam. */
 @Composable
 fun BidangLangit(langit: Langit, modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
-    val latar = langit.waktu.warna
+    val latar = halus(langit.waktu.warna)
     val benda = if (langit.waktu == Waktu.ASHAR) Color.White else Color(0xFFFFE08A)
     Box(modifier.background(latar).clipToBounds()) {
         Canvas(Modifier.matchParentSize()) {
@@ -143,6 +149,6 @@ fun BidangLangit(langit: Langit, modifier: Modifier = Modifier, content: @Compos
                 drawPath(Path.combine(PathOperation.Difference, penuh, potong), benda)
             }
         }
-        CompositionLocalProvider(LocalContentColor provides langit.waktu.diAtasnya) { content() }
+        CompositionLocalProvider(LocalContentColor provides halus(langit.waktu.diAtasnya)) { content() }
     }
 }

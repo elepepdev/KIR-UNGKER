@@ -150,5 +150,8 @@ fun greenAccent() = if (LocalIsDarkMode.current) DarkTheme.green       else Ligh
 fun greenBgC()    = if (LocalIsDarkMode.current) DarkTheme.greenBg     else LightTheme.greenBg
 @Composable
 fun dividerC()    = if (LocalIsDarkMode.current) DarkTheme.divider     else LightTheme.divider
+/** Teks "hampir benar"; kuning Ashar terlalu pucat di latar terang. */
+@Composable
+fun hampirC()    = if (LocalIsDarkMode.current) Color(0xFFF4B223) else Color(0xFF9A5B00)
 @Composable
 fun borderC()     = if (LocalIsDarkMode.current) DarkTheme.border      else LightTheme.border

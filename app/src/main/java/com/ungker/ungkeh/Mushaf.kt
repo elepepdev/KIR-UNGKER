@@ -1,5 +1,6 @@
 package com.ungker.ungkeh
 
+import android.os.Build
 import android.app.Activity
 import android.content.Context
 import android.content.SharedPreferences
@@ -29,6 +30,7 @@ import androidx.compose.material.icons.filled.TextDecrease
 import androidx.compose.material.icons.filled.TextIncrease
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -88,8 +90,8 @@ private fun bacaPenanda(sp: SharedPreferences) =
 fun QuranScreen(onHideNavBar: (Boolean) -> Unit = {}) {
     val context  = LocalContext.current
     val dbHelper = remember(context) { QuranDatabaseHelper(context) }
-    var halaman by remember { mutableIntStateOf(-1) }
-    var showSambungAyat by remember { mutableStateOf(false) }
+    var halaman by rememberSaveable { mutableIntStateOf(-1) }
+    var showSambungAyat by rememberSaveable { mutableStateOf(false) }
 
     when {
         halaman != -1   -> PembacaMushaf(halaman, dbHelper, onHalaman = { halaman = it }, onBack = { halaman = -1 }, onHideNavBar = onHideNavBar)
@@ -242,8 +244,8 @@ private fun HalamanMushaf(page: Int, dbHelper: QuranDatabaseHelper, bar: Boolean
     val gulir = rememberScrollState()
     val dekatAkhir = with(LocalDensity.current) { 48.dp.roundToPx() }
 
-    var secondsRemaining by remember { mutableIntStateOf(45) }
-    var hasAwardedCredit by remember { mutableStateOf(false) }
+    var secondsRemaining by rememberSaveable { mutableIntStateOf(45) }
+    var hasAwardedCredit by rememberSaveable { mutableStateOf(false) }
     val isNearBottom by remember { derivedStateOf { pageVerses.isNotEmpty() && gulir.value >= gulir.maxValue - dekatAkhir } }
 
     LaunchedEffect(page) {
@@ -381,13 +383,15 @@ private fun HalamanMushaf(page: Int, dbHelper: QuranDatabaseHelper, bar: Boolean
 private val SPASI_WAQAF = Regex("\\s+(?=[\u06D6-\u06DC])")
 
 /** Ayat mengalir seperti di mushaf; nomornya di dalam tanda akhir ayat (U+06DD), yang digambar Amiri Quran melingkari angka. */
-fun teksAyat(ayat: List<Verse>, warnaNomor: Color) = buildAnnotatedString {
+fun teksAyat(ayat: List<Verse>, warnaNomor: Color, sdk: Int = Build.VERSION.SDK_INT) = buildAnnotatedString {
     ayat.forEach { v ->
         append(v.text.replace(SPASI_WAQAF, ""))
         append('\u00A0')
         withStyle(SpanStyle(color = warnaNomor)) {
-            append('\u06DD')
-            v.ayahId.toString().forEach { append('\u0660' + (it - '0')) }
+            val nomor = v.ayahId.toString().map { '\u0660' + (it - '0') }.joinToString("")
+            // Android lama menggambar angkanya di samping U+06DD, bukan di dalamnya, jadi pakai kurung mushaf.
+            // shortcut: hanya Android 7 dan 15 yang diuji; ubah batas 28 bila versi di antaranya terbukti lain
+            append(if (sdk < 28) "\uFD3F$nomor\uFD3E" else "\u06DD$nomor")
         }
         append(' ')
     }

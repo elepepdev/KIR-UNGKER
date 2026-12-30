@@ -410,7 +410,7 @@ class LockActivity : ComponentActivity() {
     private fun LayarPengunciSuara(onBack: (() -> Unit)?, onSwitchToGame: () -> Unit) {
         val context = LocalContext.current
         val missColor = textPrimC()
-        val samarColor = if (LocalIsDarkMode.current) Color(0xFFF4B223) else Color(0xFF9A5B00)
+        val samarColor = hampirC()
         val lewatColor = MaterialTheme.colorScheme.error
 
         val dbHelper = remember { QuranDatabaseHelper(context) }

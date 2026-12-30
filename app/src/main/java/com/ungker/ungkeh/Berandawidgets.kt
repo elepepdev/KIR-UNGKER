@@ -26,6 +26,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -146,7 +147,7 @@ fun BerandaScreen(
         // Setelah digulir, pita ini menjaga jam dan baterai tetap terbaca
         val tergulir by remember { derivedStateOf { gulir.value > 0 } }
         if (tergulir) {
-            Box(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(jadwal.langit.waktu.warna))
+            Box(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(halus(jadwal.langit.waktu.warna)))
         }
     }
 }
@@ -172,7 +173,7 @@ private fun LangitHariIni(jadwal: Jadwal, isDarkMode: Boolean, onToggleDarkMode:
             }
         }
         CompositionLocalProvider(LocalContentColor provides teks) {
-            Column(Modifier.fillMaxWidth().background(langit.waktu.tanah).padding(top = 16.dp, bottom = 16.dp)) {
+            Column(Modifier.fillMaxWidth().background(halus(langit.waktu.tanah)).padding(top = 16.dp, bottom = 16.dp)) {
                 Column(Modifier.padding(horizontal = 20.dp).semantics(mergeDescendants = true) {}) {
                     Text(LocaleManager.prayerLabel(langit.berikutnya.key), style = MaterialTheme.typography.titleLarge)
                     val jam = jadwal.menitLagi / 60
@@ -183,28 +184,40 @@ private fun LangitHariIni(jadwal: Jadwal, isDarkMode: Boolean, onToggleDarkMode:
                     )
                 }
                 Spacer(Modifier.height(16.dp))
-                Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
-                    val t = jadwal.waktu
-                    listOf(
-                        Waktu.SUBUH to t.subuh, Waktu.DZUHUR to t.dzuhur, Waktu.ASHAR to t.ashar,
-                        Waktu.MAGHRIB to t.maghrib, Waktu.ISYA to t.isya,
-                    ).forEach { (w, jamnya) ->
-                        val dipilih = w == langit.berikutnya
-                        CompositionLocalProvider(LocalContentColor provides if (dipilih) langit.waktu.tanah else teks) {
-                            Column(
-                                Modifier.weight(1f).clip(MaterialTheme.shapes.medium)
-                                    .background(if (dipilih) teks else Color.Transparent)
-                                    .padding(vertical = 8.dp)
-                                    .semantics(mergeDescendants = true) {},
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                            ) {
-                                Text(LocaleManager.prayerLabel(w.key), style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text(jamnya, style = MaterialTheme.typography.titleMedium, maxLines = 1)
-                            }
-                        }
+                val t = jadwal.waktu
+                val jam = listOf(
+                    Waktu.SUBUH to t.subuh, Waktu.DZUHUR to t.dzuhur, Waktu.ASHAR to t.ashar,
+                    Waktu.MAGHRIB to t.maghrib, Waktu.ISYA to t.isya,
+                )
+                // Huruf besar: lima kolom tidak cukup lebar dan jamnya terpotong, jadi dibagi ke beberapa baris
+                if (LocalDensity.current.fontScale > 1.3f) {
+                    StableFlowLayout(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
+                        jam.forEach { (w, jamnya) -> JamSholat(w, jamnya, langit, Modifier) }
+                    }
+                } else {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
+                        jam.forEach { (w, jamnya) -> JamSholat(w, jamnya, langit, Modifier.weight(1f)) }
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun JamSholat(w: Waktu, jam: String, langit: Langit, modifier: Modifier) {
+    val dipilih = w == langit.berikutnya
+    val teks = langit.waktu.diAtasnya
+    CompositionLocalProvider(LocalContentColor provides if (dipilih) langit.waktu.tanah else teks) {
+        Column(
+            modifier.clip(MaterialTheme.shapes.medium)
+                .background(if (dipilih) teks else Color.Transparent)
+                .padding(horizontal = if (LocalDensity.current.fontScale > 1.3f) 12.dp else 0.dp, vertical = 8.dp)
+                .semantics(mergeDescendants = true) {},
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(LocaleManager.prayerLabel(w.key), style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(jam, style = MaterialTheme.typography.titleMedium, maxLines = 1)
         }
     }
 }

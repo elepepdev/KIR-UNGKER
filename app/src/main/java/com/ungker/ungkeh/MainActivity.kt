@@ -20,10 +20,13 @@ import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.edit
@@ -81,12 +84,10 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             // Splash hanya muncul jika bukan navigasi khusus dari notifikasi
-            var showSplash by remember { mutableStateOf(initialTabFromIntent == 0) }
+            var showSplash by rememberSaveable { mutableStateOf(initialTabFromIntent == 0) }
 
             if (showSplash) {
-                SplashScreenComposable(
-                    onSplashFinished = { showSplash = false }
-                )
+                UngkerTheme(false) { SplashScreenComposable(onSplashFinished = { showSplash = false }) }
             } else {
                 val sharedPref = remember { getSharedPreferences("UNGKER_PREF", Context.MODE_PRIVATE) }
                 var isDarkMode by remember { mutableStateOf(sharedPref.getBoolean("dark_mode", false)) }
@@ -152,7 +153,7 @@ fun LayarUtama(
     val waktu = jadwal.langit.waktu
 
     var hideNavBar  by remember { mutableStateOf(false) }
-    var selectedTab by remember { mutableIntStateOf(initialTab) }
+    var selectedTab by rememberSaveable { mutableIntStateOf(initialTab) }
     var keDaftarAplikasi by remember { mutableStateOf(false) }
     var sorotPaket  by remember { mutableStateOf(highlightPackage) }
 
@@ -181,7 +182,13 @@ fun LayarUtama(
                         NavigationBarItem(
                             selected = selectedTab == index,
                             onClick  = { selectedTab = index; sorotPaket = null; keDaftarAplikasi = false },
-                            label = { Text(LocaleManager.L(key)) },
+                            label = {
+                                // Empat label harus muat sebaris; di atas 130% katanya terpenggal
+                                val d = LocalDensity.current
+                                CompositionLocalProvider(LocalDensity provides Density(d.density, d.fontScale.coerceAtMost(1.3f))) {
+                                    Text(LocaleManager.L(key), maxLines = 1)
+                                }
+                            },
                             icon = { Icon(icon, contentDescription = null) },
                             colors = NavigationBarItemDefaults.colors(
                                 selectedIconColor = waktu.diAtasnya,

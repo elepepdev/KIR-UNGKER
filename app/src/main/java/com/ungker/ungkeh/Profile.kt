@@ -216,7 +216,7 @@ fun ProfilScreen(waktu: Waktu, onToggleDarkMode: () -> Unit) {
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 20.dp)) {
         Identitas(waktu)
-        Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 24.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        StableFlowLayout(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 24.dp), hSpacing = 24.dp, vSpacing = 12.dp) {
             Angka("${remember { sp.getInt("total_verses", 0) }}", "profile_stat_ayat")
             Angka("$streak", "profile_stat_streak")
             Angka("${terbuka.size}/${SEMUA_LENCANA.size}", "profile_stat_badge")
@@ -225,6 +225,7 @@ fun ProfilScreen(waktu: Waktu, onToggleDarkMode: () -> Unit) {
         SEMUA_LENCANA.forEach { BarisLencana(it, it in terbuka) }
         HorizontalDivider(Modifier.padding(horizontal = 20.dp, vertical = 16.dp), color = dividerC())
         Pengaturan(onToggleDarkMode)
+        Tentang()
     }
 }
 
@@ -237,8 +238,8 @@ private fun JudulBagian(key: String) {
 }
 
 @Composable
-private fun RowScope.Angka(nilai: String, key: String) {
-    Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
+private fun Angka(nilai: String, key: String) {
+    Column(Modifier.semantics(mergeDescendants = true) {}) {
         Text(nilai, style = MaterialTheme.typography.headlineMedium)
         Text(LocaleManager.L(key), style = MaterialTheme.typography.bodyMedium, color = textSecC())
     }
@@ -383,6 +384,26 @@ private fun Pengaturan(onToggleDarkMode: () -> Unit) {
         LocaleManager.L(if (sp.getString("user_role", "personal") == "parent") "settings_parent_on" else "settings_parent_off"),
         style = MaterialTheme.typography.bodyLarge, color = textSecC(), modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)
     )
+}
+
+@Composable
+private fun Tentang() {
+    val context = LocalContext.current
+    var buka by remember { mutableStateOf(false) }
+    JudulBagian("settings_group_about")
+    Baris(LocaleManager.L("about_fonts"), LocaleManager.L("about_fonts_desc"), { buka = true }) {}
+    Text("UNGKER ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodyMedium, color = textSecC(), modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
+    if (buka) {
+        val isi = remember {
+            listOf("Gabarito-OFL.txt", "AmiriQuran-OFL.txt").joinToString("\n\n") { context.assets.open("licenses/$it").bufferedReader().use { b -> b.readText() } }
+        }
+        AlertDialog(
+            onDismissRequest = { buka = false },
+            title = { Text(LocaleManager.L("about_fonts")) },
+            text = { Text(isi, style = MaterialTheme.typography.bodySmall, modifier = Modifier.verticalScroll(rememberScrollState())) },
+            confirmButton = { TextButton(onClick = { buka = false }) { Text(LocaleManager.L("about_close")) } }
+        )
+    }
 }
 
 @Composable

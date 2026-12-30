@@ -303,7 +303,6 @@ object LocaleManager {
         "onboarding_next" to Pair("Next", "Lanjut"),
 
         // === MAIN ===
-        "home_page_unavailable" to Pair("Page Not Available", "Halaman Belum Tersedia"),
 
         // === BERANDA WIDGETS ===
         "home_compatibility_detected" to Pair("Your Phone Needs Extra Setup", "HP-mu Perlu Pengaturan Tambahan"),
@@ -543,6 +542,10 @@ object LocaleManager {
         "ob_password_hide" to Pair("Hide password", "Sembunyikan password"),
         "ob_name_label" to Pair("Name (optional)", "Nama (opsional)"),
         "ob_finish" to Pair("Finish", "Selesai"),
+        "settings_group_about" to Pair("About", "Tentang"),
+        "about_fonts" to Pair("Font licenses", "Lisensi huruf"),
+        "about_fonts_desc" to Pair("Gabarito and Amiri Quran, SIL Open Font License", "Gabarito dan Amiri Quran, SIL Open Font License"),
+        "about_close" to Pair("Close", "Tutup"),
         "social_warn_title" to Pair("Restriction Not Active Yet!", "Pembatasan Belum Aktif!")
     )
     

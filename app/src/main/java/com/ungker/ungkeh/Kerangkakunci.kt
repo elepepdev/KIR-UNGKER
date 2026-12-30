@@ -66,7 +66,7 @@ fun KerangkaKunci(
     // Di layar mendatar semuanya digulir bersama; bagian yang menempel akan menghabiskan ruang ayat
     val gulir = rememberScrollState()
     Column(
-        Modifier.fillMaxSize().background(if (penuh) waktu.tanah else pageBg()).imePadding()
+        Modifier.fillMaxSize().background(if (penuh) halus(waktu.tanah) else pageBg()).imePadding()
             .then(if (pendek) Modifier.verticalScroll(gulir) else Modifier)
     ) {
         BidangLangit(langit, Modifier.fillMaxWidth()) {
@@ -76,8 +76,8 @@ fun KerangkaKunci(
                 }
             }
         }
-        CompositionLocalProvider(LocalContentColor provides waktu.diAtasnya) {
-            Column(Modifier.fillMaxWidth().background(waktu.tanah).padding(horizontal = 24.dp, vertical = 16.dp)) {
+        CompositionLocalProvider(LocalContentColor provides halus(waktu.diAtasnya)) {
+            Column(Modifier.fillMaxWidth().background(halus(waktu.tanah)).padding(horizontal = 24.dp, vertical = 16.dp)) {
                 Text(judul, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
                 if (keterangan != null) Text(keterangan, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 4.dp))
                 if (total > 1) Row(
@@ -92,7 +92,7 @@ fun KerangkaKunci(
                 }
             }
         }
-        CompositionLocalProvider(LocalContentColor provides if (penuh) waktu.diAtasnya else textPrimC()) {
+        CompositionLocalProvider(LocalContentColor provides if (penuh) halus(waktu.diAtasnya) else textPrimC()) {
             Column(
                 (if (pendek) Modifier else Modifier.weight(1f).verticalScroll(gulir)).fillMaxWidth().padding(24.dp),
                 verticalArrangement = if (tengah) Arrangement.Center else Arrangement.Top,

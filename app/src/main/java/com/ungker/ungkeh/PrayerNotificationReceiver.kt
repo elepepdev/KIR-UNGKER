@@ -5,6 +5,7 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import androidx.compose.ui.graphics.toArgb
 import androidx.core.app.NotificationCompat
 
 class PrayerNotificationReceiver : BroadcastReceiver() {
@@ -53,7 +54,8 @@ class PrayerNotificationReceiver : BroadcastReceiver() {
         val vibrationPattern = longArrayOf(0, 500, 200, 500, 200, 500, 200, 500, 200, 500)
         
         val notification = NotificationCompat.Builder(context, CHANNEL_PRAYER_REMINDER)
-            .setSmallIcon(android.R.drawable.ic_lock_idle_lock)
+            .setSmallIcon(R.drawable.ic_notif)
+            .setColor(LightTheme.green.toArgb())
             .setContentTitle(contentTitle)
             .setContentText(contentText)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
