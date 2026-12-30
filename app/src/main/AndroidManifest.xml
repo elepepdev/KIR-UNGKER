@@ -34,6 +34,7 @@
 
         <activity
             android:name=".OnboardingActivity"
+            android:windowSoftInputMode="adjustResize"
             android:exported="false"
             android:theme="@style/Theme.UNGKER">
         </activity>

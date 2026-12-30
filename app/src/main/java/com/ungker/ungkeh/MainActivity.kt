@@ -3,8 +3,6 @@ package com.ungker.ungkeh
 import androidx.activity.compose.BackHandler
 import android.app.Activity
 import androidx.core.content.ContextCompat
-import android.app.AppOpsManager
-import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.content.Intent
 import android.os.Build
@@ -29,12 +27,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.edit
-import androidx.core.net.toUri
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 import androidx.core.view.WindowCompat
 
@@ -80,25 +75,8 @@ class MainActivity : ComponentActivity() {
 
         updateGpsLocation()
 
-        // Izin dasar tetap diperlukan di sini
-        if (!android.provider.Settings.canDrawOverlays(this)) {
-            startActivity(Intent(
-                android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                "package:$packageName".toUri()
-            ))
-        }
-
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 101)
-        }
-
-        // Cek izin usage stats di background agar tidak membebani UI startup
-        lifecycleScope.launch(Dispatchers.Default) {
-            if (!hasUsageStatsPermission()) {
-                withContext(Dispatchers.Main) {
-                    startActivity(Intent(android.provider.Settings.ACTION_USAGE_ACCESS_SETTINGS))
-                }
-            }
         }
 
         setContent {
@@ -157,13 +135,6 @@ class MainActivity : ComponentActivity() {
                 )
             }
         }
-    }
-
-    private fun hasUsageStatsPermission(): Boolean {
-        val appOps = getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
-        @Suppress("DEPRECATION")
-        val mode = appOps.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, android.os.Process.myUid(), packageName)
-        return mode == AppOpsManager.MODE_ALLOWED
     }
 }
 

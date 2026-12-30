@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.Context
 import android.content.SharedPreferences
 import android.os.Build
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateContentSize
@@ -332,6 +333,10 @@ private fun BarisHariIni(ikon: ImageVector, warna: Color, judul: String, keteran
 @Composable
 fun CompatibilityCard() {
     val context = LocalContext.current
+    var hasOverlay by remember { mutableStateOf(Settings.canDrawOverlays(context)) }
+    var hasUsage by remember { mutableStateOf(CompatibilityUtils.hasUsageStatsPermission(context)) }
+    var hasAccessibility by remember { mutableStateOf(CompatibilityUtils.isAccessibilityServiceEnabled(context)) }
+    var pengungkapan by remember { mutableStateOf(false) }
     var isBatteryIgnored by remember { mutableStateOf(CompatibilityUtils.isBatteryOptimizationIgnored(context)) }
     var isMiuiPopupDone by remember { mutableStateOf(CompatibilityUtils.isMiuiPopupPermissionGranted(context)) }
     var isMiuiLockDone by remember { mutableStateOf(CompatibilityUtils.isMiuiShowOnLockScreenGranted(context)) }
@@ -349,6 +354,9 @@ fun CompatibilityCard() {
     LaunchedEffect(Unit) {
         while (true) {
             delay(1500)
+            hasOverlay = Settings.canDrawOverlays(context)
+            hasUsage = CompatibilityUtils.hasUsageStatsPermission(context)
+            hasAccessibility = CompatibilityUtils.isAccessibilityServiceEnabled(context)
             isBatteryIgnored = CompatibilityUtils.isBatteryOptimizationIgnored(context)
             isOemManualDone = CompatibilityUtils.isOemPermissionManualDone(context)
             isExactAlarmAllowed = CompatibilityUtils.canScheduleExactAlarms(context)
@@ -369,12 +377,14 @@ fun CompatibilityCard() {
     val needsMiuiFix = isXiaomi && (!isMiuiPopupDone || !isMiuiLockDone)
     val needsOemReminder = (isOppoRealme || isVivo || isHuawei) && !isOemManualDone
 
-    val shouldShow = needsBatteryFix || needsAndroid14Fix || needsExactAlarmFix || needsMiuiFix || needsOemReminder
+    val shouldShow = !hasOverlay || !hasUsage || !hasAccessibility || needsBatteryFix || needsAndroid14Fix || needsExactAlarmFix || needsMiuiFix || needsOemReminder
     
     if (!shouldShow) return
     
-    // Jika HP Samsung/Pixel (bukan Xiaomi/Oppo dsb) DAN semua fix wajib sudah aman -> SEMBUNYIKAN
-    if (!isXiaomi && !isOppoRealme && !isVivo && !isHuawei && !needsBatteryFix && !needsAndroid14Fix && !needsExactAlarmFix) return
+    if (pengungkapan) PengungkapanAksesibilitas(onTolak = { pengungkapan = false }) {
+        pengungkapan = false
+        CompatibilityUtils.openAccessibilitySettings(context)
+    }
 
     Surface(
         modifier = Modifier.fillMaxWidth().animateContentSize(),
@@ -387,6 +397,11 @@ fun CompatibilityCard() {
             Spacer(Modifier.height(4.dp))
             Text(LocaleManager.L("home_compatibility_desc"), style = MaterialTheme.typography.bodyMedium)
             Spacer(Modifier.height(8.dp))
+
+            // Izin dasar yang dilewati saat onboarding
+            if (!hasOverlay) CompatibilityItem(LocaleManager.L("ob_overlay_title")) { CompatibilityUtils.openOverlaySettings(context) }
+            if (!hasUsage) CompatibilityItem(LocaleManager.L("ob_usage_title")) { CompatibilityUtils.openUsageSettings(context) }
+            if (!hasAccessibility) CompatibilityItem(LocaleManager.L("ob_accessibility_title")) { pengungkapan = true }
 
             // Item 1: Battery (Universal)
             if (needsBatteryFix) {

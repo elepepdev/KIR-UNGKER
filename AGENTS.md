@@ -27,7 +27,7 @@
 | File | Fungsi |
 |------|--------|
 | `MainActivity.kt` | Main screen UI, dashboard stats, navigation to features |
-| `OnboardingActivity.kt` | First-run setup wizard (permissions, language, blocked apps selection) |
+| `OnboardingActivity.kt` | First-run setup, one step per screen (`Langkah`); answers kept in `ONBOARDING_DRAF` until finished |
 | `LockActivity.kt` | Generic lock screen with Quran reading challenge |
 | `SholatLockActivity.kt` | Forced lock screen during prayer times |
 | `SocialMediaLockActivity.kt` | Lock screen for social media/time limit exceeded |

@@ -25,6 +25,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import androidx.core.graphics.drawable.toBitmap
@@ -40,7 +41,7 @@ data class AppInfo(
 private val iconCache = java.util.concurrent.ConcurrentHashMap<String, ImageBitmap>()
 
 /** Aplikasi yang layak dikunci (medsos, game, video) ditambah yang sudah terkunci, supaya selalu bisa dibuka lagi. */
-private fun muatAplikasi(context: Context, terkunci: Set<String>): List<AppInfo> {
+fun muatAplikasi(context: Context, terkunci: Set<String>): List<AppInfo> {
     val pm = context.packageManager
     val mainIntent = Intent(Intent.ACTION_MAIN, null).apply { addCategory(Intent.CATEGORY_LAUNCHER) }
     val resolveInfos = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -56,8 +57,9 @@ private fun muatAplikasi(context: Context, terkunci: Set<String>): List<AppInfo>
             ApplicationInfo.CATEGORY_GAME -> "category_game"
             ApplicationInfo.CATEGORY_VIDEO -> "category_entertainment"
             else -> when {
-                "game" in paket -> "category_game"
-                listOf("instagram", "tiktok", "youtube", "facebook", "twitter", "mobile.legends").any { it in paket } -> "category_entertainment"
+                listOf("game", "mobile.legends", "pubg", "freefire").any { it in paket } -> "category_game"
+                listOf("instagram", "tiktok", "facebook", "twitter", "whatsapp", "telegram", "discord", "snapchat", "linkedin").any { it in paket } -> "category_social"
+                "youtube" in paket -> "category_entertainment"
                 app.packageName in terkunci -> "category_others"
                 else -> return@mapNotNull null
             }
@@ -176,7 +178,7 @@ fun LayarScreen(keDaftar: Boolean, sorotPaket: String?) {
 }
 
 @Composable
-private fun BarisAplikasi(app: AppInfo, terkunci: Boolean, dipakaiMs: Long?, sorot: Boolean, modifier: Modifier, onUbah: () -> Unit) {
+fun BarisAplikasi(app: AppInfo, terkunci: Boolean, dipakaiMs: Long?, sorot: Boolean, modifier: Modifier, tepi: Dp = 20.dp, onUbah: () -> Unit) {
     val context = LocalContext.current
     val ikon by produceState(iconCache[app.packageName], app.packageName) {
         if (value == null) value = withContext(Dispatchers.IO) {
@@ -188,7 +190,7 @@ private fun BarisAplikasi(app: AppInfo, terkunci: Boolean, dipakaiMs: Long?, sor
         modifier.fillMaxWidth()
             .background(if (sorot) cardAltBg() else Color.Transparent)
             .toggleable(terkunci, role = Role.Switch) { onUbah() }
-            .heightIn(min = 64.dp).padding(horizontal = 20.dp, vertical = 8.dp),
+            .heightIn(min = 64.dp).padding(horizontal = tepi, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(Modifier.size(40.dp)) { ikon?.let { Image(it, contentDescription = null, Modifier.fillMaxSize()) } }

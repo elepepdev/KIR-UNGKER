@@ -1,76 +1,58 @@
 package com.ungker.ungkeh
 
-import androidx.activity.compose.BackHandler
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.material.icons.filled.Smartphone
-import androidx.compose.material.icons.filled.Shield
-import androidx.compose.material.icons.filled.RocketLaunch
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.Mosque
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Layers
-import androidx.compose.material.icons.filled.Language
-import androidx.compose.material.icons.filled.HourglassEmpty
-import androidx.compose.material.icons.filled.FamilyRestroom
-import androidx.compose.material.icons.filled.BatteryChargingFull
-import androidx.compose.material.icons.filled.BarChart
-import androidx.compose.material.icons.filled.AppBlocking
-import androidx.compose.material.icons.filled.Accessibility
-import androidx.compose.material.icons.automirrored.filled.MenuBook
 import android.Manifest
+import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import androidx.core.net.toUri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.core.content.ContextCompat
-import androidx.core.content.edit
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.*
-import androidx.compose.animation.core.*
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.unit.dp
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
+import androidx.core.content.edit
+import androidx.core.net.toUri
 import androidx.core.view.WindowCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 class OnboardingActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -85,43 +67,7 @@ class OnboardingActivity : ComponentActivity() {
 
         setContent {
             UngkerTheme(sp.getBoolean("dark_mode", false)) {
-                OnboardingScreen(
-                    onFinish = { name, selectedApps, timeLimitMinutes, lat, lng, tz, role, password, cityName ->
-                        // Generate UID jika belum ada
-                        val uid = sp.getString("user_uid", null) ?: run {
-                            val g = (100000..999999).random().toString()
-                            sp.edit { putString("user_uid", g) }; g
-                        }
-                        
-                        // Save GPS location if obtained, otherwise use defaults
-                        val finalLat = lat ?: (-6.2088) // Default Jakarta
-                        val finalLng = lng ?: 106.8456
-                        val hasLocation = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
-                        
-                        // Set Deep Friction berdasarkan role:
-                        // - Personal: OFF secara default (tidak perlu friction, hanya self-control)
-                        // - Parent: ON secara default (orang tua mengontrol anak)
-                        val defaultDeepFriction = role == "parent"
-                        
-                        sp.edit {
-                            putString("user_name", name.trim().ifBlank { LocaleManager.LF("onboarding_default_username", uid) })
-                            putStringSet("blocked_apps", selectedApps)
-                            putLong("social_media_limit_minutes", timeLimitMinutes)
-                            putFloat("sholat_lat", finalLat.toFloat())
-                            putFloat("sholat_lng", finalLng.toFloat())
-                            putInt("sholat_tz", tz)
-                            putString("sholat_city_name", cityName)
-                            // Izin ada tapi sinyal belum dapat: service akan mencoba lagi
-                            putBoolean("sholat_gps_mode", lat != null || hasLocation)
-                            putString("user_role", role)
-                            putString("parent_password", password)
-                            putBoolean("feature_deep_friction_enabled", defaultDeepFriction)
-                            
-                            putBoolean("onboarding_done", true)
-                        }
-                        goToMain()
-                    }
-                )
+                OnboardingScreen { password -> simpanOnboarding(this, password); goToMain() }
             }
         }
     }
@@ -132,1272 +78,397 @@ class OnboardingActivity : ComponentActivity() {
     }
 }
 
-// ── Data halaman onboarding ───────────────────────────────────────────────────
+// ─── Langkah dan draf jawaban ────────────────────────────────────────────────
 
-internal data class OnboardingPage(
-    val icon: ImageVector,
-    val title: String,
-    val desc: String,
-    val accent: Color
-)
+enum class Langkah { MULAI, OVERLAY, PEMAKAIAN, AKSESIBILITAS, BATERAI, NOTIFIKASI, LOKASI, MEREK, APLIKASI, BATAS, PENGGUNA }
 
-internal val pages = listOf(
-    OnboardingPage(Icons.Default.Shield, "welcome_title", "welcome_desc", Color(0xFF2E7D32)),
-    OnboardingPage(Icons.Default.AppBlocking, "lock_app_title", "lock_app_desc", Color(0xFF1565C0)),
-    OnboardingPage(Icons.AutoMirrored.Filled.MenuBook, "read_quran_title", "read_quran_desc", Color(0xFF6A1B9A)),
-    OnboardingPage(Icons.Default.Mosque, "prayer_title", "prayer_desc", Color(0xFF00695C)),
-)
+fun langkahOnboarding(sdk: Int, merekKhusus: Boolean) = Langkah.entries.filter {
+    when (it) {
+        Langkah.NOTIFIKASI -> sdk >= Build.VERSION_CODES.TIRAMISU
+        Langkah.MEREK -> merekKhusus
+        else -> true
+    }
+}
 
-// ── Composable utama ──────────────────────────────────────────────────────────
+/** Langkah sesudah [kini]; izin yang sudah diberikan dilewati. */
+fun langkahBerikutnya(semua: List<Langkah>, kini: Langkah, sudahAda: (Langkah) -> Boolean) =
+    semua.drop(semua.indexOf(kini) + 1).firstOrNull { !sudahAda(it) } ?: semua.last()
+
+/**
+ * Jawaban sementara, supaya onboarding bisa dilanjutkan setelah aplikasi ditutup.
+ * Dipisah dari UNGKER_PREF karena layanan aksesibilitas sudah bisa aktif dan mengunci sebelum onboarding selesai.
+ */
+private fun draf(context: Context) = context.getSharedPreferences("ONBOARDING_DRAF", Context.MODE_PRIVATE)
+
+private fun simpanOnboarding(context: Context, password: String) {
+    val sp = context.getSharedPreferences("UNGKER_PREF", Context.MODE_PRIVATE)
+    val draf = draf(context)
+    val uid = sp.getString("user_uid", null) ?: (100000..999999).random().toString()
+    val role = draf.getString("role", "personal")!!
+    sp.edit {
+        putString("user_uid", uid)
+        putString("user_name", draf.getString("nama", "")!!.trim().ifBlank { LocaleManager.LF("onboarding_default_username", uid) })
+        putStringSet("blocked_apps", draf.getStringSet("aplikasi", emptySet())!!.toSet())
+        putLong("social_media_limit_minutes", draf.getLong("batas", 60L))
+        // Tanpa lokasi: Jakarta
+        putFloat("sholat_lat", draf.getFloat("lat", -6.2088f))
+        putFloat("sholat_lng", draf.getFloat("lng", 106.8456f))
+        putInt("sholat_tz", draf.getInt("tz", 7))
+        putString("sholat_city_name", draf.getString("kota", "Jakarta"))
+        // Izin ada tapi sinyal belum dapat: service akan mencoba lagi
+        putBoolean("sholat_gps_mode", draf.contains("lat") || sudahAda(context, Langkah.LOKASI))
+        putString("user_role", role)
+        putString("parent_password", if (role == "parent") password else "")
+        // Pribadi cukup kendali diri; orang tua mengontrol HP anak
+        putBoolean("feature_deep_friction_enabled", role == "parent")
+        putBoolean("onboarding_done", true)
+    }
+    draf.edit { clear() }
+}
+
+/** Untuk langkah yang bukan izin selalu false, jadi tidak pernah dilewati. */
+private fun sudahAda(context: Context, langkah: Langkah): Boolean {
+    fun izin(nama: String) = ContextCompat.checkSelfPermission(context, nama) == PackageManager.PERMISSION_GRANTED
+    return when (langkah) {
+        Langkah.OVERLAY -> Settings.canDrawOverlays(context)
+        Langkah.PEMAKAIAN -> CompatibilityUtils.hasUsageStatsPermission(context)
+        Langkah.AKSESIBILITAS -> CompatibilityUtils.isAccessibilityServiceEnabled(context)
+        Langkah.BATERAI -> CompatibilityUtils.isBatteryOptimizationIgnored(context)
+        Langkah.NOTIFIKASI -> Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || izin(Manifest.permission.POST_NOTIFICATIONS)
+        Langkah.LOKASI -> izin(Manifest.permission.ACCESS_FINE_LOCATION) || izin(Manifest.permission.ACCESS_COARSE_LOCATION)
+        else -> false
+    }
+}
+
+// ─── Layar ───────────────────────────────────────────────────────────────────
 
 @Composable
-fun OnboardingScreen(onFinish: (String, Set<String>, Long, Double?, Double?, Int, String, String, String) -> Unit) {
-    var currentPage by remember { mutableIntStateOf(0) }
-    var selectedLanguage by remember { mutableStateOf(LocaleManager.getLanguage()) }
-    var selectedApps by remember { mutableStateOf(setOf<String>()) }
-    var selectedTimeLimit by remember { mutableLongStateOf(60L) } // Default 1 Hour
-    var gpsLocation by remember { mutableStateOf<Pair<Double, Double>?>(null) }
-    var gpsTimezone by remember { mutableIntStateOf(7) } // Default UTC+7
-    var gpsCityName by remember { mutableStateOf("Jakarta") } // Default city
-    var userRole by remember { mutableStateOf("personal") }
-    var parentPassword by remember { mutableStateOf("") }
+fun OnboardingScreen(onSelesai: (password: String) -> Unit) {
+    val context = LocalContext.current
+    val draf = remember { draf(context) }
+    val semua = remember { langkahOnboarding(Build.VERSION.SDK_INT, CompatibilityUtils.merekKhusus() != null) }
+    var langkah by remember {
+        mutableStateOf(semua.find { it.name == draf.getString("langkah", null) } ?: Langkah.MULAI)
+    }
+    fun ke(baru: Langkah) {
+        langkah = baru
+        draf.edit { putString("langkah", baru.name) }
+    }
+    val mundur = { ke(semua[semua.indexOf(langkah) - 1]) }
+    BackHandler(enabled = langkah != Langkah.MULAI, onBack = mundur)
 
-    BackHandler(enabled = currentPage > 0) { currentPage-- }
-
-    val totalSteps = 5 // Page 0: Intro+Lang, Page 1: All Permissions, Page 2: App Selection, Page 3: Time Limit, Page 4: Role+Name
-
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color(0xFF0F172A))
-            .systemBarsPadding()
-    ) {
-        AnimatedContent(
-            targetState = currentPage,
-            transitionSpec = {
-                (slideInHorizontally { it / 2 } + fadeIn()).togetherWith(
-                    slideOutHorizontally { -it / 2 } + fadeOut()
-                )
-            },
-            label = "OnboardingPage"
-        ) { page ->
-            when (page) {
-                0 -> IntroWithLanguagePage(
-                    pageIndex = page,
-                    totalPages = totalSteps,
-                    selectedLanguage = selectedLanguage,
-                    onLanguageSelected = { lang ->
-                        selectedLanguage = lang
-                        LocaleManager.setLanguage(lang)
-                    },
-                    onNext = { currentPage++ }
-                )
-                1 -> AllPermissionsPage(
-                    pageIndex = page,
-                    totalPages = totalSteps,
-                    onNext = { currentPage++ },
-                    onLocationObtained = { lat, lng, tz, cityName ->
-                        gpsLocation = Pair(lat, lng)
-                        gpsTimezone = tz
-                        gpsCityName = cityName
-                    }
-                )
-                2 -> AppSelectionOnboardingPage(
-                    pageIndex = page,
-                    totalPages = totalSteps,
-                    selectedApps = selectedApps,
-                    onAppsSelected = {
-                        selectedApps = it
-                        currentPage++
-                    }
-                )
-                3 -> TimeLimitSelectionPage(
-                    pageIndex = page,
-                    totalPages = totalSteps,
-                    selectedLimit = selectedTimeLimit,
-                    onLimitSelected = { selectedTimeLimit = it },
-                    onNext = { currentPage++ }
-                )
-                4 -> RolePasswordNamePage(
-                    pageIndex = page,
-                    totalPages = totalSteps,
-                    userRole = userRole,
-                    parentPassword = parentPassword,
-                    onRoleChanged = { userRole = it },
-                    onPasswordChanged = { parentPassword = it },
-                    onFinish = { name ->
-                        onFinish(name, selectedApps, selectedTimeLimit, gpsLocation?.first, gpsLocation?.second, gpsTimezone, userRole, parentPassword, gpsCityName)
-                    }
-                )
-            }
+    AnimatedContent(langkah, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "Langkah") { kini ->
+        val posisi = semua.indexOf(kini)
+        val total = semua.size - 1
+        val lanjut = { ke(langkahBerikutnya(semua, kini) { sudahAda(context, it) }) }
+        when (kini) {
+            Langkah.MULAI -> HalamanMulai(lanjut)
+            Langkah.MEREK -> HalamanMerek(posisi, total, mundur, lanjut)
+            Langkah.APLIKASI -> HalamanAplikasi(posisi, total, mundur, lanjut)
+            Langkah.BATAS -> HalamanBatas(posisi, total, mundur, lanjut)
+            Langkah.PENGGUNA -> HalamanPengguna(posisi, total, mundur, onSelesai)
+            else -> HalamanIzin(kini, posisi, total, mundur, lanjut)
         }
     }
 }
 
-// ── Halaman Intro + Language (Gabungan) ────────────────────────────────────
-
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun IntroWithLanguagePage(
-    pageIndex: Int,
-    totalPages: Int,
-    selectedLanguage: String,
-    onLanguageSelected: (String) -> Unit,
-    onNext: () -> Unit
-) {
-    val pagerState = rememberPagerState(pageCount = { pages.size + 1 })
-    val coroutineScope = rememberCoroutineScope()
-
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color(0xFF0F172A))
-            .padding(horizontal = 32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+private fun HalamanMulai(onLanjut: () -> Unit) {
+    val waktu = rememberJadwal().langit.waktu
+    KerangkaKunci(
+        judul = LocaleManager.L("ob_start_title"),
+        keterangan = LocaleManager.L("ob_start_desc"),
+        penuh = true,
+        aksi = {
+            Button(onLanjut, TombolPenuh, colors = ButtonDefaults.buttonColors(containerColor = waktu.diAtasnya, contentColor = waktu.warna)) {
+                Text(LocaleManager.L("ob_start_button"), style = MaterialTheme.typography.titleMedium)
+            }
+        }
     ) {
-        HorizontalPager(
-            state = pagerState,
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-        ) { page ->
-            if (page < pages.size) {
-                IntroSlide(
-                    data = pages[page],
-                    modifier = Modifier.fillMaxSize()
-                )
+        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+            listOf("id" to "Indonesia", "en" to "English").forEachIndexed { i, (kode, label) ->
+                SegmentedButton(
+                    LocaleManager.getLanguage() == kode, { LocaleManager.setLanguage(kode) }, SegmentedButtonDefaults.itemShape(i, 2),
+                    colors = SegmentedButtonDefaults.colors(
+                        activeContainerColor = waktu.diAtasnya, activeContentColor = waktu.warna, activeBorderColor = waktu.diAtasnya,
+                        inactiveContainerColor = Color.Transparent, inactiveContentColor = waktu.diAtasnya, inactiveBorderColor = waktu.diAtasnya
+                    )
+                ) { Text(label) }
+            }
+        }
+        Spacer(Modifier.height(16.dp))
+        Poin(Icons.Default.Lock, "ob_point_lock")
+        Poin(Icons.AutoMirrored.Filled.MenuBook, "ob_point_read")
+        Poin(Icons.Default.Mosque, "ob_point_prayer")
+    }
+}
+
+@Composable
+private fun Poin(ikon: ImageVector, key: String) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(ikon, contentDescription = null)
+        Spacer(Modifier.width(16.dp))
+        Text(LocaleManager.L(key), style = MaterialTheme.typography.bodyLarge)
+    }
+}
+
+private class Izin(val ikon: ImageVector, val judul: String, val alasan: String, val cara: String)
+
+private val IZIN = mapOf(
+    Langkah.OVERLAY to Izin(Icons.Default.Layers, "ob_overlay_title", "ob_overlay_desc", "ob_find_switch"),
+    Langkah.PEMAKAIAN to Izin(Icons.Default.BarChart, "ob_usage_title", "ob_usage_desc", "ob_find_switch"),
+    Langkah.AKSESIBILITAS to Izin(Icons.Default.Accessibility, "ob_accessibility_title", "ob_accessibility_desc", "ob_accessibility_how"),
+    Langkah.BATERAI to Izin(Icons.Default.BatteryChargingFull, "ob_battery_title", "ob_battery_desc", "ob_allow_popup"),
+    Langkah.NOTIFIKASI to Izin(Icons.Default.Notifications, "ob_notif_title", "ob_notif_desc", "ob_allow_popup"),
+    Langkah.LOKASI to Izin(Icons.Default.LocationOn, "ob_location_title", "ob_location_desc", "ob_allow_popup"),
+)
+
+/** Satu izin per layar. Semuanya bisa dilewati; yang belum diberikan muncul lagi di Hari ini. */
+@Composable
+private fun HalamanIzin(langkah: Langkah, posisi: Int, total: Int, onBack: () -> Unit, onLanjut: () -> Unit) {
+    val context = LocalContext.current
+    val izin = IZIN.getValue(langkah)
+    var ada by remember { mutableStateOf(sudahAda(context, langkah)) }
+    var dicoba by rememberSaveable { mutableStateOf(false) }
+    var pengungkapan by remember { mutableStateOf(false) }
+
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            // Sebagian HP baru melaporkan izin sesaat setelah kembali dari setelan
+            while (true) { ada = sudahAda(context, langkah); delay(500) }
+        }
+    }
+    if (langkah == Langkah.LOKASI) LaunchedEffect(ada) {
+        if (ada) getGpsLocation(context, onSuccess = { lat, lng, tz, kota ->
+            draf(context).edit { putFloat("lat", lat.toFloat()); putFloat("lng", lng.toFloat()); putInt("tz", tz); putString("kota", kota) }
+        }, onFail = {})
+    }
+
+    val minta = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { hasil ->
+        // Sesudah dua kali ditolak Android tidak menampilkan dialog lagi; tinggal lewat setelan
+        val bisaDitanyaLagi = hasil.keys.any { ActivityCompat.shouldShowRequestPermissionRationale(context as Activity, it) }
+        if (hasil.isNotEmpty() && hasil.values.none { it } && !bisaDitanyaLagi) bukaInfoAplikasi(context)
+    }
+    fun buka() {
+        dicoba = true
+        when (langkah) {
+            Langkah.OVERLAY -> CompatibilityUtils.openOverlaySettings(context)
+            Langkah.PEMAKAIAN -> CompatibilityUtils.openUsageSettings(context)
+            Langkah.AKSESIBILITAS -> CompatibilityUtils.openAccessibilitySettings(context)
+            Langkah.BATERAI -> CompatibilityUtils.requestIgnoreBatteryOptimization(context)
+            Langkah.NOTIFIKASI -> minta.launch(arrayOf(Manifest.permission.POST_NOTIFICATIONS))
+            else -> minta.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+        }
+    }
+
+    if (pengungkapan) PengungkapanAksesibilitas(onTolak = { pengungkapan = false }) { pengungkapan = false; buka() }
+
+    KerangkaKunci(
+        judul = LocaleManager.L(izin.judul),
+        keterangan = LocaleManager.L(izin.alasan),
+        selesai = posisi, total = total, onBack = onBack,
+        aksi = {
+            if (ada) {
+                Button(onLanjut, TombolPenuh) { Text(LocaleManager.L("onboarding_next"), style = MaterialTheme.typography.titleMedium) }
             } else {
-                LanguageSelectionSlide(
-                    selectedLanguage = selectedLanguage,
-                    onLanguageSelected = onLanguageSelected,
-                    modifier = Modifier.fillMaxSize()
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            repeat(totalPages) { i ->
-                val isActive = i == pagerState.currentPage
-                Box(
-                    modifier = Modifier
-                        .size(if (isActive) 24.dp else 8.dp, 8.dp)
-                        .clip(CircleShape)
-                        .background(
-                            if (isActive) Color(0xFF4ADE80) else Color(0xFF334155)
-                        )
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(32.dp))
-
-        Button(
-            onClick = {
-                if (pagerState.currentPage < pages.size) {
-                    coroutineScope.launch {
-                        pagerState.animateScrollToPage(pagerState.currentPage + 1)
-                    }
-                } else {
-                    onNext()
+                Button({ if (langkah == Langkah.AKSESIBILITAS) pengungkapan = true else buka() }, TombolPenuh) {
+                    Text(LocaleManager.L(if (izin.cara == "ob_allow_popup") "ob_allow" else "ob_open_settings"), style = MaterialTheme.typography.titleMedium)
                 }
-            },
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(56.dp),
-            shape = RoundedCornerShape(16.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4ADE80))
-        ) {
-            Text(
-                LocaleManager.L("onboarding_next"),
-                fontWeight = FontWeight.Bold,
-                fontSize = 16.sp
-            )
-        }
-
-        Spacer(modifier = Modifier.height(40.dp))
-    }
-}
-
-@Composable
-private fun IntroSlide(
-    data: OnboardingPage,
-    modifier: Modifier = Modifier
-) {
-    val infiniteTransition = rememberInfiniteTransition(label = "pulse")
-    val scale by infiniteTransition.animateFloat(
-        initialValue = 1f, targetValue = 1.08f,
-        animationSpec = infiniteRepeatable(
-            tween(1200, easing = FastOutSlowInEasing),
-            RepeatMode.Reverse
-        ), label = "iconScale"
-    )
-
-    Column(
-        modifier = modifier.verticalScroll(rememberScrollState()),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Box(
-            modifier = Modifier
-                .size(120.dp)
-                .background(
-                    data.accent.copy(alpha = 0.15f),
-                    RoundedCornerShape(32.dp)
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(data.icon, null, tint = Color.White, modifier = Modifier.size(56.dp).scale(scale))
-        }
-
-        Spacer(Modifier.height(40.dp))
-
-        Text(
-            LocaleManager.L(data.title),
-            fontSize = 26.sp,
-            fontWeight = FontWeight.ExtraBold,
-            color = Color.White,
-            textAlign = TextAlign.Center,
-            lineHeight = 32.sp
-        )
-
-        Spacer(Modifier.height(16.dp))
-
-        Text(
-            LocaleManager.L(data.desc),
-            fontSize = 15.sp,
-            color = Color(0xFF94A3B8),
-            textAlign = TextAlign.Center,
-            lineHeight = 24.sp
-        )
-    }
-}
-
-@Composable
-private fun LanguageSelectionSlide(
-    selectedLanguage: String,
-    onLanguageSelected: (String) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Column(
-        modifier = modifier,
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Icon(Icons.Default.Language, null, tint = Color(0xFF4ADE80), modifier = Modifier.size(64.dp))
-
-        Spacer(Modifier.height(24.dp))
-
-        Text(
-            LocaleManager.L("select_language"),
-            fontSize = 26.sp,
-            fontWeight = FontWeight.ExtraBold,
-            color = Color.White,
-            textAlign = TextAlign.Center
-        )
-
-        Spacer(Modifier.height(8.dp))
-
-        Text(
-            LocaleManager.L("onboarding_lang_title"),
-            fontSize = 14.sp,
-            color = Color(0xFF94A3B8),
-            textAlign = TextAlign.Center
-        )
-
-        Spacer(Modifier.height(40.dp))
-
-        LanguageOptionCard(
-            code = "EN",
-            language = LocaleManager.L("onboarding_lang_english"),
-            isSelected = selectedLanguage == "en",
-            onClick = { onLanguageSelected("en") }
-        )
-
-        Spacer(Modifier.height(16.dp))
-
-        LanguageOptionCard(
-            code = "ID",
-            language = LocaleManager.L("onboarding_lang_indonesian"),
-            isSelected = selectedLanguage == "id",
-            onClick = { onLanguageSelected("id") }
-        )
-    }
-}
-
-@Composable
-private fun LanguageOptionCard(
-    code: String,
-    language: String,
-    isSelected: Boolean,
-    onClick: () -> Unit
-) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onClick() },
-        colors = CardDefaults.cardColors(
-            containerColor = if (isSelected) Color(0xFF1D4ED8) else Color(0xFF1E293B)
-        ),
-        shape = RoundedCornerShape(16.dp),
-        border = BorderStroke(
-            1.dp,
-            if (isSelected) Color(0xFF4ADE80) else Color(0xFF334155)
-        )
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(20.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(code, fontSize = 18.sp, fontWeight = FontWeight.Black, color = Color(0xFF94A3B8))
-            Spacer(Modifier.width(16.dp))
-            Text(
-                language,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = Color.White,
-                modifier = Modifier.weight(1f)
-            )
-            if (isSelected) {
-                Icon(
-                    Icons.Default.Check,
-                    contentDescription = null,
-                    tint = Color(0xFF4ADE80),
-                    modifier = Modifier.size(24.dp)
-                )
+                TextButton(onLanjut, TombolPenuh) { Text(LocaleManager.L("ob_skip")) }
             }
         }
-    }
-}
-
-@Composable
-fun PermissionItem(
-    icon: ImageVector,
-    title: String,
-    desc: String,
-    isGranted: Boolean,
-    steps: String,
-    onGrant: () -> Unit
-) {
-    var expanded by remember { mutableStateOf(!isGranted) }
-
-    // Auto-collapse saat izin diberikan
-    LaunchedEffect(isGranted) { if (isGranted) expanded = false }
-
-    val borderColor = if (isGranted) Color(0xFF4ADE80) else Color(0xFF334155)
-
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .border(1.dp, borderColor, RoundedCornerShape(16.dp))
-            .background(Color(0xFF1E293B), RoundedCornerShape(16.dp))
-            .padding(16.dp)
     ) {
+        if (ada) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.CheckCircle, contentDescription = null, tint = greenAccent(), modifier = Modifier.size(40.dp))
+                Spacer(Modifier.width(16.dp))
+                Text(LocaleManager.L("perm_granted"), style = MaterialTheme.typography.titleLarge)
+            }
+            return@KerangkaKunci
+        }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(icon, null, tint = Color(0xFF94A3B8), modifier = Modifier.size(22.dp))
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(title, fontWeight = FontWeight.Bold, color = Color.White, fontSize = 14.sp)
-                Text(desc, color = Color(0xFF94A3B8), fontSize = 12.sp)
-            }
-            if (isGranted) {
-                Icon(Icons.Default.Check, LocaleManager.L("perm_granted"), tint = Color(0xFF4ADE80),
-                    modifier = Modifier.size(22.dp))
-            } else {
-                TextButton(
-                    onClick = { expanded = !expanded },
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
-                ) {
-                    Text(LocaleManager.L("onboarding_how_to"), color = Color(0xFF94A3B8), fontSize = 12.sp)
-                }
-            }
+            Icon(izin.ikon, contentDescription = null, tint = warnaWaktu(rememberJadwal().langit.waktu), modifier = Modifier.size(40.dp))
+            Spacer(Modifier.width(16.dp))
+            Text(LocaleManager.L(izin.cara), style = MaterialTheme.typography.bodyLarge)
         }
-
-        AnimatedVisibility(visible = expanded && !isGranted) {
-            Column(modifier = Modifier.padding(top = 10.dp)) {
-                Text(
-                    steps,
-                    fontSize = 12.sp,
-                    color = Color(0xFFFBBF24),
-                    lineHeight = 18.sp
-                )
-                Spacer(Modifier.height(10.dp))
-                Button(
-                    onClick = onGrant,
-                    modifier = Modifier.fillMaxWidth().height(40.dp),
-                    shape = RoundedCornerShape(10.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1D4ED8))
-                ) {
-                    Text(LocaleManager.L("onboarding_go_to_settings"), fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                }
-            }
-        }
-    }
-}
-
-// ── Halaman Semua Izin (Gabungan) ───────────────────────────────────────────
-
-@Composable
-fun AllPermissionsPage(
-    pageIndex: Int,
-    totalPages: Int,
-    onNext: () -> Unit,
-    onLocationObtained: (Double, Double, Int, String) -> Unit
-) {
-    val context = LocalContext.current
-
-    var hasOverlay by remember { mutableStateOf(Settings.canDrawOverlays(context)) }
-    var hasUsage by remember { mutableStateOf(CompatibilityUtils.hasUsageStatsPermission(context)) }
-    var hasAccessibility by remember { mutableStateOf(CompatibilityUtils.isAccessibilityServiceEnabled(context)) }
-    var isBatteryIgnored by remember { mutableStateOf(CompatibilityUtils.isBatteryOptimizationIgnored(context)) }
-    var hasLocationPermission by remember { mutableStateOf(
-        ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
-        ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
-    ) }
-    var hasNotif by remember { mutableStateOf(
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
-        } else true
-    ) }
-
-    // Lokasi opsional: kalau ditolak, jadwal memakai Jakarta dan kota bisa dipilih di Beranda
-    val allGranted = hasOverlay && hasUsage && hasAccessibility && isBatteryIgnored
-
-    LaunchedEffect(hasLocationPermission) {
-        if (hasLocationPermission) getGpsLocation(context, onLocationObtained, onFail = {})
-    }
-
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-        hasOverlay = Settings.canDrawOverlays(context)
-        hasUsage = CompatibilityUtils.hasUsageStatsPermission(context)
-        hasAccessibility = CompatibilityUtils.isAccessibilityServiceEnabled(context)
-        isBatteryIgnored = CompatibilityUtils.isBatteryOptimizationIgnored(context)
-        hasLocationPermission = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
-                ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            hasNotif = context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
-        }
-    }
-
-    val locationPermissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
-    ) { permissions ->
-        val granted = permissions[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
-                permissions[Manifest.permission.ACCESS_COARSE_LOCATION] == true
-        hasLocationPermission = granted
-    }
-
-    LaunchedEffect(Unit) {
-        while (true) {
-            kotlinx.coroutines.delay(500)
-            hasOverlay = Settings.canDrawOverlays(context)
-            hasUsage = CompatibilityUtils.hasUsageStatsPermission(context)
-            hasAccessibility = CompatibilityUtils.isAccessibilityServiceEnabled(context)
-            isBatteryIgnored = CompatibilityUtils.isBatteryOptimizationIgnored(context)
-            hasLocationPermission = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
-                    ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                hasNotif = context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
-            }
-        }
-    }
-
-    var showOverlayDisclosure by remember { mutableStateOf(false) }
-    var showUsageDisclosure by remember { mutableStateOf(false) }
-    var showAccessibilityDisclosure by remember { mutableStateOf(false) }
-
-    if (showOverlayDisclosure) {
-        PermissionDisclosureDialog(
-            title = LocaleManager.L("perm_overlay_title"),
-            description = LocaleManager.L("perm_overlay_desc"),
-            onDismiss = { showOverlayDisclosure = false },
-            onConfirm = {
-                showOverlayDisclosure = false
-                launcher.launch(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, "package:${context.packageName}".toUri()))
-            }
-        )
-    }
-
-    if (showUsageDisclosure) {
-        PermissionDisclosureDialog(
-            title = LocaleManager.L("perm_usage_title"),
-            description = LocaleManager.L("perm_usage_desc"),
-            onDismiss = { showUsageDisclosure = false },
-            onConfirm = {
-                showUsageDisclosure = false
-                launcher.launch(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
-            }
-        )
-    }
-
-    if (showAccessibilityDisclosure) {
-        PermissionDisclosureDialog(
-            title = LocaleManager.L("permission_disclosure_title"),
-            description = LocaleManager.L("permission_disclosure_desc"),
-            onDismiss = { showAccessibilityDisclosure = false },
-            onConfirm = {
-                showAccessibilityDisclosure = false
-                CompatibilityUtils.openAccessibilitySettings(context)
-            }
-        )
-    }
-
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 28.dp)
-            .padding(top = 40.dp, bottom = 40.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Box(
-            modifier = Modifier
-                .size(100.dp)
-                .background(Color(0xFFB45309).copy(alpha = 0.15f), RoundedCornerShape(28.dp)),
-            contentAlignment = Alignment.Center
-        ) { Icon(Icons.Default.Lock, null, tint = Color(0xFFFBBF24), modifier = Modifier.size(48.dp)) }
-
-        Spacer(Modifier.height(24.dp))
-
-        Text(
-            LocaleManager.L("perm_enable_btn"),
-            fontSize = 26.sp,
-            fontWeight = FontWeight.ExtraBold,
-            color = Color.White,
-            textAlign = TextAlign.Center
-        )
-        Spacer(Modifier.height(8.dp))
-        Text(
-            LocaleManager.L("perm_warning"),
-            fontSize = 14.sp,
-            color = Color(0xFF94A3B8),
-            textAlign = TextAlign.Center
-        )
-
-        Spacer(Modifier.height(28.dp))
-
-        PermissionItem(
-            icon = Icons.Default.Layers,
-            title = LocaleManager.L("perm_guide_overlay_title"),
-            desc = LocaleManager.L("perm_guide_overlay_desc"),
-            isGranted = hasOverlay,
-            steps = LocaleManager.L("perm_guide_overlay_steps"),
-            onGrant = { showOverlayDisclosure = true }
-        )
-
-        Spacer(Modifier.height(12.dp))
-
-        PermissionItem(
-            icon = Icons.Default.BarChart,
-            title = LocaleManager.L("perm_guide_usage_title"),
-            desc = LocaleManager.L("perm_guide_usage_desc"),
-            isGranted = hasUsage,
-            steps = LocaleManager.L("perm_guide_usage_steps"),
-            onGrant = { showUsageDisclosure = true }
-        )
-
-        Spacer(Modifier.height(12.dp))
-
-        PermissionItem(
-            icon = Icons.Default.Accessibility,
-            title = LocaleManager.L("accessibility_title"),
-            desc = LocaleManager.L("accessibility_subtitle"),
-            isGranted = hasAccessibility,
-            steps = LocaleManager.L("perm_guide_accessibility_steps"),
-            onGrant = { showAccessibilityDisclosure = true }
-        )
-
-        Spacer(Modifier.height(12.dp))
-
-        PermissionItem(
-            icon = Icons.Default.BatteryChargingFull,
-            title = LocaleManager.L("battery_title"),
-            desc = LocaleManager.L("battery_subtitle"),
-            isGranted = isBatteryIgnored,
-            steps = LocaleManager.L("perm_guide_battery_steps"),
-            onGrant = { CompatibilityUtils.requestIgnoreBatteryOptimization(context) }
-        )
-
-        Spacer(Modifier.height(12.dp))
-
-        PermissionItem(
-            icon = Icons.Default.LocationOn,
-            title = LocaleManager.L("gps_title"),
-            desc = LocaleManager.L("gps_subtitle"),
-            isGranted = hasLocationPermission,
-            steps = LocaleManager.L("perm_guide_location_steps"),
-            onGrant = {
-                locationPermissionLauncher.launch(
-                    arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
-                )
-            }
-        )
-
-        if (CompatibilityUtils.isXiaomi()) {
-            Spacer(Modifier.height(12.dp))
-            PermissionItem(
-                icon = Icons.Default.RocketLaunch,
-                title = LocaleManager.L("perm_guide_xiaomi_title"),
-                desc = LocaleManager.L("perm_guide_xiaomi_desc"),
-                isGranted = false,
-                steps = LocaleManager.L("perm_guide_xiaomi_steps"),
-                onGrant = { CompatibilityUtils.openMiuiPopupPermission(context) }
-            )
-        }
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            Spacer(Modifier.height(12.dp))
-            PermissionItem(
-                icon = Icons.Default.Notifications,
-                title = LocaleManager.L("perm_guide_notif_title"),
-                desc = LocaleManager.L("perm_guide_notif_desc"),
-                isGranted = hasNotif,
-                steps = LocaleManager.L("perm_guide_notif_steps"),
-                onGrant = {
-                    launcher.launch(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
-                        putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-                    })
-                }
-            )
-        }
-
-        Spacer(Modifier.height(24.dp))
-
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            repeat(totalPages) { i ->
-                val isActive = i == pageIndex
-                Box(
-                    modifier = Modifier
-                        .size(if (isActive) 24.dp else 8.dp, 8.dp)
-                        .clip(CircleShape)
-                        .background(if (isActive) Color(0xFFB45309) else Color(0xFF334155))
-                )
-            }
-        }
-
-        Spacer(Modifier.height(24.dp))
-
-        Button(
-            onClick = onNext,
-            modifier = Modifier.fillMaxWidth().height(56.dp),
-            shape = RoundedCornerShape(16.dp),
-            enabled = allGranted,
-            colors = ButtonDefaults.buttonColors(
-                containerColor = if (allGranted) Color(0xFF2E7D32) else Color(0xFF334155),
-                disabledContainerColor = Color(0xFF1E293B)
-            )
-        ) {
-            Text(
-                if (allGranted) LocaleManager.L("onboarding_next") else LocaleManager.L("perm_btn_must_enable"),
-                fontWeight = FontWeight.Bold,
-                fontSize = 15.sp,
-                color = if (allGranted) Color.White else Color(0xFF94A3B8)
-            )
-        }
-    }
-}
-
-// ── Halaman Pilih Aplikasi ───────────────────────────────────────────────────
-
-@Composable
-fun AppSelectionOnboardingPage(
-    pageIndex: Int,
-    totalPages: Int,
-    selectedApps: Set<String>,
-    onAppsSelected: (Set<String>) -> Unit
-) {
-    val context = LocalContext.current
-    val pm = context.packageManager
-    var apps by remember { mutableStateOf<List<AppInfo>>(emptyList()) }
-    var isLoading by remember { mutableStateOf(true) }
-    val currentSelected = remember { mutableStateListOf<String>().apply { addAll(selectedApps) } }
-
-    LaunchedEffect(Unit) {
-        withContext(Dispatchers.IO) {
-            val mainIntent = Intent(Intent.ACTION_MAIN, null).apply { addCategory(Intent.CATEGORY_LAUNCHER) }
-            val resolveInfos = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                pm.queryIntentActivities(mainIntent, android.content.pm.PackageManager.ResolveInfoFlags.of(0))
-            } else {
-                pm.queryIntentActivities(mainIntent, 0)
-            }
-
-            val appList = resolveInfos.mapNotNull { resolveInfo ->
-                val app = resolveInfo.activityInfo.applicationInfo
-                val name = resolveInfo.loadLabel(pm).toString()
-                val packageName = app.packageName
-                
-                if (packageName == context.packageName) return@mapNotNull null
-
-                var categoryStr = LocaleManager.L("category_others")
-                var isTarget = true
-
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    when (app.category) {
-                        android.content.pm.ApplicationInfo.CATEGORY_SOCIAL -> categoryStr = LocaleManager.L("category_social")
-                        android.content.pm.ApplicationInfo.CATEGORY_GAME -> categoryStr = LocaleManager.L("category_game")
-                        android.content.pm.ApplicationInfo.CATEGORY_VIDEO -> categoryStr = LocaleManager.L("category_entertainment")
-                        else -> {}
-                    }
-                }
-                val lowerPackage = packageName.lowercase()
-                if (lowerPackage.contains("instagram") || lowerPackage.contains("tiktok") ||
-                    lowerPackage.contains("youtube") || lowerPackage.contains("facebook") ||
-                    lowerPackage.contains("whatsapp") || lowerPackage.contains("twitter") ||
-                    lowerPackage.contains("telegram") || lowerPackage.contains("discord") ||
-                    lowerPackage.contains("snapchat") || lowerPackage.contains("linkedin") ||
-                    lowerPackage.contains("game") || lowerPackage.contains("mobile.legends") ||
-                    lowerPackage.contains("pubg") || lowerPackage.contains("freefire")) {
-                    categoryStr = if (lowerPackage.contains("game") || lowerPackage.contains("mobile.legends") || lowerPackage.contains("pubg") || lowerPackage.contains("freefire")) LocaleManager.L("category_game") else LocaleManager.L("category_social")
-                }
-
-                if (categoryStr == LocaleManager.L("category_others")) return@mapNotNull null
-
-                AppInfo(name, packageName, categoryStr)
-            }.distinctBy { it.packageName }.sortedBy { it.name }
-
-            withContext(Dispatchers.Main) { 
-                apps = appList
-                isLoading = false 
-            }
-        }
-    }
-
-    androidx.compose.foundation.lazy.LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = 24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        contentPadding = PaddingValues(top = 40.dp, bottom = 40.dp)
-    ) {
-        item {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Box(
-                    modifier = Modifier
-                        .size(80.dp)
-                        .background(Color(0xFF1565C0).copy(alpha = 0.15f), RoundedCornerShape(24.dp)),
-                    contentAlignment = Alignment.Center
-                ) { Icon(Icons.Default.Smartphone, null, tint = Color(0xFF64B5F6), modifier = Modifier.size(40.dp)) }
-
-                Spacer(Modifier.height(24.dp))
-
-                Text(
-                    LocaleManager.L("app_select_title"),
-                    fontSize = 26.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = Color.White
-                )
-                Text(
-                    LocaleManager.L("app_select_desc"),
-                    fontSize = 14.sp,
-                    color = Color(0xFF94A3B8),
-                    textAlign = TextAlign.Center
-                )
-
-                Spacer(Modifier.height(24.dp))
-            }
-        }
-
-        if (isLoading) {
-            item {
-                Box(Modifier.fillMaxWidth().height(200.dp), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = Color(0xFF1565C0))
-                }
-            }
-        } else {
-            items(apps) { app ->
-                val isSelected = currentSelected.contains(app.packageName)
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(if (isSelected) Color(0xFF1E293B) else Color.Transparent)
-                        .border(1.dp, if (isSelected) Color(0xFF1565C0) else Color(0xFF334155), RoundedCornerShape(12.dp))
-                        .clickable {
-                            if (isSelected) currentSelected.remove(app.packageName)
-                            else currentSelected.add(app.packageName)
-                        }
-                        .padding(12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    // Icon Simplified
-                    Box(Modifier.size(32.dp).background(Color(0xFF334155), RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
-                        Text(app.name.take(1), color = Color.White, fontWeight = FontWeight.Bold)
-                    }
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(app.name, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                        Text(app.category, color = Color(0xFF94A3B8), fontSize = 11.sp)
-                    }
-                    Checkbox(
-                        checked = isSelected,
-                        onCheckedChange = null,
-                        colors = CheckboxDefaults.colors(checkedColor = Color(0xFF1565C0))
-                    )
-                }
-            }
-        }
-
-        item {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Spacer(Modifier.height(20.dp))
-
-                // Dot indicator
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    repeat(totalPages) { i ->
-                        val isActive = i == pageIndex
-                        Box(
-                            modifier = Modifier
-                                .size(if (isActive) 24.dp else 8.dp, 8.dp)
-                                .clip(CircleShape)
-                                .background(if (isActive) Color(0xFF1565C0) else Color(0xFF334155))
-                        )
-                    }
-                }
-
-                Spacer(Modifier.height(20.dp))
-
-                Button(
-                    onClick = { onAppsSelected(currentSelected.toSet()) },
-                    modifier = Modifier.fillMaxWidth().height(56.dp),
-                    shape = RoundedCornerShape(16.dp),
-                    enabled = currentSelected.isNotEmpty() || (!isLoading && apps.isEmpty()),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFF1565C0),
-                        disabledContainerColor = Color(0xFF1E293B)
-                    )
-                ) {
-                    Text(
-                        if (currentSelected.isNotEmpty()) LocaleManager.LF("app_btn_continue_selected", currentSelected.size)
-                        else if (!isLoading && apps.isEmpty()) LocaleManager.L("onboarding_next")
-                        else LocaleManager.L("app_btn_must_select"),
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 15.sp
-                    )
-                }
-            }
-        }
-    }
-}
-
-// ── Halaman Standar Waktu ────────────────────────────────────────────────────
-
-@Composable
-fun TimeLimitSelectionPage(
-    pageIndex: Int,
-    totalPages: Int,
-    selectedLimit: Long,
-    onLimitSelected: (Long) -> Unit,
-    onNext: () -> Unit
-) {
-    val options = listOf(
-        TimeOption(30L, LocaleManager.L("time_30min"), LocaleManager.L("time_30min_desc")),
-        TimeOption(45L, LocaleManager.L("time_45min"), LocaleManager.L("time_45min_desc")),
-        TimeOption(60L, LocaleManager.L("time_60min"), LocaleManager.L("time_60min_desc")),
-        TimeOption(90L, LocaleManager.L("time_90min"), LocaleManager.L("time_90min_desc")),
-        TimeOption(120L, LocaleManager.L("time_120min"), LocaleManager.L("time_120min_desc"))
-    )
-
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 24.dp)
-            .padding(top = 40.dp, bottom = 40.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Box(
-            modifier = Modifier
-                .size(80.dp)
-                .background(Color(0xFF6A1B9A).copy(alpha = 0.15f), RoundedCornerShape(24.dp)),
-            contentAlignment = Alignment.Center
-        ) { Icon(Icons.Default.HourglassEmpty, null, tint = Color(0xFFCE93D8), modifier = Modifier.size(40.dp)) }
-
-        Spacer(Modifier.height(24.dp))
-
-        Text(
-            LocaleManager.L("time_limit_title"),
-            fontSize = 26.sp,
-            fontWeight = FontWeight.ExtraBold,
-            color = Color.White
-        )
-        Text(
-            LocaleManager.L("time_limit_desc"),
-            fontSize = 14.sp,
-            color = Color(0xFF94A3B8),
-            textAlign = TextAlign.Center
-        )
-
-        Spacer(Modifier.height(32.dp))
-
-        Column(
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            options.forEach { option ->
-                val isSelected = selectedLimit == option.minutes
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(if (isSelected) Color(0xFF6A1B9A).copy(alpha = 0.2f) else Color(0xFF1E293B))
-                        .border(1.dp, if (isSelected) Color(0xFF6A1B9A) else Color(0xFF334155), RoundedCornerShape(16.dp))
-                        .clickable {
-                            onLimitSelected(option.minutes)
-                            onNext()
-                        }
-                        .padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(option.label, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                        Text(option.desc, color = if (isSelected) Color(0xFFE1BEE7) else Color(0xFF94A3B8), fontSize = 12.sp)
-                    }
-                    RadioButton(
-                        selected = isSelected,
-                        onClick = null,
-                        colors = RadioButtonDefaults.colors(selectedColor = Color(0xFF6A1B9A))
-                    )
-                }
-            }
-        }
-
-        // Dot indicator
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            repeat(totalPages) { i ->
-                val isActive = i == pageIndex
-                Box(
-                    modifier = Modifier
-                        .size(if (isActive) 24.dp else 8.dp, 8.dp)
-                        .clip(CircleShape)
-                        .background(if (isActive) Color(0xFF6A1B9A) else Color(0xFF334155))
-                )
-            }
-        }
-
-        Spacer(Modifier.height(20.dp))
-
-        Button(
-            onClick = {
-                onLimitSelected(selectedLimit)
-                onNext()
-            },
-            modifier = Modifier.fillMaxWidth().height(56.dp),
-            shape = RoundedCornerShape(16.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF6A1B9A))
-        ) {
-            Text(LocaleManager.L("onboarding_next"), fontWeight = FontWeight.Bold, fontSize = 16.sp)
-        }
-    }
-}
-
-data class TimeOption(val minutes: Long, val label: String, val desc: String)
-
-@Composable
-fun PermissionDisclosureDialog(
-    title: String,
-    description: String,
-    onDismiss: () -> Unit,
-    onConfirm: () -> Unit
-) {
-    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
-        Surface(
-            shape = RoundedCornerShape(24.dp),
-            color = Color(0xFF1E293B),
-            border = BorderStroke(1.dp, Color(0xFF334155))
-        ) {
-            Column(
-                modifier = Modifier
-                    .padding(24.dp)
-                    .fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(
-                    text = title,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = Color(0xFF4ADE80),
-                    textAlign = TextAlign.Center
-                )
-                
-                Spacer(Modifier.height(12.dp))
-                
-                Text(
-                    text = description,
-                    fontSize = 14.sp,
-                    color = Color(0xFF94A3B8),
-                    textAlign = TextAlign.Center,
-                    lineHeight = 22.sp
-                )
-                
-                Spacer(Modifier.height(24.dp))
-                
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    TextButton(
-                        onClick = onDismiss,
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Text(LocaleManager.L("permission_disclosure_cancel"), color = Color(0xFF64748B))
-                    }
-                    
-                    Button(
-                        onClick = onConfirm,
-                        modifier = Modifier.weight(1.5f),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2E7D32)),
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        Text(LocaleManager.L("permission_disclosure_agree"), fontWeight = FontWeight.Bold)
-                    }
-                }
-            }
-        }
-    }
-}
-
-// ── Halaman Role + Password + Name (Gabungan) ───────────────────────────────
-
-@Composable
-fun RolePasswordNamePage(
-    pageIndex: Int,
-    totalPages: Int,
-    userRole: String,
-    parentPassword: String,
-    onRoleChanged: (String) -> Unit,
-    onPasswordChanged: (String) -> Unit,
-    onFinish: (String) -> Unit
-) {
-    var name by remember { mutableStateOf("") }
-    var currentRole by remember { mutableStateOf(userRole) }
-    var currentPassword by remember { mutableStateOf(parentPassword) }
-
-    val focusRequester = remember { FocusRequester() }
-    val isValid = name.trim().length >= 2
-
-    val isParent = currentRole == "parent"
-    val isPasswordValid = !isParent || currentPassword.length >= 4
-
-    LaunchedEffect(Unit) {
-        focusRequester.requestFocus()
-    }
-
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Top
-    ) {
-        Spacer(Modifier.height(40.dp))
-
-        Box(
-            modifier = Modifier
-                .size(100.dp)
-                .background(Color(0xFF6A1B9A).copy(alpha = 0.15f), RoundedCornerShape(28.dp)),
-            contentAlignment = Alignment.Center
-        ) { Icon(Icons.Default.Person, null, tint = Color(0xFFCE93D8), modifier = Modifier.size(48.dp)) }
-
-        Spacer(Modifier.height(24.dp))
-
-        Text(
-            LocaleManager.L("role_title"),
-            fontSize = 26.sp,
-            fontWeight = FontWeight.ExtraBold,
-            color = Color.White,
-            textAlign = TextAlign.Center
-        )
-
-        Spacer(Modifier.height(8.dp))
-
-        Spacer(Modifier.height(20.dp))
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            RoleCard(
-                icon = Icons.Default.Person,
-                title = LocaleManager.L("role_personal_title"),
-                desc = LocaleManager.L("role_personal_desc"),
-                isSelected = currentRole == "personal",
-                onClick = {
-                    currentRole = "personal"
-                    onRoleChanged("personal")
-                },
-                modifier = Modifier.weight(1f)
-            )
-
-            RoleCard(
-                icon = Icons.Default.FamilyRestroom,
-                title = LocaleManager.L("role_parent_title"),
-                desc = LocaleManager.L("role_parent_desc"),
-                isSelected = currentRole == "parent",
-                onClick = {
-                    currentRole = "parent"
-                    onRoleChanged("parent")
-                },
-                modifier = Modifier.weight(1f)
-            )
-        }
-
-        if (isParent) {
+        // Android 13+ menahan izin ini untuk aplikasi yang dipasang dari luar Play Store
+        if (dicoba && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && izin.cara != "ob_allow_popup") {
             Spacer(Modifier.height(24.dp))
-
-            Text(
-                LocaleManager.L("password_title"),
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color.White,
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Spacer(Modifier.height(8.dp))
-
-            OutlinedTextField(
-                value = currentPassword,
-                onValueChange = {
-                    currentPassword = it
-                    onPasswordChanged(it)
-                },
-                modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text(LocaleManager.L("password_enter"), color = textMutC()) },
-                singleLine = true,
-                supportingText = { Text(LocaleManager.L("onboarding_password_min"), color = Color(0xFF94A3B8)) },
-                visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(
-                    imeAction = ImeAction.Next,
-                    keyboardType = KeyboardType.Password
-                ),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = Color(0xFF4ADE80),
-                    unfocusedBorderColor = Color(0xFF334155),
-                    focusedTextColor = Color.White,
-                    unfocusedTextColor = Color.White
-                ),
-                shape = RoundedCornerShape(12.dp)
-            )
+            Text(LocaleManager.L("ob_restricted_title"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+            Text(LocaleManager.L("ob_restricted_desc"), style = MaterialTheme.typography.bodyLarge, color = textSecC(), modifier = Modifier.padding(top = 4.dp))
+            OutlinedButton({ bukaInfoAplikasi(context) }, Modifier.padding(top = 12.dp)) { Text(LocaleManager.L("ob_open_app_info")) }
         }
+    }
+}
 
-        Spacer(Modifier.height(24.dp))
+private fun bukaInfoAplikasi(context: Context) {
+    try {
+        context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:${context.packageName}".toUri()))
+    } catch (_: ActivityNotFoundException) {}
+}
 
-        Text(
-            LocaleManager.L("name_title"),
-            fontSize = 16.sp,
-            fontWeight = FontWeight.Bold,
-            color = Color.White,
-            modifier = Modifier.fillMaxWidth()
-        )
+/** Pengungkapan wajib Play Store: tampil sebelum setelan aksesibilitas dibuka, dan butuh persetujuan jelas. */
+@Composable
+fun PengungkapanAksesibilitas(onTolak: () -> Unit, onSetuju: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onTolak,
+        title = { Text(LocaleManager.L("permission_disclosure_title")) },
+        text = { Text(LocaleManager.L("permission_disclosure_desc"), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.verticalScroll(rememberScrollState())) },
+        confirmButton = { Button(onSetuju) { Text(LocaleManager.L("permission_disclosure_agree")) } },
+        dismissButton = { TextButton(onTolak) { Text(LocaleManager.L("permission_disclosure_cancel")) } }
+    )
+}
 
-        Spacer(Modifier.height(8.dp))
-
-        OutlinedTextField(
-            value = name,
-            onValueChange = { name = it },
-            modifier = Modifier
-                .fillMaxWidth()
-                .focusRequester(focusRequester),
-            placeholder = { Text(LocaleManager.L("name_placeholder"), color = textMutC()) },
-            singleLine = true,
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = Color(0xFF4ADE80),
-                unfocusedBorderColor = Color(0xFF334155),
-                focusedTextColor = Color.White,
-                unfocusedTextColor = Color.White
-            ),
-            shape = RoundedCornerShape(12.dp)
-        )
-
-        Spacer(Modifier.height(12.dp))
-
-        Text(
-            LocaleManager.L("onboarding_name_example"),
-            color = Color(0xFF94A3B8),
-            style = MaterialTheme.typography.bodySmall,
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        Spacer(Modifier.height(32.dp))
-
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            repeat(totalPages) { i ->
-                val isActive = i == pageIndex
-                Box(
-                    modifier = Modifier
-                        .size(if (isActive) 24.dp else 8.dp, 8.dp)
-                        .clip(CircleShape)
-                        .background(if (isActive) Color(0xFF6A1B9A) else Color(0xFF334155))
-                )
+/** Setelan khusus Xiaomi, OPPO, Realme, Vivo, dan Huawei; sebagian besar tidak bisa diperiksa dari aplikasi. */
+@Composable
+private fun HalamanMerek(posisi: Int, total: Int, onBack: () -> Unit, onLanjut: () -> Unit) {
+    val context = LocalContext.current
+    val merek = CompatibilityUtils.merekKhusus().orEmpty()
+    KerangkaKunci(
+        judul = LocaleManager.LF("ob_brand_title", merek),
+        keterangan = LocaleManager.LF("ob_brand_desc", merek),
+        selesai = posisi, total = total, onBack = onBack,
+        aksi = {
+            Button({ CompatibilityUtils.setOemPermissionManualDone(context); onLanjut() }, TombolPenuh) {
+                Text(LocaleManager.L("ob_brand_done"), style = MaterialTheme.typography.titleMedium)
             }
+            TextButton(onLanjut, TombolPenuh) { Text(LocaleManager.L("ob_skip")) }
         }
-
+    ) {
+        Text(LocaleManager.L("ob_brand_popup"), style = MaterialTheme.typography.titleMedium)
+        Text(LocaleManager.L("ob_brand_popup_desc"), style = MaterialTheme.typography.bodyLarge, color = textSecC())
+        OutlinedButton({ CompatibilityUtils.openShowOnLockScreenSettings(context) }, Modifier.padding(top = 8.dp)) { Text(LocaleManager.L("ob_open_settings")) }
         Spacer(Modifier.height(24.dp))
-
-        Button(
-            onClick = { onFinish(name) },
-            modifier = Modifier.fillMaxWidth().height(56.dp),
-            shape = RoundedCornerShape(16.dp),
-            enabled = isValid && isPasswordValid,
-            colors = ButtonDefaults.buttonColors(
-                containerColor = Color(0xFF6A1B9A),
-                disabledContainerColor = Color(0xFF334155)
-            )
-        ) {
-            Text(
-                LocaleManager.L("onboarding_next"),
-                fontWeight = FontWeight.Bold,
-                fontSize = 16.sp,
-                color = if (isValid && isPasswordValid) Color.White else Color(0xFF94A3B8)
-            )
-        }
-
-        Spacer(Modifier.height(40.dp))
+        Text(LocaleManager.L("ob_brand_autostart"), style = MaterialTheme.typography.titleMedium)
+        Text(LocaleManager.L("ob_brand_autostart_desc"), style = MaterialTheme.typography.bodyLarge, color = textSecC())
+        OutlinedButton({ CompatibilityUtils.openAutoStartSettings(context) }, Modifier.padding(top = 8.dp)) { Text(LocaleManager.L("ob_open_settings")) }
     }
 }
 
 @Composable
-private fun RoleCard(
-    icon: ImageVector,
-    title: String,
-    desc: String,
-    isSelected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Card(
-        modifier = modifier.clickable { onClick() },
-        colors = CardDefaults.cardColors(
-            containerColor = if (isSelected) Color(0xFF6A1B9A) else Color(0xFF1E293B)
-        ),
-        shape = RoundedCornerShape(16.dp),
-        border = BorderStroke(1.dp, if (isSelected) Color(0xFF4ADE80) else Color(0xFF334155))
+private fun HalamanAplikasi(posisi: Int, total: Int, onBack: () -> Unit, onLanjut: () -> Unit) {
+    val context = LocalContext.current
+    val draf = remember { draf(context) }
+    var dipilih by remember { mutableStateOf(draf.getStringSet("aplikasi", emptySet())!!.toSet()) }
+    var aplikasi by remember { mutableStateOf<List<AppInfo>?>(null) }
+    LaunchedEffect(Unit) { aplikasi = withContext(Dispatchers.IO) { muatAplikasi(context, dipilih) } }
+
+    KerangkaKunci(
+        judul = LocaleManager.L("ob_apps_title"),
+        keterangan = LocaleManager.L("ob_apps_desc"),
+        selesai = posisi, total = total, onBack = onBack,
+        aksi = {
+            Button(onLanjut, TombolPenuh, enabled = dipilih.isNotEmpty() || aplikasi?.isEmpty() == true) {
+                Text(
+                    if (dipilih.isEmpty()) LocaleManager.L("onboarding_next") else LocaleManager.LF("ob_apps_next", dipilih.size),
+                    style = MaterialTheme.typography.titleMedium
+                )
+            }
+        }
     ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Icon(icon, null, tint = Color.White, modifier = Modifier.size(32.dp))
-            Spacer(Modifier.height(8.dp))
-            Text(
-                title,
-                fontWeight = FontWeight.Bold,
-                color = Color.White,
-                style = MaterialTheme.typography.bodyMedium
-            )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                desc,
-                color = Color(0xFF94A3B8),
-                style = MaterialTheme.typography.bodySmall,
-                textAlign = TextAlign.Center
+        val daftar = aplikasi
+        if (daftar == null) CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally))
+        else if (daftar.isEmpty()) Text(LocaleManager.L("ob_apps_empty"), style = MaterialTheme.typography.bodyLarge)
+        // shortcut: semua baris disusun sekaligus, pakai LazyColumn bila ada HP dengan ratusan medsos dan game
+        daftar?.forEach { app ->
+            key(app.packageName) {
+                BarisAplikasi(app, app.packageName in dipilih, null, false, Modifier, tepi = 0.dp) {
+                    dipilih = if (app.packageName in dipilih) dipilih - app.packageName else dipilih + app.packageName
+                    draf.edit { putStringSet("aplikasi", dipilih) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HalamanBatas(posisi: Int, total: Int, onBack: () -> Unit, onLanjut: () -> Unit) {
+    val context = LocalContext.current
+    val draf = remember { draf(context) }
+    var batas by remember { mutableLongStateOf(draf.getLong("batas", 60L)) }
+    KerangkaKunci(
+        judul = LocaleManager.L("ob_limit_title"),
+        keterangan = LocaleManager.L("ob_limit_desc"),
+        selesai = posisi, total = total, onBack = onBack,
+        aksi = { Button(onLanjut, TombolPenuh) { Text(LocaleManager.L("onboarding_next"), style = MaterialTheme.typography.titleMedium) } }
+    ) {
+        Column(Modifier.selectableGroup()) {
+            for (menit in listOf(30L, 45L, 60L, 90L, 120L)) {
+                BarisPilihan((menit * 60_000L).toHhMm(), LocaleManager.L("time_${menit}min_desc"), batas == menit) {
+                    batas = menit
+                    draf.edit { putLong("batas", menit) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BarisPilihan(judul: String, keterangan: String, dipilih: Boolean, onPilih: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().selectable(dipilih, role = Role.RadioButton, onClick = onPilih).heightIn(min = 64.dp).padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        RadioButton(dipilih, onClick = null)
+        Spacer(Modifier.width(16.dp))
+        Column(Modifier.weight(1f)) {
+            Text(judul, style = MaterialTheme.typography.titleMedium)
+            Text(keterangan, style = MaterialTheme.typography.bodyMedium, color = textSecC())
+        }
+    }
+}
+
+@Composable
+private fun HalamanPengguna(posisi: Int, total: Int, onBack: () -> Unit, onSelesai: (String) -> Unit) {
+    val context = LocalContext.current
+    val draf = remember { draf(context) }
+    var role by remember { mutableStateOf(draf.getString("role", "personal")!!) }
+    var nama by remember { mutableStateOf(draf.getString("nama", "")!!) }
+    // Password tidak masuk draf; cukup bertahan saat layar diputar
+    var password by rememberSaveable { mutableStateOf("") }
+    var terlihat by remember { mutableStateOf(false) }
+
+    KerangkaKunci(
+        judul = LocaleManager.L("role_title"),
+        selesai = posisi, total = total, onBack = onBack,
+        aksi = {
+            Button({ onSelesai(password) }, TombolPenuh, enabled = role != "parent" || password.length >= 4) {
+                Text(LocaleManager.L("ob_finish"), style = MaterialTheme.typography.titleMedium)
+            }
+        }
+    ) {
+        Column(Modifier.selectableGroup()) {
+            for (pilihan in listOf("personal", "parent")) {
+                BarisPilihan(LocaleManager.L("role_${pilihan}_title"), LocaleManager.L("role_${pilihan}_desc"), role == pilihan) {
+                    role = pilihan
+                    draf.edit { putString("role", pilihan) }
+                }
+            }
+        }
+        if (role == "parent") {
+            Spacer(Modifier.height(12.dp))
+            OutlinedTextField(
+                value = password, onValueChange = { password = it },
+                modifier = Modifier.fillMaxWidth(), singleLine = true, shape = MaterialTheme.shapes.medium,
+                label = { Text(LocaleManager.L("password_dialog_title")) },
+                supportingText = { Text(LocaleManager.L("ob_password_hint")) },
+                visualTransformation = if (terlihat) VisualTransformation.None else PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                trailingIcon = {
+                    IconButton({ terlihat = !terlihat }) {
+                        Icon(if (terlihat) Icons.Default.VisibilityOff else Icons.Default.Visibility, LocaleManager.L(if (terlihat) "ob_password_hide" else "ob_password_show"))
+                    }
+                }
             )
         }
+        Spacer(Modifier.height(12.dp))
+        OutlinedTextField(
+            value = nama,
+            onValueChange = { if (it.length <= 24) { nama = it; draf.edit { putString("nama", it) } } },
+            modifier = Modifier.fillMaxWidth(), singleLine = true, shape = MaterialTheme.shapes.medium,
+            label = { Text(LocaleManager.L("ob_name_label")) }
+        )
     }
 }

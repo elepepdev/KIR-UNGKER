@@ -29,6 +29,19 @@ object CompatibilityUtils {
     
     fun isHuawei(): Boolean = Build.MANUFACTURER.lowercase().contains("huawei") || Build.MANUFACTURER.lowercase().contains("honor")
 
+    /** Nama merek yang butuh setelan tambahan agar layar kunci bisa muncul, atau null. */
+    fun merekKhusus(): String? =
+        if (isXiaomi() || isOppoRealme() || isVivo() || isHuawei()) Build.MANUFACTURER.replaceFirstChar { it.uppercase() } else null
+
+    fun openOverlaySettings(context: Context) =
+        buka(context, Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, "package:${context.packageName}".toUri()))
+
+    fun openUsageSettings(context: Context) = buka(context, Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+
+    private fun buka(context: Context, intent: Intent) {
+        try { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {}
+    }
+
     /**
      * Cek apakah optimasi baterai (Doze Mode) diabaikan.
      */
@@ -59,7 +72,7 @@ object CompatibilityUtils {
             manufacturer.contains("xiaomi") -> {
                 intent.component = ComponentName("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity")
             }
-            manufacturer.contains("oppo") -> {
+            isOppoRealme() -> {
                 intent.component = ComponentName("com.coloros.safecenter", "com.coloros.safecenter.permission.startup.StartupAppListActivity")
             }
             manufacturer.contains("vivo") -> {

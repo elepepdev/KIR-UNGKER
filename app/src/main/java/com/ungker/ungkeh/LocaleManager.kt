@@ -15,46 +15,26 @@ object LocaleManager {
     // All texts: key → Pair(English, Indonesian)
     private val strings = mapOf(
         // === ONBOARDING - INTRO PAGES ===
-        "select_language" to Pair("Select Language", "Pilih Bahasa"),
-        "welcome_title" to Pair("Welcome to Ungker", "Selamat Datang di Ungker"),
-        "welcome_desc" to Pair("Ungker helps you control your screen time and focus on what truly matters.", "Ungker membantumu mengendalikan waktu layar dan fokus pada hal yang benar-benar penting."),
-        "lock_app_title" to Pair("Block Distracting Apps", "Kunci Aplikasi Pengganggu"),
-        "lock_app_desc" to Pair("Ungker automatically locks social media and games once you pass your daily limit.", "Ungker otomatis mengunci media sosial dan game saat kamu melewati batas waktu harian."),
-        "read_quran_title" to Pair("Read the Qur'an, Unlock Access", "Baca Al-Qur'an, Buka Kunci"),
-        "read_quran_desc" to Pair("To unlock, simply read a few verses of the Qur'an. Productive and full of blessings.", "Untuk membuka kunci, cukup baca beberapa ayat Al-Qur'an. Produktif sekaligus berkah."),
-        "prayer_title" to Pair("Prayer Time Reminders", "Pengingat Waktu Sholat"),
-        "prayer_desc" to Pair("The screen locks automatically at prayer times, so your phone doesn't distract you from your obligation.", "Layar terkunci otomatis saat waktu sholat tiba. Jangan sampai HP melalaikanmu dari kewajiban."),
 
         // === ONBOARDING - ACCESSIBILITY ===
-        "accessibility_title" to Pair("Enable Accessibility", "Aktifkan Aksesibilitas"),
-        "accessibility_subtitle" to Pair("REQUIRED so the lock screen works on every phone", "WAJIB agar layar kunci bekerja di semua HP"),
 
         // === ONBOARDING - BATTERY ===
-        "battery_title" to Pair("Disable Battery Optimization", "Matikan Optimasi Baterai"),
-        "battery_subtitle" to Pair("REQUIRED so Ungker stays active in the background and isn't killed by the system.", "WAJIB agar Ungker tetap aktif di latar belakang dan tidak dimatikan oleh sistem."),
 
         // === ONBOARDING - GPS ===
-        "gps_title" to Pair("Location (Optional)", "Lokasi (Opsional)"),
-        "gps_subtitle" to Pair("For accurate prayer times. Without it, Jakarta is used and you can pick a city later.", "Agar waktu sholat akurat. Tanpa izin ini dipakai Jakarta, dan kota bisa dipilih nanti."),
 
         // === ONBOARDING - TIME LIMIT ===
-        "time_limit_title" to Pair("Daily Time Limit", "Batas Waktu Harian"),
-        "time_limit_desc" to Pair("Set how long you can use social media each day.", "Tentukan berapa lama kamu boleh memakai media sosial setiap hari."),
 
         // === ONBOARDING - ROLE ===
-        "role_title" to Pair("Who is using this app?", "Siapa pengguna aplikasi ini?"),
-        "role_personal_title" to Pair("Personal", "Pribadi"),
-        "role_personal_desc" to Pair("I want to control my own screen time", "Saya ingin mengontrol waktu layar saya sendiri"),
-        "role_parent_title" to Pair("Parent", "Orang Tua"),
-        "role_parent_desc" to Pair("I want to monitor my child's phone usage", "Saya ingin memantau penggunaan HP anak"),
+        "role_title" to Pair("Who uses this phone?", "Siapa yang memakai HP ini?"),
+        "role_personal_title" to Pair("Me", "Saya sendiri"),
+        "role_personal_desc" to Pair("I manage my own screen time.", "Saya mengatur waktu layar saya sendiri."),
+        "role_parent_title" to Pair("My child", "Anak saya"),
+        "role_parent_desc" to Pair("Unlocking apps needs a parent password.", "Membuka kunci aplikasi memerlukan password orang tua."),
 
         // === ONBOARDING - PASSWORD ===
-        "password_title" to Pair("Set Parent Password", "Atur Password Orang Tua"),
         "password_enter" to Pair("Enter password", "Masukkan password"),
 
         // === ONBOARDING - NAME ===
-        "name_title" to Pair("What is your name?", "Siapa namamu?"),
-        "name_placeholder" to Pair("Your name...", "Nama kamu..."),
 
         // === MAIN TABS ===
         "tab_home" to Pair("Today", "Hari ini"),
@@ -201,8 +181,8 @@ object LocaleManager {
         // === SHOLAT LOCK ===
         "permission_disclosure_title" to Pair("Accessibility Service", "Layanan Aksesibilitas"),
         "permission_disclosure_desc" to Pair("Ungker uses Accessibility Service ONLY to detect foreground apps you are opening. This is required to show the Qur'an lock screen stably on various phone brands (Oppo, Xiaomi, Vivo, etc).\n\nWe GUARANTEE that we do NOT read, collect, or send your screen content anywhere.", "Ungker menggunakan Layanan Aksesibilitas HANYA untuk mendeteksi aplikasi foreground yang sedang kamu buka. Ini diperlukan untuk memunculkan layar kunci Al-Qur'an secara stabil di berbagai merk HP (Oppo, Xiaomi, Vivo, dll).\n\nKami MENJAMIN tidak membaca, mengumpulkan, atau mengirimkan konten layar kamu."),
-        "permission_disclosure_agree" to Pair("I UNDERSTAND & AGREE", "SAYA MENGERTI & SETUJU"),
-        "permission_disclosure_cancel" to Pair("Cancel", "Batal"),
+        "permission_disclosure_agree" to Pair("I agree", "Saya setuju"),
+        "permission_disclosure_cancel" to Pair("Don't agree", "Tidak setuju"),
 
         // === APP LIST ===
 
@@ -320,10 +300,6 @@ object LocaleManager {
         "mushaf_juz_of" to Pair("Juz {0}", "Juz {0}"),
 
         // === ONBOARDING ===
-        "onboarding_password_min" to Pair("At least 4 characters", "Minimal 4 karakter"),
-        "onboarding_name_example" to Pair("Example: Ahmad", "Contoh: Ahmad"),
-        "onboarding_how_to" to Pair("How", "Cara"),
-        "onboarding_go_to_settings" to Pair("Go to Settings", "Buka Pengaturan"),
         "onboarding_next" to Pair("Next", "Lanjut"),
 
         // === MAIN ===
@@ -359,7 +335,6 @@ object LocaleManager {
         "service_not_secured" to Pair("{0} is not secured yet!", "{0} belum diamankan!"),
 
         // === ONBOARDING ===
-        "perm_guide_xiaomi_desc" to Pair("REQUIRED so the lock screen appears automatically on Xiaomi.", "WAJIB agar layar kunci muncul otomatis di Xiaomi."),
 
         // === PROFILE ===
         "profile_promise_confirm" to Pair("I am turning this setting off with full awareness", "Aku menonaktifkan pengaturan ini dengan kesadaranku sendiri"),
@@ -379,7 +354,6 @@ object LocaleManager {
         // === DETOX STREAK ===
 
         // === TIME OPTIONS ===
-        "time_90min" to Pair("1 Hour 30 Minutes", "1 Jam 30 Menit"),
         "time_90min_desc" to Pair("Fairly relaxed", "Oke lah"),
 
         // === BADGE ===
@@ -416,47 +390,15 @@ object LocaleManager {
 
         // === ONBOARDING ===
         "onboarding_default_username" to Pair("User#{0}", "Fulan#{0}"),
-        "onboarding_lang_title" to Pair("Choose your preferred language", "Pilih bahasa yang kamu inginkan"),
-        "onboarding_lang_english" to Pair("English", "English"),
-        "onboarding_lang_indonesian" to Pair("Bahasa Indonesia", "Bahasa Indonesia"),
 
         // === PERMISSIONS ===
-        "perm_overlay_title" to Pair("Display Over Apps Permission", "Izin Tampil di Atas Aplikasi"),
-        "perm_overlay_desc" to Pair("Ungker needs this permission to display the Qur'an lock screen automatically when you open restricted apps. Without this, blocking won't work.", "Ungker memerlukan izin ini untuk menampilkan layar kunci Al-Qur'an secara otomatis saat kamu membuka aplikasi yang dibatasi. Tanpa izin ini, fitur pemblokiran tidak dapat berfungsi."),
-        "perm_usage_title" to Pair("Usage Data Access", "Akses Data Penggunaan"),
-        "perm_usage_desc" to Pair("This permission is used ONLY to detect which app you're currently using in the foreground so Ungker knows when to trigger restrictions. We DO NOT collect your app usage data.", "Izin ini digunakan HANYA untuk mendeteksi aplikasi apa yang sedang kamu buka di foreground agar Ungker tahu kapan harus memunculkan pembatasan. Kami TIDAK mengumpulkan data penggunaan aplikasi kamu."),
-        "perm_enable_btn" to Pair("Enable Permissions", "Aktifkan Izin"),
-        "perm_warning" to Pair("Ungker needs the permissions below to work.", "Ungker membutuhkan izin berikut agar bisa berjalan."),
-        "perm_guide_overlay_title" to Pair("Display Over Apps", "Tampil di Atas Aplikasi"),
-        "perm_guide_overlay_desc" to Pair("So the lock screen can appear over other apps.", "Agar layar kunci bisa muncul di atas aplikasi lain."),
-        "perm_guide_overlay_steps" to Pair("Settings > Apps > Special access > Display over other apps > Ungker > Allow", "Pengaturan > Aplikasi > Akses khusus > Tampil di atas aplikasi lain > Ungker > Izinkan"),
-        "perm_guide_usage_title" to Pair("Usage Data Access", "Akses Data Penggunaan"),
-        "perm_guide_usage_desc" to Pair("To detect which app is currently active.", "Untuk mendeteksi aplikasi mana yang sedang aktif."),
-        "perm_guide_usage_steps" to Pair("Settings > Privacy > Usage Access > Ungker > Enable", "Pengaturan > Privasi > Akses penggunaan > Ungker > Aktifkan"),
-        "perm_guide_xiaomi_title" to Pair("Xiaomi: Background Pop-up", "Xiaomi: Pop-up Latar Belakang"),
-        "perm_guide_xiaomi_steps" to Pair("Settings > Other Permissions > Display Pop-up While Running In Background > Always Allow", "Pengaturan > Perizinan Lainnya > Tampilkan jendela pop-up saat berjalan di latar belakang > Selalu Izinkan"),
-        "perm_guide_notif_title" to Pair("Notification Permission", "Izin Notifikasi"),
-        "perm_guide_notif_desc" to Pair("For prayer reminders and lock screen notifications.", "Untuk pengingat sholat dan notifikasi layar kunci."),
-        "perm_guide_notif_steps" to Pair("Press the button, then turn on notifications for Ungker.", "Tekan tombol, lalu aktifkan notifikasi untuk Ungker."),
-        "perm_guide_accessibility_steps" to Pair("Settings > Accessibility > Installed Services > Ungker > Enable", "Pengaturan > Aksesibilitas > Layanan Terpasang > Ungker > Aktifkan"),
-        "perm_guide_battery_steps" to Pair("Settings > Battery > More Settings > Ignore Battery Optimization > Ungker > Allow", "Pengaturan > Baterai > Pengaturan Lainnya > Abaikan Optimasi Baterai > Ungker > Izinkan"),
-        "perm_guide_location_steps" to Pair("Press the button to allow location for accurate prayer times.", "Tekan tombol untuk mengizinkan lokasi agar waktu sholat akurat."),
-        "perm_btn_must_enable" to Pair("Enable the Required Permissions", "Aktifkan Izin yang Wajib"),
 
         // === APP SELECTION ===
-        "app_select_title" to Pair("Select Apps", "Pilih Aplikasi"),
-        "app_select_desc" to Pair("Select at least 1 app you want to limit.", "Pilih minimal 1 aplikasi yang ingin kamu batasi."),
-        "app_btn_continue_selected" to Pair("Next ({0} Selected)", "Lanjut ({0} Terpilih)"),
-        "app_btn_must_select" to Pair("Select At Least 1 App", "Pilih Minimal 1 Aplikasi"),
 
         // === TIME OPTIONS ===
-        "time_30min" to Pair("30 Minutes", "30 Menit"),
         "time_30min_desc" to Pair("On the way to a sharper mind", "OTW IQ di atas 100, bos"),
-        "time_45min" to Pair("45 Minutes", "45 Menit"),
         "time_45min_desc" to Pair("Highly Recommended", "Sangat Direkomendasikan"),
-        "time_60min" to Pair("1 Hour", "1 Jam"),
         "time_60min_desc" to Pair("Recommended", "Direkomendasikan"),
-        "time_120min" to Pair("2 Hours", "2 Jam"),
         "time_120min_desc" to Pair("Relaxed", "Lumayan longgar"),
 
         // === APP CATEGORIES ===
@@ -488,7 +430,7 @@ object LocaleManager {
         "notif_friction_text" to Pair("Give a reason before opening {0}", "Tulis alasan sebelum membuka {0}"),
         "password_dialog_desc" to Pair("Enter the parent password to turn it off.", "Masukkan password orang tua untuk mematikannya."),
         "password_dialog_title" to Pair("Parent Password", "Password Orang Tua"),
-        "perm_granted" to Pair("Granted", "Sudah diizinkan"),
+        "perm_granted" to Pair("Already allowed", "Sudah diizinkan"),
         "quiz_error_count" to Pair("Only {0} verses available. Reduce the number of questions.", "Hanya tersedia {0} ayat. Kurangi jumlah soal."),
         "quiz_error_max" to Pair("The last verse cannot be greater than {0}", "Ayat 'Sampai' maksimal {0}"),
         "quiz_error_order" to Pair("The last verse cannot come before the first verse", "Ayat 'Sampai' tidak boleh lebih kecil dari 'Dari'"),
@@ -556,6 +498,51 @@ object LocaleManager {
         "settings_dark_mode" to Pair("Dark mode", "Mode gelap"),
         "settings_parent_on" to Pair("Parent mode is on. Unlocking an app or turning off a setting needs the parent password.", "Mode orang tua aktif. Membuka kunci aplikasi atau mematikan setelan memerlukan password orang tua."),
         "settings_parent_off" to Pair("Parent mode is off. It is chosen during the first setup.", "Mode orang tua tidak aktif. Mode ini dipilih saat pengaturan awal."),
+        "ob_start_title" to Pair("Qur'an first, then your feed", "Al-Qur'an dulu, baru medsos"),
+        "ob_start_desc" to Pair("UNGKER locks distracting apps and opens them after you read.", "UNGKER mengunci aplikasi pengganggu dan membukanya setelah kamu membaca."),
+        "ob_start_button" to Pair("Start", "Mulai"),
+        "ob_point_lock" to Pair("Choose the apps to lock and a daily limit.", "Pilih aplikasi yang dikunci dan batas hariannya."),
+        "ob_point_read" to Pair("Read a few verses to get access time.", "Baca beberapa ayat untuk mendapat waktu akses."),
+        "ob_point_prayer" to Pair("The screen locks when prayer time comes.", "Layar terkunci saat waktu sholat tiba."),
+        "ob_overlay_title" to Pair("Display over other apps", "Tampil di atas aplikasi lain"),
+        "ob_overlay_desc" to Pair("So the lock screen can cover a locked app. Without this, nothing gets locked.", "Agar layar kunci bisa menutupi aplikasi yang dikunci. Tanpa izin ini, tidak ada yang terkunci."),
+        "ob_usage_title" to Pair("Usage access", "Akses data penggunaan"),
+        "ob_usage_desc" to Pair("So UNGKER knows which app is open and for how long. The data stays on this phone.", "Agar UNGKER tahu aplikasi apa yang dibuka dan berapa lama. Datanya tetap di HP ini."),
+        "ob_accessibility_title" to Pair("Accessibility service", "Layanan aksesibilitas"),
+        "ob_accessibility_desc" to Pair("So the lock screen appears the moment a locked app opens.", "Agar layar kunci langsung muncul begitu aplikasi yang dikunci dibuka."),
+        "ob_accessibility_how" to Pair("Choose UNGKER, usually under Installed or Downloaded apps, then turn on the switch.", "Pilih UNGKER, biasanya di Aplikasi terinstal atau Aplikasi yang didownload, lalu nyalakan sakelarnya."),
+        "ob_find_switch" to Pair("Find UNGKER in the list, then turn on the switch.", "Cari UNGKER di daftar, lalu nyalakan sakelarnya."),
+        "ob_battery_title" to Pair("Keep running in the background", "Tetap berjalan di latar belakang"),
+        "ob_battery_desc" to Pair("So the system doesn't stop UNGKER to save battery.", "Agar sistem tidak mematikan UNGKER untuk menghemat baterai."),
+        "ob_notif_title" to Pair("Notifications", "Notifikasi"),
+        "ob_notif_desc" to Pair("For prayer reminders and the lock screen.", "Untuk pengingat sholat dan layar kunci."),
+        "ob_location_title" to Pair("Location for prayer times", "Lokasi untuk waktu sholat"),
+        "ob_location_desc" to Pair("Optional. Without it Jakarta is used, and you can pick another city later.", "Opsional. Tanpa izin ini dipakai Jakarta, dan kota lain bisa dipilih nanti."),
+        "ob_allow_popup" to Pair("Choose Allow in the window that appears.", "Pilih Izinkan di jendela yang muncul."),
+        "ob_allow" to Pair("Allow", "Izinkan"),
+        "ob_open_settings" to Pair("Open settings", "Buka setelan"),
+        "ob_skip" to Pair("Skip for now", "Lewati dulu"),
+        "ob_restricted_title" to Pair("Is the switch greyed out?", "Sakelarnya tidak bisa ditekan?"),
+        "ob_restricted_desc" to Pair("Open App info, tap the three dots at the top right, choose Allow restricted settings, then try again.", "Buka Info aplikasi, ketuk titik tiga di kanan atas, pilih Izinkan setelan terbatas, lalu coba lagi."),
+        "ob_open_app_info" to Pair("Open App info", "Buka Info aplikasi"),
+        "ob_brand_title" to Pair("Extra setup for {0}", "Setelan tambahan {0}"),
+        "ob_brand_desc" to Pair("{0} phones hold back apps in the background. UNGKER cannot check these two settings itself.", "HP {0} menahan aplikasi di latar belakang. Dua setelan ini tidak bisa diperiksa sendiri oleh UNGKER."),
+        "ob_brand_popup" to Pair("Pop-ups and lock screen", "Pop-up dan layar kunci"),
+        "ob_brand_popup_desc" to Pair("Allow UNGKER to show windows in the background and on the lock screen.", "Izinkan UNGKER menampilkan jendela dari latar belakang dan di layar kunci."),
+        "ob_brand_autostart" to Pair("Auto-start", "Mulai otomatis"),
+        "ob_brand_autostart_desc" to Pair("Let UNGKER start by itself after the phone restarts.", "Izinkan UNGKER menyala sendiri setelah HP dihidupkan ulang."),
+        "ob_brand_done" to Pair("I've turned them on", "Sudah saya nyalakan"),
+        "ob_apps_title" to Pair("Which apps distract you?", "Aplikasi apa yang mengganggumu?"),
+        "ob_apps_desc" to Pair("Choose at least one to lock. You can change this later.", "Pilih minimal satu untuk dikunci. Bisa diubah nanti."),
+        "ob_apps_next" to Pair("Lock {0} and continue", "Kunci {0} dan lanjut"),
+        "ob_apps_empty" to Pair("No social media or games found on this phone.", "Tidak ada medsos atau game di HP ini."),
+        "ob_limit_title" to Pair("Daily limit", "Batas harian"),
+        "ob_limit_desc" to Pair("How long social media and games may be used each day.", "Berapa lama medsos dan game boleh dipakai setiap hari."),
+        "ob_password_hint" to Pair("At least 4 characters. It cannot be recovered if forgotten.", "Minimal 4 karakter. Tidak bisa dipulihkan bila lupa."),
+        "ob_password_show" to Pair("Show password", "Tampilkan password"),
+        "ob_password_hide" to Pair("Hide password", "Sembunyikan password"),
+        "ob_name_label" to Pair("Name (optional)", "Nama (opsional)"),
+        "ob_finish" to Pair("Finish", "Selesai"),
         "social_warn_title" to Pair("Restriction Not Active Yet!", "Pembatasan Belum Aktif!")
     )
     
