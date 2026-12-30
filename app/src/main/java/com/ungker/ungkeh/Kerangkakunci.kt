@@ -3,6 +3,8 @@ package com.ungker.ungkeh
 import android.app.Activity
 import android.content.Context
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -87,7 +89,8 @@ fun KerangkaKunci(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     repeat(total) { i ->
-                        Box(Modifier.weight(1f).height(6.dp).background(waktu.diAtasnya.copy(alpha = if (i < selesai) 1f else 0.3f), CircleShape))
+                        val terisi by animateFloatAsState(if (i < selesai) 1f else 0.3f, tween(400), label = "terisi")
+                        Box(Modifier.weight(1f).height(6.dp).background(waktu.diAtasnya.copy(alpha = terisi), CircleShape))
                     }
                 }
             }

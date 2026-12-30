@@ -193,50 +193,52 @@ fun SocialMediaLockScreen(targetPackage: String?, isWarning: Boolean = false, on
         navigateToHome()
     }
     
-    when (currentState) {
-        SocialMediaLockState.INTRODUCTION -> IntroductionScreen(
-            onStartChallenge = {
-                prefs.setIsInUnlockChallenge(true)
-                currentState = SocialMediaLockState.READING_CHALLENGE
-            },
-            onExit = navigateToHome
-        )
-
-        SocialMediaLockState.READING_CHALLENGE -> ReadingChallengeScreen(
-            onReadMushaf = {
-                val intent = Intent(context, MainActivity::class.java).apply {
-                    putExtra("initial_tab", TAB_QURAN)
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-                }
-                context.startActivity(intent)
-            },
-            onFinished = {
-                currentState = if (userRole == "parent") SocialMediaLockState.PARENT_PASSWORD else SocialMediaLockState.CHOICE_SCREEN
-            },
-            onExit = navigateToHome
-        )
-
-        SocialMediaLockState.CHOICE_SCREEN -> ChoiceScreen(onChooseContinue = handleContinue, onChooseIkhlas = handleIkhlas)
-
-        SocialMediaLockState.PARENT_PASSWORD -> ParentPasswordUnlockScreen(savedPassword = savedPassword, onUnlock = handleContinue)
-
-        SocialMediaLockState.HARD_LOCKED -> HardLockedScreen(onDismiss = navigateToHome)
-
-        SocialMediaLockState.WARNING -> {
-            WarningScreen(
-                targetPackage = targetPackage,
-                onExit = navigateToHome,
-                onEnableProtection = {
-                    // Logic to enable for this app
-                    val sp = context.getSharedPreferences("UNGKER_PREF", Context.MODE_PRIVATE)
-                    val blocked = sp.getStringSet("blocked_apps", emptySet())?.toMutableSet() ?: mutableSetOf()
-                    targetPackage?.let { 
-                        blocked.add(it)
-                        sp.edit { putStringSet("blocked_apps", blocked) }
-                    }
-                    onDismiss()
-                }
+    Ganti(currentState, gerak = ::menutup) { keadaan ->
+        when (keadaan) {
+            SocialMediaLockState.INTRODUCTION -> IntroductionScreen(
+                onStartChallenge = {
+                    prefs.setIsInUnlockChallenge(true)
+                    currentState = SocialMediaLockState.READING_CHALLENGE
+                },
+                onExit = navigateToHome
             )
+
+            SocialMediaLockState.READING_CHALLENGE -> ReadingChallengeScreen(
+                onReadMushaf = {
+                    val intent = Intent(context, MainActivity::class.java).apply {
+                        putExtra("initial_tab", TAB_QURAN)
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                    }
+                    context.startActivity(intent)
+                },
+                onFinished = {
+                    currentState = if (userRole == "parent") SocialMediaLockState.PARENT_PASSWORD else SocialMediaLockState.CHOICE_SCREEN
+                },
+                onExit = navigateToHome
+            )
+
+            SocialMediaLockState.CHOICE_SCREEN -> ChoiceScreen(onChooseContinue = handleContinue, onChooseIkhlas = handleIkhlas)
+
+            SocialMediaLockState.PARENT_PASSWORD -> ParentPasswordUnlockScreen(savedPassword = savedPassword, onUnlock = handleContinue)
+
+            SocialMediaLockState.HARD_LOCKED -> HardLockedScreen(onDismiss = navigateToHome)
+
+            SocialMediaLockState.WARNING -> {
+                WarningScreen(
+                    targetPackage = targetPackage,
+                    onExit = navigateToHome,
+                    onEnableProtection = {
+                        // Logic to enable for this app
+                        val sp = context.getSharedPreferences("UNGKER_PREF", Context.MODE_PRIVATE)
+                        val blocked = sp.getStringSet("blocked_apps", emptySet())?.toMutableSet() ?: mutableSetOf()
+                        targetPackage?.let { 
+                            blocked.add(it)
+                            sp.edit { putStringSet("blocked_apps", blocked) }
+                        }
+                        onDismiss()
+                    }
+                )
+            }
         }
     }
 }
@@ -310,7 +312,7 @@ private fun ReadingChallengeScreen(onReadMushaf: () -> Unit, onFinished: () -> U
             TextButton(onClick = onExit, modifier = Modifier.fillMaxWidth()) { Text(LocaleManager.L("social_lock_exit_short")) }
         }
     ) {
-        Text(LocaleManager.LF("social_read_count", currentPages), style = MaterialTheme.typography.displaySmall, color = greenAccent())
+        AngkaHidup(LocaleManager.LF("social_read_count", currentPages), MaterialTheme.typography.displaySmall, color = greenAccent())
         Spacer(Modifier.height(8.dp))
         Text(LocaleManager.L("social_lock_mushaf_hint"), style = MaterialTheme.typography.bodyLarge, color = textSecC())
     }

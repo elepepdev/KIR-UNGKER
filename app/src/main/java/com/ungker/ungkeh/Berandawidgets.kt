@@ -7,6 +7,10 @@ import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -113,8 +117,9 @@ fun BerandaScreen(
                 AksesAplikasi(sisaMs, r?.terkunci, onTambahWaktu, onPilihAplikasi = { onBukaAplikasi(null) })
                 Spacer(Modifier.height(24.dp))
                 CompatibilityCard()
-                if (r != null) {
-                    if (r.belumAman.isNotEmpty()) {
+                // Baris menyusul setelah datanya terbaca
+                AnimatedVisibility(r != null) { if (r != null) Column {
+                    AnimatedVisibility(r.belumAman.isNotEmpty()) { if (r.belumAman.isNotEmpty()) Column {
                         BarisHariIni(
                             Icons.Default.LockOpen, warnaWaktu(Waktu.MAGHRIB),
                             LocaleManager.L("home_unprotected_title"),
@@ -123,7 +128,7 @@ fun BerandaScreen(
                             r.belumAman.size.toString(),
                         ) { onBukaAplikasi(r.belumAman.first().first) }
                         HorizontalDivider(color = dividerC())
-                    }
+                    } }
                     BarisHariIni(
                         Icons.AutoMirrored.Filled.MenuBook, greenAccent(),
                         LocaleManager.L("home_reading"),
@@ -139,14 +144,14 @@ fun BerandaScreen(
                         r.pemakaian,
                         onBukaStatistik,
                     )
-                }
+                } }
                 Spacer(Modifier.height(24.dp))
                 Text(LocaleManager.L(kutipan), style = MaterialTheme.typography.bodyMedium, color = textSecC())
             }
         }
         // Setelah digulir, pita ini menjaga jam dan baterai tetap terbaca
         val tergulir by remember { derivedStateOf { gulir.value > 0 } }
-        if (tergulir) {
+        AnimatedVisibility(tergulir, enter = fadeIn(), exit = fadeOut()) {
             Box(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(halus(jadwal.langit.waktu.warna)))
         }
     }
@@ -156,7 +161,7 @@ fun BerandaScreen(
 @Composable
 private fun LangitHariIni(jadwal: Jadwal, isDarkMode: Boolean, onToggleDarkMode: () -> Unit) {
     val langit = jadwal.langit
-    val teks = langit.waktu.diAtasnya
+    val teks = halus(langit.waktu.diAtasnya)
     Column(Modifier.fillMaxWidth()) {
         BidangLangit(langit, Modifier.fillMaxWidth()) {
             Row(
@@ -165,22 +170,24 @@ private fun LangitHariIni(jadwal: Jadwal, isDarkMode: Boolean, onToggleDarkMode:
             ) {
                 TombolLokasi(jadwal.kota)
                 IconButton(onClick = onToggleDarkMode) {
-                    Icon(
-                        if (isDarkMode) Icons.Default.LightMode else Icons.Default.DarkMode,
-                        contentDescription = LocaleManager.L(if (isDarkMode) "theme_light" else "theme_dark"),
-                    )
+                    Ganti(isDarkMode) {
+                        Icon(
+                            if (it) Icons.Default.LightMode else Icons.Default.DarkMode,
+                            contentDescription = LocaleManager.L(if (it) "theme_light" else "theme_dark"),
+                        )
+                    }
                 }
             }
         }
         CompositionLocalProvider(LocalContentColor provides teks) {
             Column(Modifier.fillMaxWidth().background(halus(langit.waktu.tanah)).padding(top = 16.dp, bottom = 16.dp)) {
                 Column(Modifier.padding(horizontal = 20.dp).semantics(mergeDescendants = true) {}) {
-                    Text(LocaleManager.prayerLabel(langit.berikutnya.key), style = MaterialTheme.typography.titleLarge)
+                    Ganti(langit.berikutnya) { Text(LocaleManager.prayerLabel(it.key), style = MaterialTheme.typography.titleLarge) }
                     val jam = jadwal.menitLagi / 60
                     val menit = jadwal.menitLagi % 60
-                    Text(
+                    AngkaHidup(
                         if (jam > 0) LocaleManager.LF("home_next_hm", jam, menit) else LocaleManager.LF("home_next_m", menit),
-                        style = MaterialTheme.typography.headlineLarge,
+                        MaterialTheme.typography.headlineLarge,
                     )
                 }
                 Spacer(Modifier.height(16.dp))
@@ -208,10 +215,10 @@ private fun LangitHariIni(jadwal: Jadwal, isDarkMode: Boolean, onToggleDarkMode:
 private fun JamSholat(w: Waktu, jam: String, langit: Langit, modifier: Modifier) {
     val dipilih = w == langit.berikutnya
     val teks = langit.waktu.diAtasnya
-    CompositionLocalProvider(LocalContentColor provides if (dipilih) langit.waktu.tanah else teks) {
+    CompositionLocalProvider(LocalContentColor provides halus(if (dipilih) langit.waktu.tanah else teks)) {
         Column(
             modifier.clip(MaterialTheme.shapes.medium)
-                .background(if (dipilih) teks else Color.Transparent)
+                .background(halus(if (dipilih) teks else teks.copy(alpha = 0f)))
                 .padding(horizontal = if (LocalDensity.current.fontScale > 1.3f) 12.dp else 0.dp, vertical = 8.dp)
                 .semantics(mergeDescendants = true) {},
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -249,7 +256,7 @@ private fun TombolLokasi(kota: String) {
     ) {
         Icon(Icons.Default.LocationOn, contentDescription = LocaleManager.L("home_icon_location"), modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(6.dp))
-        Text(if (mencari) LocaleManager.L("home_searching_location") else kota, style = MaterialTheme.typography.titleSmall)
+        Ganti(if (mencari) LocaleManager.L("home_searching_location") else kota) { Text(it, style = MaterialTheme.typography.titleSmall) }
     }
 
     if (pilihKota) {
@@ -292,13 +299,14 @@ private fun SharedPreferences.simpanLokasi(lat: Double, lng: Double, tz: Int, ko
 @Composable
 private fun AksesAplikasi(sisaMs: Long, terkunci: Int?, onTambahWaktu: () -> Unit, onPilihAplikasi: () -> Unit) {
     val belumAda = terkunci == 0
-    if (sisaMs > 0 && !belumAda) {
+    val sisa by animateFloatAsState((sisaMs / 3_600_000f).coerceIn(0f, 1f), label = "sisa")
+    Ganti(sisaMs > 0 && !belumAda) { adaWaktu -> Column(Modifier.fillMaxWidth()) { if (adaWaktu) {
         val detik = sisaMs / 1000
         Text(LocaleManager.L("home_remaining_time"), style = MaterialTheme.typography.bodyMedium, color = textSecC())
         Text(String.format(Locale.US, "%d:%02d", detik / 60, detik % 60), style = MaterialTheme.typography.displayMedium, color = textPrimC())
         Spacer(Modifier.height(12.dp))
         LinearProgressIndicator(
-            progress = { (sisaMs / 3_600_000f).coerceIn(0f, 1f) },
+            progress = { sisa },
             modifier = Modifier.fillMaxWidth().height(8.dp),
             color = greenAccent(),
             trackColor = trackBg(),
@@ -315,14 +323,14 @@ private fun AksesAplikasi(sisaMs: Long, terkunci: Int?, onTambahWaktu: () -> Uni
             },
             style = MaterialTheme.typography.bodyLarge, color = textSecC(),
         )
-    }
+    } } }
     Spacer(Modifier.height(16.dp))
     Button(
         onClick = if (belumAda) onPilihAplikasi else onTambahWaktu,
         modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
         shape = MaterialTheme.shapes.medium,
     ) {
-        Text(LocaleManager.L(if (belumAda) "home_choose_apps" else "home_add_time"), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+        Ganti(belumAda) { Text(LocaleManager.L(if (it) "home_choose_apps" else "home_add_time"), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center) }
     }
 }
 
@@ -339,7 +347,7 @@ private fun BarisHariIni(ikon: ImageVector, warna: Color, judul: String, keteran
             Text(keterangan, style = MaterialTheme.typography.bodyMedium, color = textSecC())
         }
         Spacer(Modifier.width(12.dp))
-        Text(nilai, style = MaterialTheme.typography.titleLarge, color = warna)
+        AngkaHidup(nilai, MaterialTheme.typography.titleLarge, color = warna)
     }
 }
 
@@ -392,14 +400,12 @@ fun CompatibilityCard() {
 
     val shouldShow = !hasOverlay || !hasUsage || !hasAccessibility || needsBatteryFix || needsAndroid14Fix || needsExactAlarmFix || needsMiuiFix || needsOemReminder
     
-    if (!shouldShow) return
-    
     if (pengungkapan) PengungkapanAksesibilitas(onTolak = { pengungkapan = false }) {
         pengungkapan = false
         CompatibilityUtils.openAccessibilitySettings(context)
     }
 
-    Surface(
+    AnimatedVisibility(shouldShow) { Surface(
         modifier = Modifier.fillMaxWidth().animateContentSize(),
         shape = MaterialTheme.shapes.large,
         color = Waktu.ASHAR.warna,
@@ -484,7 +490,7 @@ fun CompatibilityCard() {
                 )
             }
         }
-    }
+    } }
 }
 
 @Composable

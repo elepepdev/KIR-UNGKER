@@ -118,6 +118,22 @@
         </receiver>
 
         <receiver android:name=".PrayerNotificationReceiver" android:enabled="true" android:exported="false" />
+
+        <receiver android:name=".WidgetSholat" android:exported="false" android:label="@string/widget_sholat">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_sholat" />
+        </receiver>
+
+        <receiver android:name=".WidgetStreak" android:exported="false" android:label="@string/widget_streak">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_streak" />
+        </receiver>
     </application>
 
 </manifest>

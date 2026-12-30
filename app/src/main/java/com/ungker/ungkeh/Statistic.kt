@@ -4,6 +4,8 @@ import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.os.Build
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -178,11 +180,8 @@ fun Long.toHhMm(): String {
     }
 }
 
-/**
- * Hitung streak membaca Quran berturut-turut (hari).
- * Dihitung berdasarkan sesi 'read' dari Mushaf atau 'voice' dari LockActivity.
- */
-fun getReadingStreak(context: Context): Int {
+/** Hari (yyyy-MM-dd) dengan sesi 'read' dari Mushaf atau 'voice' dari LockActivity. */
+fun tanggalBaca(context: Context): Set<String> {
     val sp       = context.getSharedPreferences("UNGKER_PREF", Context.MODE_PRIVATE)
     val sessions = sp.getStringSet("reading_sessions", emptySet()) ?: emptySet()
     val fmtNew   = SimpleDateFormat("yyyyMMdd", Locale.getDefault())   // format baru
@@ -191,7 +190,7 @@ fun getReadingStreak(context: Context): Int {
     // Ambil tanggal unik dari sesi pembacaan (baik read maupun voice)
     // Format baru : "yyyyMMdd_HH_read"   → parts[0] length=8 → parse sebagai yyyyMMdd
     // Format lama : "yyyy-MM-dd_HH_read" → split("_") → ["yyyy","MM","dd","HH","read"] → gabung [0..2]
-    val readDates = sessions
+    return sessions
         .filter { it.endsWith("_read") || it.endsWith("_voice") }
         .mapNotNull { session ->
             val parts = session.split("_")
@@ -209,9 +208,15 @@ fun getReadingStreak(context: Context): Int {
             }
         }
         .toSet()
+}
 
+fun getReadingStreak(context: Context): Int = hitungStreak(tanggalBaca(context), Calendar.getInstance())
+
+/** Hari berturut-turut sampai [hariIni]; hari ini yang belum dibaca tidak memutus streak. */
+fun hitungStreak(readDates: Set<String>, hariIni: Calendar): Int {
+    val fmtOld = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
     var streak = 0
-    val cal = Calendar.getInstance()
+    val cal = hariIni.clone() as Calendar
 
     // Cek mulai dari hari ini mundur ke belakang
     for (offset in 0..365) {
@@ -270,11 +275,15 @@ private val TINGGI_BATANG = 120.dp
 
 @Composable
 fun RingkasanPemakaian(p: Pemakaian?, batasMs: Long) {
-    if (p == null) {
+    Ganti(p) {
         // Setinggi grafik, supaya daftar aplikasi di bawahnya tidak melompat
-        Box(Modifier.fillMaxWidth().height(320.dp), Alignment.Center) { CircularProgressIndicator() }
-        return
+        if (it == null) Box(Modifier.fillMaxWidth().height(320.dp), Alignment.Center) { CircularProgressIndicator() }
+        else Column { IsiRingkasan(it, batasMs) }
     }
+}
+
+@Composable
+private fun IsiRingkasan(p: Pemakaian, batasMs: Long) {
     // Menit bulat, supaya terpakai + sisa = batas dan warna batang sejalan dengan teksnya
     val mingguan = p.mingguan.map { it / 60_000 * 60_000 }
     val hariIni = mingguan[0]
@@ -296,6 +305,8 @@ fun RingkasanPemakaian(p: Pemakaian?, batasMs: Long) {
 private fun GrafikMingguan(mingguan: List<Long>, batasMs: Long) {
     val skala = maxOf(mingguan.max(), batasMs, 1L).toFloat()
     val garis = textMutC()
+    val tumbuh = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { tumbuh.animateTo(1f, tween(500)) }
     val hari = listOf("stat_day_sun", "stat_day_mon", "stat_day_tue", "stat_day_wed", "stat_day_thu", "stat_day_fri", "stat_day_sat")
     val nama = (0..6).map { lalu ->
         val c = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -lalu) }
@@ -318,7 +329,7 @@ private fun GrafikMingguan(mingguan: List<Long>, batasMs: Long) {
                 Text(ms.toHhMm(), style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center, color = if (lalu == 0) textPrimC() else textSecC(), modifier = Modifier.background(pageBg()))
                 Spacer(Modifier.height(4.dp))
                 Box(
-                    Modifier.width(28.dp).height(maxOf(TINGGI_BATANG * (ms / skala), 2.dp))
+                    Modifier.width(28.dp).height(maxOf(TINGGI_BATANG * (ms / skala) * tumbuh.value, 2.dp))
                         .alpha(if (lalu == 0) 1f else 0.55f)
                         .background(if (ms > batasMs) MaterialTheme.colorScheme.error else greenAccent(), RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
                 )

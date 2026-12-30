@@ -1,5 +1,7 @@
 package com.ungker.ungkeh
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
@@ -9,7 +11,10 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -18,6 +23,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 val LocalIsDarkMode = compositionLocalOf { false }
+
+/** 0 = terang, 1 = gelap; di antaranya hanya selama tombol mode gelap baru ditekan. */
+private val LocalGelap = compositionLocalOf { 0f }
 
 // Arah desain dan alasan warna: plan/README.md
 object DarkTheme {
@@ -52,34 +60,33 @@ object LightTheme {
     val divider     = Color(0xFFE0E8F3)
 }
 
-private val LightColors = lightColorScheme(
-    primary = LightTheme.green, onPrimary = LightTheme.onGreen,
-    primaryContainer = LightTheme.greenBg, onPrimaryContainer = LightTheme.textPrimary,
-    secondary = LightTheme.textSecond, onSecondary = Color.White,
-    secondaryContainer = LightTheme.bgCardAlt, onSecondaryContainer = LightTheme.textPrimary,
-    background = LightTheme.bgPage, onBackground = LightTheme.textPrimary,
-    surface = LightTheme.bgPage, onSurface = LightTheme.textPrimary,
-    surfaceVariant = LightTheme.bgCardAlt, onSurfaceVariant = LightTheme.textSecond,
-    surfaceContainerLowest = LightTheme.bgCard, surfaceContainerLow = LightTheme.bgCard,
-    surfaceContainer = LightTheme.bgCard, surfaceContainerHigh = LightTheme.bgCard,
-    surfaceContainerHighest = LightTheme.bgCardAlt,
-    outline = LightTheme.textMuted, outlineVariant = LightTheme.border,
-    error = LightTheme.red, onError = Color.White,
-)
+// Color.lerp membulatkan lewat ruang warna lain, jadi kedua ujungnya dikembalikan apa adanya
+private fun campur(terang: Color, malam: Color, gelap: Float) = when (gelap) { 0f -> terang; 1f -> malam; else -> lerp(terang, malam, gelap) }
 
-private val DarkColors = darkColorScheme(
-    primary = DarkTheme.green, onPrimary = DarkTheme.onGreen,
-    primaryContainer = DarkTheme.greenBg, onPrimaryContainer = DarkTheme.textPrimary,
-    secondary = DarkTheme.textSecond, onSecondary = DarkTheme.bgPage,
-    secondaryContainer = DarkTheme.bgCardAlt, onSecondaryContainer = DarkTheme.textPrimary,
-    background = DarkTheme.bgPage, onBackground = DarkTheme.textPrimary,
-    surface = DarkTheme.bgPage, onSurface = DarkTheme.textPrimary,
-    surfaceVariant = DarkTheme.bgCardAlt, onSurfaceVariant = DarkTheme.textSecond,
-    surfaceContainerLowest = DarkTheme.bgCard, surfaceContainerLow = DarkTheme.bgCard,
-    surfaceContainer = DarkTheme.bgCard, surfaceContainerHigh = DarkTheme.bgCard,
-    surfaceContainerHighest = DarkTheme.bgCardAlt,
-    outline = DarkTheme.textMuted, outlineVariant = DarkTheme.border,
-    error = DarkTheme.red, onError = DarkTheme.bgPage,
+private fun skema(gelap: Float) = (if (gelap < 0.5f) lightColorScheme() else darkColorScheme()).copy(
+    primary = campur(LightTheme.green, DarkTheme.green, gelap),
+    onPrimary = campur(LightTheme.onGreen, DarkTheme.onGreen, gelap),
+    primaryContainer = campur(LightTheme.greenBg, DarkTheme.greenBg, gelap),
+    onPrimaryContainer = campur(LightTheme.textPrimary, DarkTheme.textPrimary, gelap),
+    secondary = campur(LightTheme.textSecond, DarkTheme.textSecond, gelap),
+    onSecondary = campur(Color.White, DarkTheme.bgPage, gelap),
+    secondaryContainer = campur(LightTheme.bgCardAlt, DarkTheme.bgCardAlt, gelap),
+    onSecondaryContainer = campur(LightTheme.textPrimary, DarkTheme.textPrimary, gelap),
+    background = campur(LightTheme.bgPage, DarkTheme.bgPage, gelap),
+    onBackground = campur(LightTheme.textPrimary, DarkTheme.textPrimary, gelap),
+    surface = campur(LightTheme.bgPage, DarkTheme.bgPage, gelap),
+    onSurface = campur(LightTheme.textPrimary, DarkTheme.textPrimary, gelap),
+    surfaceVariant = campur(LightTheme.bgCardAlt, DarkTheme.bgCardAlt, gelap),
+    onSurfaceVariant = campur(LightTheme.textSecond, DarkTheme.textSecond, gelap),
+    surfaceContainerLowest = campur(LightTheme.bgCard, DarkTheme.bgCard, gelap),
+    surfaceContainerLow = campur(LightTheme.bgCard, DarkTheme.bgCard, gelap),
+    surfaceContainer = campur(LightTheme.bgCard, DarkTheme.bgCard, gelap),
+    surfaceContainerHigh = campur(LightTheme.bgCard, DarkTheme.bgCard, gelap),
+    surfaceContainerHighest = campur(LightTheme.bgCardAlt, DarkTheme.bgCardAlt, gelap),
+    outline = campur(LightTheme.textMuted, DarkTheme.textMuted, gelap),
+    outlineVariant = campur(LightTheme.border, DarkTheme.border, gelap),
+    error = campur(LightTheme.red, DarkTheme.red, gelap),
+    onError = campur(Color.White, DarkTheme.bgPage, gelap),
 )
 
 private val Gabarito = FontFamily(Font(R.font.gabarito_semibold, FontWeight.SemiBold))
@@ -120,9 +127,10 @@ private val UngkerShapes = Shapes(
 /** Satu-satunya tema aplikasi; dipakai semua activity. */
 @Composable
 fun UngkerTheme(isDarkMode: Boolean, content: @Composable () -> Unit) {
-    CompositionLocalProvider(LocalIsDarkMode provides isDarkMode) {
+    val gelap by animateFloatAsState(if (isDarkMode) 1f else 0f, tween(300), label = "gelap")
+    CompositionLocalProvider(LocalIsDarkMode provides isDarkMode, LocalGelap provides gelap) {
         MaterialTheme(
-            colorScheme = if (isDarkMode) DarkColors else LightColors,
+            colorScheme = remember(gelap) { skema(gelap) },
             typography = UngkerTypography,
             shapes = UngkerShapes,
             content = content,
@@ -131,27 +139,30 @@ fun UngkerTheme(isDarkMode: Boolean, content: @Composable () -> Unit) {
 }
 
 @Composable
-fun cardBg()      = if (LocalIsDarkMode.current) DarkTheme.bgCard      else LightTheme.bgCard
+fun campurTema(terang: Color, malam: Color) = campur(terang, malam, LocalGelap.current)
+
 @Composable
-fun cardAltBg()   = if (LocalIsDarkMode.current) DarkTheme.bgCardAlt   else LightTheme.bgCardAlt
+fun cardBg()      = campur(LightTheme.bgCard, DarkTheme.bgCard, LocalGelap.current)
 @Composable
-fun pageBg()      = if (LocalIsDarkMode.current) DarkTheme.bgPage      else LightTheme.bgPage
+fun cardAltBg()   = campur(LightTheme.bgCardAlt, DarkTheme.bgCardAlt, LocalGelap.current)
 @Composable
-fun textPrimC()   = if (LocalIsDarkMode.current) DarkTheme.textPrimary else LightTheme.textPrimary
+fun pageBg()      = campur(LightTheme.bgPage, DarkTheme.bgPage, LocalGelap.current)
 @Composable
-fun textSecC()    = if (LocalIsDarkMode.current) DarkTheme.textSecond  else LightTheme.textSecond
+fun textPrimC()   = campur(LightTheme.textPrimary, DarkTheme.textPrimary, LocalGelap.current)
 @Composable
-fun textMutC()    = if (LocalIsDarkMode.current) DarkTheme.textMuted   else LightTheme.textMuted
+fun textSecC()    = campur(LightTheme.textSecond, DarkTheme.textSecond, LocalGelap.current)
 @Composable
-fun trackBg()     = if (LocalIsDarkMode.current) DarkTheme.bgTrack     else LightTheme.bgTrack
+fun textMutC()    = campur(LightTheme.textMuted, DarkTheme.textMuted, LocalGelap.current)
 @Composable
-fun greenAccent() = if (LocalIsDarkMode.current) DarkTheme.green       else LightTheme.green
+fun trackBg()     = campur(LightTheme.bgTrack, DarkTheme.bgTrack, LocalGelap.current)
 @Composable
-fun greenBgC()    = if (LocalIsDarkMode.current) DarkTheme.greenBg     else LightTheme.greenBg
+fun greenAccent() = campur(LightTheme.green, DarkTheme.green, LocalGelap.current)
 @Composable
-fun dividerC()    = if (LocalIsDarkMode.current) DarkTheme.divider     else LightTheme.divider
+fun greenBgC()    = campur(LightTheme.greenBg, DarkTheme.greenBg, LocalGelap.current)
+@Composable
+fun dividerC()    = campur(LightTheme.divider, DarkTheme.divider, LocalGelap.current)
 /** Teks "hampir benar"; kuning Ashar terlalu pucat di latar terang. */
 @Composable
-fun hampirC()    = if (LocalIsDarkMode.current) Color(0xFFF4B223) else Color(0xFF9A5B00)
+fun hampirC()    = campur(Color(0xFF9A5B00), Color(0xFFF4B223), LocalGelap.current)
 @Composable
-fun borderC()     = if (LocalIsDarkMode.current) DarkTheme.border      else LightTheme.border
+fun borderC()     = campur(LightTheme.border, DarkTheme.border, LocalGelap.current)

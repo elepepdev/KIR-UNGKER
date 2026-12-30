@@ -1,3 +1,10 @@
 <resources>
     <string name="accessibility_service_description">Layanan ini digunakan HANYA untuk mendeteksi aplikasi apa yang sedang dibuka agar fitur pengunci Al-Qur\'an bisa muncul secara stabil. Ungker TIDAK membaca, mengumpulkan, atau mengirimkan data konten layarmu ke mana pun.</string>
+    <string name="widget_sholat">Jadwal sholat</string>
+    <string name="widget_sholat_desc">Sholat berikutnya, hitung mundur, dan jadwal hari ini</string>
+    <string name="widget_streak">Streak membaca</string>
+    <string name="widget_streak_desc">Berapa hari berturut-turut kamu membaca Al-Qur\'an</string>
+    <string name="widget_contoh_sholat">Dzuhur</string>
+    <string name="widget_contoh_streak">12 hari</string>
+    <string name="widget_contoh_pesan">Sudah baca</string>
 </resources>

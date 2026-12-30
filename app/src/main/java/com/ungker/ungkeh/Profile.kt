@@ -4,6 +4,9 @@ import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -181,8 +184,8 @@ private val SEMUA_LENCANA = listOf(
 
 @Composable
 private fun BarisLencana(lencana: Lencana, terbuka: Boolean) {
-    val latar = if (terbuka) lencana.warna else cardAltBg()
-    val tinta = if (!terbuka) textMutC() else Color.White
+    val latar by animateColorAsState(if (terbuka) lencana.warna else cardAltBg(), tween(600), label = "latar")
+    val tinta by animateColorAsState(if (!terbuka) textMutC() else Color.White, tween(600), label = "tinta")
     Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp).semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
         Canvas(Modifier.size(64.dp)) {
             drawCircle(latar)
@@ -193,9 +196,8 @@ private fun BarisLencana(lencana: Lencana, terbuka: Boolean) {
             Text(LocaleManager.L(lencana.key), style = MaterialTheme.typography.titleMedium)
             Text(LocaleManager.L(lencana.key + "_desc"), style = MaterialTheme.typography.bodyMedium, color = textSecC())
         }
-        if (terbuka) {
-            Spacer(Modifier.width(12.dp))
-            Icon(Icons.Default.Check, LocaleManager.L("profile_badge_earned"), tint = greenAccent())
+        AnimatedVisibility(terbuka) {
+            Icon(Icons.Default.Check, LocaleManager.L("profile_badge_earned"), tint = greenAccent(), modifier = Modifier.padding(start = 12.dp))
         }
     }
 }
@@ -240,7 +242,7 @@ private fun JudulBagian(key: String) {
 @Composable
 private fun Angka(nilai: String, key: String) {
     Column(Modifier.semantics(mergeDescendants = true) {}) {
-        Text(nilai, style = MaterialTheme.typography.headlineMedium)
+        AngkaHidup(nilai, MaterialTheme.typography.headlineMedium)
         Text(LocaleManager.L(key), style = MaterialTheme.typography.bodyMedium, color = textSecC())
     }
 }
@@ -353,7 +355,7 @@ private fun Pengaturan(onToggleDarkMode: () -> Unit) {
     JudulBagian("settings_group_prayer")
     Fitur("feature_sholat_lock_enabled", "settings_sholat_lock")
     Fitur("feature_prayer_notification_enabled", "settings_prayer_notif")
-    if (fitur["feature_prayer_notification_enabled"] == true) {
+    AnimatedVisibility(fitur["feature_prayer_notification_enabled"] == true) {
         Column(Modifier.padding(horizontal = 20.dp)) {
             Text(LocaleManager.LF("settings_notif_before", menit), style = MaterialTheme.typography.bodyLarge)
             Slider(

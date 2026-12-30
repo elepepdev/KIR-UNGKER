@@ -546,6 +546,13 @@ object LocaleManager {
         "about_fonts" to Pair("Font licenses", "Lisensi huruf"),
         "about_fonts_desc" to Pair("Gabarito and Amiri Quran, SIL Open Font License", "Gabarito dan Amiri Quran, SIL Open Font License"),
         "about_close" to Pair("Close", "Tutup"),
+        "widget_countdown" to Pair("in %s", "%s lagi"),
+        "widget_streak_one" to Pair("1 day", "1 hari"),
+        "widget_streak_days" to Pair("{0} days", "{0} hari"),
+        "widget_streak_done" to Pair("Read today", "Sudah baca"),
+        "widget_streak_pending" to Pair("Not read yet", "Belum baca"),
+        "widget_streak_urgent" to Pair("Read tonight", "Baca malam ini"),
+        "widget_streak_start" to Pair("Start today", "Mulai hari ini"),
         "social_warn_title" to Pair("Restriction Not Active Yet!", "Pembatasan Belum Aktif!")
     )
     

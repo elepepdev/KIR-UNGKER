@@ -163,71 +163,72 @@ fun DeepFrictionScreen(
         true
     }
 
-    val response = aiResponse
-    if (response == null) {
-        KerangkaKunci(
-            judul = LocaleManager.LF("df_question", appName),
-            aksi = {
-                Button(
-                    onClick = {
-                        isLoading = true
-                        scope.launch {
-                            aiResponse = ClaudeApiClient.getWarmResponse(reasonText)
-                            isLoading = false
+    Ganti(aiResponse, gerak = ::menutup) { response ->
+        if (response == null) {
+            KerangkaKunci(
+                judul = LocaleManager.LF("df_question", appName),
+                aksi = {
+                    Button(
+                        onClick = {
+                            isLoading = true
+                            scope.launch {
+                                aiResponse = ClaudeApiClient.getWarmResponse(reasonText)
+                                isLoading = false
 
-                            delay(3000)
-                            countdown = 3
-                            while (countdown > 0) {
-                                delay(1000)
-                                countdown--
+                                delay(3000)
+                                countdown = 3
+                                while (countdown > 0) {
+                                    delay(1000)
+                                    countdown--
+                                }
+                                onSuccess()
                             }
-                            onSuccess()
-                        }
-                    },
-                    modifier = TombolPenuh,
-                    enabled = !isLoading && isValid,
+                        },
+                        modifier = TombolPenuh,
+                        enabled = !isLoading && isValid,
+                        shape = MaterialTheme.shapes.medium
+                    ) {
+                        Ganti(isLoading) { if (it) CircularProgressIndicator(Modifier.size(24.dp), color = LocalContentColor.current)
+                        else Text(LocaleManager.L("df_submit"), style = MaterialTheme.typography.titleMedium) }
+                    }
+                    TextButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) { Text(LocaleManager.L("df_cancel")) }
+                }
+            ) {
+                appIcon?.let {
+                    Image(
+                        bitmap = remember(it) { it.toBitmap(120, 120).asImageBitmap() },
+                        contentDescription = null,
+                        modifier = Modifier.size(56.dp).clip(MaterialTheme.shapes.medium)
+                    )
+                    Spacer(Modifier.height(16.dp))
+                }
+                OutlinedTextField(
+                    value = reasonText,
+                    onValueChange = { reasonText = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    placeholder = { Text(LocaleManager.L("df_placeholder")) },
+                    minLines = 4,
                     shape = MaterialTheme.shapes.medium
-                ) {
-                    if (isLoading) CircularProgressIndicator(Modifier.size(24.dp), color = LocalContentColor.current)
-                    else Text(LocaleManager.L("df_submit"), style = MaterialTheme.typography.titleMedium)
-                }
-                TextButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) { Text(LocaleManager.L("df_cancel")) }
-            }
-        ) {
-            appIcon?.let {
-                Image(
-                    bitmap = remember(it) { it.toBitmap(120, 120).asImageBitmap() },
-                    contentDescription = null,
-                    modifier = Modifier.size(56.dp).clip(MaterialTheme.shapes.medium)
                 )
-                Spacer(Modifier.height(16.dp))
             }
-            OutlinedTextField(
-                value = reasonText,
-                onValueChange = { reasonText = it },
-                modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text(LocaleManager.L("df_placeholder")) },
-                minLines = 4,
-                shape = MaterialTheme.shapes.medium
-            )
-        }
-    } else {
-        KerangkaKunci(
-            judul = LocaleManager.L("df_ai_header"),
-            tengah = true,
-            aksi = {
-                OutlinedButton(onClick = onCancel, modifier = TombolPenuh, shape = MaterialTheme.shapes.medium) {
-                    Text(LocaleManager.L("df_cancel_button"), style = MaterialTheme.typography.titleMedium)
+        } else {
+            KerangkaKunci(
+                judul = LocaleManager.L("df_ai_header"),
+                tengah = true,
+                aksi = {
+                    OutlinedButton(onClick = onCancel, modifier = TombolPenuh, shape = MaterialTheme.shapes.medium) {
+                        Text(LocaleManager.L("df_cancel_button"), style = MaterialTheme.typography.titleMedium)
+                    }
                 }
-            }
-        ) {
-            Text(response, style = MaterialTheme.typography.headlineSmall)
-            Spacer(Modifier.height(32.dp))
-            if (countdown > 0) {
-                Text(LocaleManager.LF("df_countdown", appName), color = textSecC())
-                Text("$countdown", style = MaterialTheme.typography.displayLarge, color = greenAccent())
-            } else if (countdown == 0) {
-                Text(LocaleManager.L("df_success"), style = MaterialTheme.typography.titleLarge, color = greenAccent())
+            ) {
+                Text(response, style = MaterialTheme.typography.headlineSmall)
+                Spacer(Modifier.height(32.dp))
+                if (countdown > 0) {
+                    Text(LocaleManager.LF("df_countdown", appName), color = textSecC())
+                    AngkaHidup("$countdown", MaterialTheme.typography.displayLarge, color = greenAccent())
+                } else if (countdown == 0) {
+                    Text(LocaleManager.L("df_success"), style = MaterialTheme.typography.titleLarge, color = greenAccent())
+                }
             }
         }
     }

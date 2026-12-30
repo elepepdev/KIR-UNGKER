@@ -164,8 +164,9 @@ class LockActivity : ComponentActivity() {
                 LaunchedEffect(Unit) { isOffline = !isOnline(context) }
 
                 val onBack: (() -> Unit)? = if (targetPackage == null) ({ finish() }) else null
-                if (isOffline || forceGameMode) SusunKataGame(onBack)
-                else LayarPengunciSuara(onBack, onSwitchToGame = { forceGameMode = true })
+                Ganti(isOffline || forceGameMode, gerak = ::menutup) {
+                    if (it) SusunKataGame(onBack) else LayarPengunciSuara(onBack, onSwitchToGame = { forceGameMode = true })
+                }
             }
         }
     }
@@ -290,12 +291,13 @@ class LockActivity : ComponentActivity() {
             total = 3,
             onBack = onBack
         ) {
-            val currentTarget = daftarAyatTarget.getOrNull(indexAyatSekarang)
-            if (currentTarget == null) {
-                CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally))
-                return@KerangkaKunci
-            }
-            key(indexAyatSekarang) {
+            // Lewat nomornya, bukan ayatnya: dua ayat acak bisa sama
+            Ganti(if (daftarAyatTarget.isEmpty()) -1 else indexAyatSekarang, gerak = { geser(maju = true) }) { nomor -> Column(Modifier.fillMaxWidth()) {
+                val currentTarget = daftarAyatTarget.getOrNull(nomor)
+                if (currentTarget == null) {
+                    CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally))
+                    return@Column
+                }
                 val correctWords = remember {
                     dbHelper.cleanVerseForQuiz(currentTarget.second).split(Regex("\\s+")).filter { it.isNotBlank() }
                 }
@@ -331,27 +333,19 @@ class LockActivity : ComponentActivity() {
                         .background(cardAltBg(), MaterialTheme.shapes.large)
                         .padding(12.dp)
                 ) {
-                    StableFlowLayout(modifier = Modifier.fillMaxWidth(), arabRtl = true, hSpacing = 8.dp, vSpacing = 8.dp) {
-                        selectedWords.forEachIndexed { i, word ->
-                            UbinKata(word, benar = if (isError) word == correctWords[i] else null) {
-                                if (!isSuccess) {
-                                    availableWords.add(selectedWords.removeAt(i))
-                                    isError = false
-                                }
-                            }
-                        }
-                    }
-                }
-                Spacer(Modifier.height(24.dp))
-                StableFlowLayout(modifier = Modifier.fillMaxWidth(), centered = true, hSpacing = 8.dp, vSpacing = 8.dp) {
-                    availableWords.forEachIndexed { i, word ->
-                        UbinKata(word) {
-                            selectedWords.add(availableWords.removeAt(i))
+                    UbinUbin(selectedWords, susunan = true, benar = { i, word -> if (isError) word == correctWords[i] else null }) { i ->
+                        if (!isSuccess) {
+                            availableWords.add(selectedWords.removeAt(i))
                             isError = false
                         }
                     }
                 }
-            }
+                Spacer(Modifier.height(24.dp))
+                UbinUbin(availableWords, susunan = false) { i ->
+                    selectedWords.add(availableWords.removeAt(i))
+                    isError = false
+                }
+            } }
         }
 
         AnimatedVisibility(visible = isSuccess, enter = fadeIn()) { LayarBerhasil(isGameMode = true) }
@@ -705,7 +699,7 @@ class LockActivity : ComponentActivity() {
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth().heightIn(max = 76.dp).verticalScroll(rememberScrollState())
                 )
-                if (sttUnavailable) {
+                Ganti(sttUnavailable) { tanpaSuara -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { if (tanpaSuara) {
                     // Tanpa pengenal suara, susun kata adalah satu-satunya jalan keluar
                     Button(onClick = onSwitchToGame, modifier = TombolPenuh, shape = MaterialTheme.shapes.medium) {
                         Text(LocaleManager.L("lock_voice_alternative"), style = MaterialTheme.typography.titleMedium)
@@ -725,7 +719,7 @@ class LockActivity : ComponentActivity() {
                         }
                     }
                     TextButton(onClick = onSwitchToGame, modifier = Modifier.fillMaxWidth()) { Text(LocaleManager.L("lock_cannot_speak")) }
-                }
+                } } }
             }
         ) {
             AnimatedContent(
@@ -792,9 +786,11 @@ class LockActivity : ComponentActivity() {
             shape = RoundedCornerShape(sudut),
             colors = ButtonDefaults.buttonColors(containerColor = warna, contentColor = if (merekam) Waktu.ASHAR.diAtasnya else MaterialTheme.colorScheme.onPrimary)
         ) {
-            Icon(if (merekam) Icons.Default.Check else Icons.Default.Mic, contentDescription = null)
-            Spacer(Modifier.width(8.dp))
-            Text(LocaleManager.L(if (merekam) "lock_finish_check" else "lock_start_reading"), style = MaterialTheme.typography.titleMedium)
+            Ganti(merekam) { Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(if (it) Icons.Default.Check else Icons.Default.Mic, contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+                Text(LocaleManager.L(if (it) "lock_finish_check" else "lock_start_reading"), style = MaterialTheme.typography.titleMedium)
+            } }
         }
     }
 }

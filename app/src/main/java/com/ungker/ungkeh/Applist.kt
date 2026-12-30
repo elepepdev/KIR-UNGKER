@@ -5,6 +5,8 @@ import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.os.Build
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -18,7 +20,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
@@ -135,9 +136,9 @@ fun LayarScreen(keDaftar: Boolean, sorotPaket: String?) {
         }
         if (aplikasi == null) return@LazyColumn
         item(key = "terkunci") {
-            Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 20.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.animateItem().fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 20.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(LocaleManager.LF("screen_locked", dikunci.size), style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
+                    AngkaHidup(LocaleManager.LF("screen_locked", dikunci.size), MaterialTheme.typography.titleLarge, Modifier.semantics { heading() })
                     Text(
                         if (terkunci.isEmpty()) LocaleManager.L("screen_none_locked")
                         else LocaleManager.LF("screen_locked_used", pemakaian?.perPaket.orEmpty().filterKeys { it in terkunci }.values.sum().toHhMm()),
@@ -146,7 +147,7 @@ fun LayarScreen(keDaftar: Boolean, sorotPaket: String?) {
                 }
                 if (tampil.isNotEmpty()) {
                     TextButton(onClick = { if (bebas.isEmpty()) akanDibuka = dikunci else simpan(terkunci + bebas.map { it.packageName }) }) {
-                        Text(LocaleManager.L(if (bebas.isEmpty()) "screen_unlock_all" else "screen_lock_all"))
+                        Ganti(bebas.isEmpty()) { Text(LocaleManager.L(if (it) "screen_unlock_all" else "screen_lock_all")) }
                     }
                 }
             }
@@ -157,18 +158,18 @@ fun LayarScreen(keDaftar: Boolean, sorotPaket: String?) {
         if (bebas.isNotEmpty()) item(key = "bebas") {
             Text(
                 LocaleManager.LF("screen_unlocked", bebas.size), style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 4.dp).semantics { heading() }
+                modifier = Modifier.animateItem().padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 4.dp).semantics { heading() }
             )
         }
         items(bebas, key = { it.packageName }) { app ->
             BarisAplikasi(app, false, pemakaian?.perPaket?.get(app.packageName), app.packageName == sorotPaket, Modifier.animateItem()) { simpan(terkunci + app.packageName) }
         }
         if (tampil.isEmpty() && cari.isNotBlank()) item(key = "kosong") {
-            Text(LocaleManager.LF("screen_no_match", cari.trim()), style = MaterialTheme.typography.bodyLarge, color = textSecC(), modifier = Modifier.padding(20.dp))
+            Text(LocaleManager.LF("screen_no_match", cari.trim()), style = MaterialTheme.typography.bodyLarge, color = textSecC(), modifier = Modifier.animateItem().padding(20.dp))
         }
         pemakaian?.takeIf { cari.isBlank() }?.let { p ->
             item(key = "rincian") {
-                Column(Modifier.padding(horizontal = 20.dp)) {
+                Column(Modifier.animateItem().padding(horizontal = 20.dp)) {
                     HorizontalDivider(Modifier.padding(vertical = 24.dp), color = dividerC())
                     RincianPemakaian(p, batasMs)
                 }
@@ -186,14 +187,16 @@ fun BarisAplikasi(app: AppInfo, terkunci: Boolean, dipakaiMs: Long?, sorot: Bool
                 .getOrNull()?.also { iconCache[app.packageName] = it }
         }
     }
+    val muncul by animateFloatAsState(if (ikon != null) 1f else 0f, label = "ikon")
+    val latar by animateColorAsState(if (sorot) cardAltBg() else cardAltBg().copy(alpha = 0f), label = "sorot")
     Row(
         modifier.fillMaxWidth()
-            .background(if (sorot) cardAltBg() else Color.Transparent)
+            .background(latar)
             .toggleable(terkunci, role = Role.Switch) { onUbah() }
             .heightIn(min = 64.dp).padding(horizontal = tepi, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(Modifier.size(40.dp)) { ikon?.let { Image(it, contentDescription = null, Modifier.fillMaxSize()) } }
+        Box(Modifier.size(40.dp)) { ikon?.let { Image(it, contentDescription = null, Modifier.fillMaxSize(), alpha = muncul) } }
         Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {
             Text(app.name, style = MaterialTheme.typography.titleMedium)
@@ -218,8 +221,8 @@ private fun DialogBukaKunci(aplikasi: List<AppInfo>, onBatal: () -> Unit, onBuka
     AlertDialog(
         onDismissRequest = onBatal,
         title = { Text(if (aplikasi.size > 1) LocaleManager.LF("screen_unlock_many", aplikasi.size) else LocaleManager.LF("screen_unlock_one", aplikasi[0].name)) },
-        text = { Text(LocaleManager.L(if (langkah == 1) "confirm_unblock" else "confirm_warning"), style = MaterialTheme.typography.bodyLarge) },
-        confirmButton = { TextButton(onClick = { langkah++ }) { Text(LocaleManager.L(if (langkah == 1) "confirm_yes" else "confirm_still")) } },
+        text = { Ganti(langkah) { Text(LocaleManager.L(if (it == 1) "confirm_unblock" else "confirm_warning"), style = MaterialTheme.typography.bodyLarge) } },
+        confirmButton = { TextButton(onClick = { langkah++ }) { Ganti(langkah) { Text(LocaleManager.L(if (it == 1) "confirm_yes" else "confirm_still")) } } },
         dismissButton = { Button(onClick = onBatal) { Text(LocaleManager.L("screen_keep_locked")) } }
     )
 }

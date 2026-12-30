@@ -45,6 +45,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.edit
@@ -80,6 +81,8 @@ fun getJuzOfPage(page: Int): Int {
 fun akhirJuz(juz: Int) = JUZ_PAGE_START.getOrNull(juz)?.minus(1) ?: JUMLAH_HALAMAN
 
 private const val JUMLAH_HALAMAN = 604
+private const val DAFTAR = -1
+private const val SUSUN_AYAT = -2
 private val UKURAN_AYAT = 20..44
 private const val LANGKAH_UKURAN = 4
 
@@ -87,21 +90,31 @@ private fun bacaPenanda(sp: SharedPreferences) =
     sp.getStringSet("mushaf_bookmarks", emptySet())?.mapNotNull { it.toIntOrNull() }?.toSet() ?: emptySet()
 
 @Composable
-fun QuranScreen(onHideNavBar: (Boolean) -> Unit = {}) {
+fun QuranScreen(bawah: Dp, onHideNavBar: (Boolean) -> Unit) {
     val context  = LocalContext.current
     val dbHelper = remember(context) { QuranDatabaseHelper(context) }
-    var halaman by rememberSaveable { mutableIntStateOf(-1) }
+    var halaman by rememberSaveable { mutableIntStateOf(DAFTAR) }
     var showSambungAyat by rememberSaveable { mutableStateOf(false) }
 
-    when {
-        halaman != -1   -> PembacaMushaf(halaman, dbHelper, onHalaman = { halaman = it }, onBack = { halaman = -1 }, onHideNavBar = onHideNavBar)
-        showSambungAyat -> SambungAyatScreen(dbHelper = dbHelper, onBack = { showSambungAyat = false }, onHideNavBar = onHideNavBar, isMushafTab = true)
-        else -> DaftarMushaf(onBuka = { halaman = it }, onSusunAyat = { showSambungAyat = true })
+    // Nomor halaman saat membaca, selain itu DAFTAR atau SUSUN_AYAT
+    val layar = if (halaman != DAFTAR) halaman else if (showSambungAyat) SUSUN_AYAT else DAFTAR
+    LaunchedEffect(layar != DAFTAR) { onHideNavBar(layar != DAFTAR) }
+    DisposableEffect(Unit) { onDispose { onHideNavBar(false) } }
+
+    AnimatedContent(
+        layar, transitionSpec = { geser(maju = targetState != DAFTAR) }, label = "Quran",
+        contentKey = { it.coerceAtMost(0) } // ganti halaman ditangani PembacaMushaf
+    ) { l ->
+        when (l) {
+            DAFTAR -> DaftarMushaf(bawah, onBuka = { halaman = it }, onSusunAyat = { showSambungAyat = true })
+            SUSUN_AYAT -> SambungAyatScreen(dbHelper = dbHelper, onBack = { showSambungAyat = false }, isMushafTab = true)
+            else -> PembacaMushaf(l, dbHelper, onHalaman = { halaman = it }, onBack = { halaman = DAFTAR })
+        }
     }
 }
 
 @Composable
-private fun DaftarMushaf(onBuka: (Int) -> Unit, onSusunAyat: () -> Unit) {
+private fun DaftarMushaf(bawah: Dp, onBuka: (Int) -> Unit, onSusunAyat: () -> Unit) {
     val context = LocalContext.current
     val sp = remember { context.getSharedPreferences("UNGKER_PREF", Context.MODE_PRIVATE) }
     val terakhir = remember { sp.getInt("mushaf_last_page", -1) }
@@ -109,7 +122,7 @@ private fun DaftarMushaf(onBuka: (Int) -> Unit, onSusunAyat: () -> Unit) {
     var streak by remember { mutableIntStateOf(0) }
     LaunchedEffect(Unit) { streak = withContext(Dispatchers.IO) { getReadingStreak(context) } }
 
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 20.dp)) {
+    LazyColumn(Modifier.fillMaxSize().statusBarsPadding(), contentPadding = PaddingValues(top = 20.dp, bottom = 20.dp + bawah)) {
         item {
             Column(Modifier.padding(horizontal = 20.dp)) {
                 Text(LocaleManager.L("mushaf_title"), style = MaterialTheme.typography.headlineLarge)
@@ -206,16 +219,12 @@ private fun KeHalaman(onBuka: (Int) -> Unit) {
 
 /** Membaca memenuhi layar: bar sistem dan bar aplikasi hilang saat menggulir, muncul lagi saat diketuk atau di akhir halaman. */
 @Composable
-private fun PembacaMushaf(halaman: Int, dbHelper: QuranDatabaseHelper, onHalaman: (Int) -> Unit, onBack: () -> Unit, onHideNavBar: (Boolean) -> Unit) {
+private fun PembacaMushaf(halaman: Int, dbHelper: QuranDatabaseHelper, onHalaman: (Int) -> Unit, onBack: () -> Unit) {
     val window = (LocalContext.current as Activity).window
     var bar by remember { mutableStateOf(true) }
     var maju by remember { mutableStateOf(true) }
 
     BackHandler(onBack = onBack)
-    DisposableEffect(Unit) {
-        onHideNavBar(true)
-        onDispose { onHideNavBar(false) }
-    }
     DisposableEffect(bar) {
         val controller = WindowCompat.getInsetsController(window, window.decorView)
         controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
@@ -302,9 +311,10 @@ private fun HalamanMushaf(page: Int, dbHelper: QuranDatabaseHelper, bar: Boolean
 
     Box(Modifier.fillMaxSize().background(pageBg())) {
         val pesan = errorMessage
-        if (pesan != null) {
+        Ganti(if (pesan != null) 2 else if (pageVerses.isEmpty()) 0 else 1) { keadaan -> Box(Modifier.fillMaxSize()) {
+        if (keadaan == 2 && pesan != null) {
             Text(pesan, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.error, modifier = Modifier.align(Alignment.Center).padding(24.dp))
-        } else if (pageVerses.isEmpty()) {
+        } else if (keadaan == 0) {
             CircularProgressIndicator(Modifier.align(Alignment.Center))
         } else {
             Column(
@@ -326,6 +336,7 @@ private fun HalamanMushaf(page: Int, dbHelper: QuranDatabaseHelper, bar: Boolean
                 }
             }
         }
+        } }
 
         AnimatedVisibility(bar, enter = slideInVertically { -it }, exit = slideOutVertically { -it }) {
             Row(Modifier.fillMaxWidth().background(cardBg()).padding(top = atas).height(64.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -341,7 +352,7 @@ private fun HalamanMushaf(page: Int, dbHelper: QuranDatabaseHelper, bar: Boolean
                 IconToggleButton(checked = page in penanda, onCheckedChange = {
                     penanda = if (it) penanda + page else penanda - page
                     sp.edit { putStringSet("mushaf_bookmarks", penanda.map(Int::toString).toSet()) }
-                }) { Icon(if (page in penanda) Icons.Default.Bookmark else Icons.Default.BookmarkBorder, LocaleManager.L("mushaf_bookmark")) }
+                }) { Ganti(page in penanda) { Icon(if (it) Icons.Default.Bookmark else Icons.Default.BookmarkBorder, LocaleManager.L("mushaf_bookmark")) } }
             }
         }
 
@@ -358,17 +369,10 @@ private fun HalamanMushaf(page: Int, dbHelper: QuranDatabaseHelper, bar: Boolean
                     shape = MaterialTheme.shapes.medium,
                     colors = ButtonDefaults.buttonColors(disabledContainerColor = cardAltBg(), disabledContentColor = textPrimC())
                 ) {
-                    if (hasAwardedCredit) {
-                        Icon(Icons.Default.Check, contentDescription = null)
-                        Spacer(Modifier.width(8.dp))
+                    AnimatedVisibility(hasAwardedCredit) { Icon(Icons.Default.Check, contentDescription = null, Modifier.padding(end = 8.dp)) }
+                    Ganti(if (hasAwardedCredit) "mushaf_finish" else if (!isNearBottom) "mushaf_scroll_down" else if (secondsRemaining > 0) "mushaf_reading" else "mushaf_read") {
+                        Text(LocaleManager.LF(it, secondsRemaining), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
                     }
-                    Text(
-                        if (hasAwardedCredit) LocaleManager.L("mushaf_finish")
-                        else if (!isNearBottom) LocaleManager.L("mushaf_scroll_down")
-                        else if (secondsRemaining > 0) LocaleManager.LF("mushaf_reading", secondsRemaining)
-                        else LocaleManager.L("mushaf_read"),
-                        style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center
-                    )
                 }
                 TextButton(onClick = { onNav(page - 1) }, enabled = page > 1) {
                     if (page > 1) Text("${page - 1}", style = MaterialTheme.typography.titleMedium)

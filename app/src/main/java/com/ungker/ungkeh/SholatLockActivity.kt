@@ -17,6 +17,7 @@ import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -400,19 +401,18 @@ fun SholatLockScreen(isExpiredMode: Boolean, initialPrayerName: String, onUnlock
             judul = LocaleManager.LF("sholat_time_of", LocaleManager.prayerLabel(activePrayerName)),
             keterangan = if (remainingWindowSec > 0) LocaleManager.LF("sholat_remaining", remainingWindowSec / 60, remainingWindowSec % 60) else null,
             penuh = true,
-            aksi = {
-                if (creditExpiredNow) {
+            aksi = { Ganti(creditExpiredNow) { habis -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (habis) {
                     Text(LocaleManager.L("sholat_final_desc"), style = MaterialTheme.typography.bodyLarge)
                 } else if (remember { sp.getString("user_role", "personal") } == "parent") {
                     ParentPasswordInputField(savedPassword = remember { sp.getString("parent_password", "") ?: "" }, onUnlocked = onUnlocked)
                 } else {
                     PledgeInputField(onUnlocked = onUnlocked)
                 }
-            }
+            } } }
         ) {
-            if (creditExpiredNow) {
-                Text(LocaleManager.L("sholat_lock_desc"), style = MaterialTheme.typography.headlineSmall)
-                Spacer(Modifier.height(16.dp))
+            AnimatedVisibility(creditExpiredNow) {
+                Text(LocaleManager.L("sholat_lock_desc"), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(bottom = 16.dp))
             }
             Text(
                 "إِنَّ الصَّلَاةَ كَانَتْ عَلَى الْمُؤْمِنِينَ كِتَابًا مَّوْقُوتًا",
@@ -440,11 +440,11 @@ private fun warnaKolom() = OutlinedTextFieldDefaults.colors(
 
 /** Pesan di atas warna langit; ikon membedakan benar dan salah karena merah/hijau tidak terbaca di sana. */
 @Composable
-private fun PesanKolom(teks: String, benar: Boolean) {
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
+private fun PesanKolom(kunci: String?, benar: Boolean) = Ganti(kunci to benar) { (kunci, benar) ->
+    if (kunci != null) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
         Icon(if (benar) Icons.Default.CheckCircle else Icons.Default.Error, contentDescription = null, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(8.dp))
-        Text(teks, style = MaterialTheme.typography.titleMedium)
+        Text(LocaleManager.L(kunci), style = MaterialTheme.typography.titleMedium)
     }
 }
 
@@ -489,8 +489,7 @@ private fun ParentPasswordInputField(savedPassword: String, onUnlocked: () -> Un
         keyboardActions = KeyboardActions(onDone = { if (!success) isError = input != savedPassword }),
         colors = warnaKolom()
     )
-    if (isError) PesanKolom(LocaleManager.L("sholat_password_error"), benar = false)
-    if (success) PesanKolom(LocaleManager.L("sholat_unlock_password"), benar = true)
+    PesanKolom(if (success) "sholat_unlock_password" else if (isError) "sholat_password_error" else null, benar = success)
 }
 
 @Composable
@@ -546,6 +545,5 @@ private fun PledgeInputField(onUnlocked: () -> Unit) {
         ),
         colors = warnaKolom()
     )
-    if (success) PesanKolom(LocaleManager.L("sholat_unlock_pledge"), benar = true)
-    else if (salah) PesanKolom(LocaleManager.L("sholat_pledge_mismatch"), benar = false)
+    PesanKolom(if (success) "sholat_unlock_pledge" else if (salah) "sholat_pledge_mismatch" else null, benar = success)
 }

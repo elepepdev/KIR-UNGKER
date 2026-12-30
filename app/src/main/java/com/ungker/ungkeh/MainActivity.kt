@@ -86,7 +86,7 @@ class MainActivity : ComponentActivity() {
             // Splash hanya muncul jika bukan navigasi khusus dari notifikasi
             var showSplash by rememberSaveable { mutableStateOf(initialTabFromIntent == 0) }
 
-            if (showSplash) {
+            Ganti(showSplash, gerak = ::menutup) { splash -> if (splash) {
                 UngkerTheme(false) { SplashScreenComposable(onSplashFinished = { showSplash = false }) }
             } else {
                 val sharedPref = remember { getSharedPreferences("UNGKER_PREF", Context.MODE_PRIVATE) }
@@ -109,7 +109,7 @@ class MainActivity : ComponentActivity() {
                         )
                     }
                 }
-            }
+            } }
         }
     }
 
@@ -171,7 +171,7 @@ fun LayarUtama(
     Scaffold(
         containerColor = pageBg(),
         bottomBar = {
-            if (!hideNavBar) {
+            AnimatedVisibility(!hideNavBar, enter = slideInVertically { it }, exit = slideOutVertically { it }) {
                 NavigationBar(containerColor = cardBg()) {
                     listOf(
                         Triple("tab_home", Icons.Default.WbTwilight, TAB_HARI_INI),
@@ -193,7 +193,7 @@ fun LayarUtama(
                             colors = NavigationBarItemDefaults.colors(
                                 selectedIconColor = waktu.diAtasnya,
                                 selectedTextColor = textPrimC(),
-                                indicatorColor = waktu.warna,
+                                indicatorColor = halus(waktu.warna),
                                 unselectedIconColor = textSecC(),
                                 unselectedTextColor = textSecC()
                             )
@@ -203,8 +203,8 @@ fun LayarUtama(
             }
         }
     ) { innerPadding ->
-        // Jika navbar disembunyikan, konten menempel ke navigasi sistem
-        Box(modifier = Modifier.padding(bottom = if (hideNavBar) 0.dp else innerPadding.calculateBottomPadding())) {
+        val bawah = innerPadding.calculateBottomPadding()
+        Box {
             AnimatedContent(
                 targetState  = selectedTab,
                 transitionSpec = {
@@ -220,8 +220,8 @@ fun LayarUtama(
                 },
                 label = "TabTransition"
             ) { tab ->
-                // Hari ini, pembaca mushaf, dan kuis mengurus status bar sendiri
-                Box(Modifier.padding(top = if (tab == TAB_HARI_INI || hideNavBar) 0.dp else innerPadding.calculateTopPadding())) { when (tab) {
+                // Hari ini mengurus status bar sendiri; Al-Qur'an keduanya, supaya pembaca mushaf tidak berubah tinggi saat menu muncul
+                Box(Modifier.padding(top = if (tab == TAB_HARI_INI || tab == TAB_QURAN) 0.dp else innerPadding.calculateTopPadding(), bottom = if (tab == TAB_QURAN) 0.dp else bawah)) { when (tab) {
                     TAB_HARI_INI -> BerandaScreen(
                         jadwal = jadwal,
                         sisaMs = remainingTimeMillis,
@@ -253,7 +253,7 @@ fun LayarUtama(
                             }
                         }
                     )
-                    TAB_QURAN -> QuranScreen(onHideNavBar = { hideNavBar = it })
+                    TAB_QURAN -> QuranScreen(bawah, onHideNavBar = { hideNavBar = it })
                     TAB_LAYAR -> LayarScreen(keDaftarAplikasi, sorotPaket)
                     else -> ProfilScreen(waktu, onToggleDarkMode)
                 } }

@@ -50,7 +50,7 @@ enum class Waktu(val key: String, val warna: Color, val aksenGelap: Color, val d
 fun halus(warna: Color) = animateColorAsState(warna, tween(1500), label = "waktu").value
 
 @Composable
-fun warnaWaktu(w: Waktu) = if (LocalIsDarkMode.current) w.aksenGelap else w.warna
+fun warnaWaktu(w: Waktu) = campurTema(w.warna, w.aksenGelap)
 
 data class Langit(
     val waktu: Waktu,
@@ -98,19 +98,24 @@ fun jadwalPada(t: PrayerTimes, nowSec: Double, kota: String): Jadwal {
     return Jadwal(t, langit, menit, kota)
 }
 
-/** Jadwal untuk lokasi tersimpan; diperbarui tiap ganti menit dan saat lokasi berubah. */
+/** Jadwal untuk lokasi tersimpan, pada saat ini. */
+fun jadwalSekarang(context: Context): Jadwal {
+    val sp = context.getSharedPreferences("UNGKER_PREF", Context.MODE_PRIVATE)
+    val cal = Calendar.getInstance()
+    val tz = sp.getInt("sholat_tz", 7)
+    val t = hitungWaktuSholat(
+        cal.get(Calendar.YEAR), cal.get(Calendar.MONTH) + 1, cal.get(Calendar.DAY_OF_MONTH),
+        sp.getFloat("sholat_lat", -6.2088f).toDouble(), sp.getFloat("sholat_lng", 106.8456f).toDouble(), tz,
+    )
+    return jadwalPada(t, getNowSecInTz(tz), sp.getString("sholat_city_name", null) ?: "Jakarta")
+}
+
+/** Jadwal yang diperbarui tiap ganti menit dan saat lokasi berubah. */
 @Composable
 fun rememberJadwal(): Jadwal {
-    val sp = LocalContext.current.getSharedPreferences("UNGKER_PREF", Context.MODE_PRIVATE)
-    fun hitung(): Jadwal {
-        val cal = Calendar.getInstance()
-        val tz = sp.getInt("sholat_tz", 7)
-        val t = hitungWaktuSholat(
-            cal.get(Calendar.YEAR), cal.get(Calendar.MONTH) + 1, cal.get(Calendar.DAY_OF_MONTH),
-            sp.getFloat("sholat_lat", -6.2088f).toDouble(), sp.getFloat("sholat_lng", 106.8456f).toDouble(), tz,
-        )
-        return jadwalPada(t, getNowSecInTz(tz), sp.getString("sholat_city_name", null) ?: "Jakarta")
-    }
+    val context = LocalContext.current
+    val sp = context.getSharedPreferences("UNGKER_PREF", Context.MODE_PRIVATE)
+    fun hitung() = jadwalSekarang(context)
     var jadwal by remember { mutableStateOf(hitung()) }
     DisposableEffect(sp) {
         val pendengar = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->

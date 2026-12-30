@@ -77,6 +77,8 @@
 | `LocaleManager.kt` | i18n (English/Indonesian) |
 | `Theme.kt` | `UngkerTheme`: colors, fonts, shapes for all activities |
 | `Langit.kt` | Prayer-period colors, `hitungLangit()`, `BidangLangit` sky panel |
+| `Transisi.kt` | Shared transitions: `Ganti`, `AngkaHidup`, `menutup()`, `geser()`, `meluncur()` |
+| `Widget.kt` | Home screen widgets (2x1): prayer times and reading streak; redrawn by `perbaruiWidget()` |
 | `Kerangkakunci.kt` | `KerangkaKunci`: shared layout of all lock screens |
 | `PrayerNotificationReceiver.kt` | Prayer time notification receiver |
 | `SplashScreen.kt` | Splash screen composable |

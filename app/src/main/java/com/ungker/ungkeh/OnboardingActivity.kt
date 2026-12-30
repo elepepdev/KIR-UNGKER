@@ -14,10 +14,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -157,7 +154,7 @@ fun OnboardingScreen(onSelesai: (password: String) -> Unit) {
     val mundur = { ke(semua[semua.indexOf(langkah) - 1]) }
     BackHandler(enabled = langkah != Langkah.MULAI, onBack = mundur)
 
-    AnimatedContent(langkah, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "Langkah") { kini ->
+    Ganti(langkah, gerak = ::menutup) { kini ->
         val posisi = semua.indexOf(kini)
         val total = semua.size - 1
         val lanjut = { ke(langkahBerikutnya(semua, kini) { sudahAda(context, it) }) }
@@ -270,23 +267,23 @@ private fun HalamanIzin(langkah: Langkah, posisi: Int, total: Int, onBack: () ->
         keterangan = LocaleManager.L(izin.alasan),
         selesai = posisi, total = total, onBack = onBack,
         aksi = {
-            if (ada) {
+            Ganti(ada) { diberi -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { if (diberi) {
                 Button(onLanjut, TombolPenuh) { Text(LocaleManager.L("onboarding_next"), style = MaterialTheme.typography.titleMedium) }
             } else {
                 Button({ if (langkah == Langkah.AKSESIBILITAS) pengungkapan = true else buka() }, TombolPenuh) {
                     Text(LocaleManager.L(if (izin.cara == "ob_allow_popup") "ob_allow" else "ob_open_settings"), style = MaterialTheme.typography.titleMedium)
                 }
                 TextButton(onLanjut, TombolPenuh) { Text(LocaleManager.L("ob_skip")) }
-            }
+            } } }
         }
-    ) {
-        if (ada) {
+    ) { Ganti(ada) { diberi -> Column(Modifier.fillMaxWidth()) {
+        if (diberi) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.CheckCircle, contentDescription = null, tint = greenAccent(), modifier = Modifier.size(40.dp))
                 Spacer(Modifier.width(16.dp))
                 Text(LocaleManager.L("perm_granted"), style = MaterialTheme.typography.titleLarge)
             }
-            return@KerangkaKunci
+            return@Column
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(izin.ikon, contentDescription = null, tint = warnaWaktu(rememberJadwal().langit.waktu), modifier = Modifier.size(40.dp))
@@ -300,7 +297,7 @@ private fun HalamanIzin(langkah: Langkah, posisi: Int, total: Int, onBack: () ->
             Text(LocaleManager.L("ob_restricted_desc"), style = MaterialTheme.typography.bodyLarge, color = textSecC(), modifier = Modifier.padding(top = 4.dp))
             OutlinedButton({ bukaInfoAplikasi(context) }, Modifier.padding(top = 12.dp)) { Text(LocaleManager.L("ob_open_app_info")) }
         }
-    }
+    } } }
 }
 
 private fun bukaInfoAplikasi(context: Context) {
@@ -369,8 +366,8 @@ private fun HalamanAplikasi(posisi: Int, total: Int, onBack: () -> Unit, onLanju
         }
     ) {
         val daftar = aplikasi
-        if (daftar == null) CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally))
-        else if (daftar.isEmpty()) Text(LocaleManager.L("ob_apps_empty"), style = MaterialTheme.typography.bodyLarge)
+        AnimatedVisibility(daftar == null, Modifier.align(Alignment.CenterHorizontally)) { CircularProgressIndicator() }
+        if (daftar?.isEmpty() == true) Text(LocaleManager.L("ob_apps_empty"), style = MaterialTheme.typography.bodyLarge)
         // shortcut: semua baris disusun sekaligus, pakai LazyColumn bila ada HP dengan ratusan medsos dan game
         daftar?.forEach { app ->
             key(app.packageName) {
@@ -447,11 +444,10 @@ private fun HalamanPengguna(posisi: Int, total: Int, onBack: () -> Unit, onSeles
                 }
             }
         }
-        if (role == "parent") {
-            Spacer(Modifier.height(12.dp))
+        AnimatedVisibility(role == "parent") {
             OutlinedTextField(
                 value = password, onValueChange = { password = it },
-                modifier = Modifier.fillMaxWidth(), singleLine = true, shape = MaterialTheme.shapes.medium,
+                modifier = Modifier.fillMaxWidth().padding(top = 12.dp), singleLine = true, shape = MaterialTheme.shapes.medium,
                 label = { Text(LocaleManager.L("password_dialog_title")) },
                 supportingText = { Text(LocaleManager.L("ob_password_hint")) },
                 visualTransformation = if (terlihat) VisualTransformation.None else PasswordVisualTransformation(),
